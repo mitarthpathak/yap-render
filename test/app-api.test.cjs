@@ -45,6 +45,15 @@ test('request bodies are refused before an oversized body is buffered', async ()
   assert.ok(pulled < 20, `stopped after ${pulled} chunks`)
 })
 
+test('rate-limit keys come from the proxy address headers', () => {
+  const key = (headers) => guard.clientKey(new Request('https://example.test/api', { headers }))
+  assert.equal(key({ 'x-forwarded-for': ' 203.0.113.7 , 10.0.0.1' }), '203.0.113.7')
+  assert.equal(key({ 'x-real-ip': ' 198.51.100.2 ' }), '198.51.100.2')
+  assert.equal(key({ 'x-forwarded-for': '', 'x-real-ip': '198.51.100.2' }), '198.51.100.2')
+  assert.equal(key({ 'x-forwarded-for': ' , 10.0.0.1' }), 'unknown-client')
+  assert.equal(key({}), 'unknown-client')
+})
+
 test('logged errors name the failure without provider text', () => {
   const error = Object.assign(new Error('quota exceeded for project 1234 while translating "my secret"'), { status: 429 })
   assert.equal(guard.describeError(error), 'Error (status 429)')
