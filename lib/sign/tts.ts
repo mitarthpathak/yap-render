@@ -1,9 +1,14 @@
 export type SpeechLanguage = 'en-IN' | 'hi-IN'
 
+// Some engines (notably Android) report tags as "en_IN" or in lower case.
+const languageTag = (lang: string) => lang.replace(/_/g, '-').toLowerCase()
+
 export function speechVoices(language: SpeechLanguage) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return []
-  return speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith(language.slice(0, 2))).sort((a, b) =>
-    Number(b.localService) - Number(a.localService) || Number(b.lang === language) - Number(a.lang === language))
+  const wanted = languageTag(language)
+  const exact = (voice: SpeechSynthesisVoice) => Number(languageTag(voice.lang) === wanted)
+  return speechSynthesis.getVoices().filter((voice) => languageTag(voice.lang).split('-')[0] === wanted.split('-')[0]).sort((a, b) =>
+    Number(b.localService) - Number(a.localService) || exact(b) - exact(a))
 }
 
 export function speakText(text: string, language: SpeechLanguage, voice: SpeechSynthesisVoice | undefined, onState: (state: 'speaking' | 'idle' | 'error') => void) {
