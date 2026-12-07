@@ -76,6 +76,22 @@ test('local profiles verify the password on sign in', async () => {
   assert.equal(signedIn.account.name, 'Asha')
 })
 
+test('a registration whose session cannot be saved leaves no profile behind', async () => {
+  const localStorage = memoryStorage()
+  const setItem = localStorage.setItem.bind(localStorage)
+  let refuseSession = true
+  localStorage.setItem = (key, value) => {
+    if (key === 'yap-render-account' && refuseSession) throw new Error('QuotaExceededError')
+    setItem(key, value)
+  }
+  const accounts = load('lib/local-account.ts', { window: { localStorage } })
+  const failed = await accounts.registerLocalAccount('Asha', 'asha@example.com', 'secret1')
+  assert.equal(failed.ok, false)
+  assert.equal(JSON.parse(localStorage.getItem('yap-render-profiles'))['asha@example.com'], undefined)
+  refuseSession = false
+  assert.equal((await accounts.registerLocalAccount('Asha', 'asha@example.com', 'secret1')).ok, true)
+})
+
 test('corrupt or blocked storage does not throw', () => {
   const corrupt = load('lib/local-account.ts', { window: { localStorage: memoryStorage({ 'yap-render-account': 'invalid-json' }) } })
   assert.equal(corrupt.readSignedInAccount(), null)

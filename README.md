@@ -33,6 +33,8 @@ Generated with [Archify](https://github.com/tt-a1i/archify) from this repository
 
 ## Getting Started
 
+Requires Node.js 20.9 or later (the minimum for Next.js 16).
+
 ```bash
 npm install
 npm run dev
