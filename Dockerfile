@@ -4,6 +4,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# Public URL for link previews, robots.txt and the sitemap; read by next build.
+# Empty falls back to the Vercel production URL (lib/site-url.ts).
+ARG SITE_URL=""
+ENV SITE_URL=$SITE_URL
 RUN npm run build && npm prune --omit=dev
 
 # Production stage
