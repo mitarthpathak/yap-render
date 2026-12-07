@@ -89,7 +89,13 @@ export async function registerLocalAccount(name: string, email: string, password
   if (profiles[account.email]) return { ok: false, error: 'A profile with this email already exists on this device. Sign in instead.' }
   const salt = crypto.getRandomValues(new Uint8Array(16))
   profiles[account.email] = { ...account, salt: toHex(salt), hash: await hashPassword(password, salt) }
-  if (!writeJson(PROFILES_KEY, profiles) || !writeJson(SESSION_KEY, account)) return { ok: false, error: STORAGE_ERROR }
+  if (!writeJson(PROFILES_KEY, profiles)) return { ok: false, error: STORAGE_ERROR }
+  if (!writeJson(SESSION_KEY, account)) {
+    // Undo the profile so a retry is not refused as "already exists" for a registration that failed.
+    delete profiles[account.email]
+    writeJson(PROFILES_KEY, profiles)
+    return { ok: false, error: STORAGE_ERROR }
+  }
   return { ok: true, account }
 }
 
