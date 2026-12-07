@@ -21,4 +21,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           push: true
-          tags: mitarthpathak/yap-render:latest
+          # latest follows main; the commit tag keeps every build for pinning and rollback.
+          tags: |
+            mitarthpathak/yap-render:latest
+            mitarthpathak/yap-render:${{ github.sha }}
