@@ -978,7 +978,7 @@ function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: 
     }
   }, [])
   const away = hidden || covering
-  return <button ref={ref} type="button" className={away ? 'camera-mode-tile is-away' : 'camera-mode-tile'} inert={away} aria-label="Open Sign to Text camera mode" aria-controls="sign-stage"
+  return <button ref={ref} type="button" className={away ? 'camera-mode-tile is-away' : 'camera-mode-tile'} inert={away} aria-controls="sign-stage"
     onPointerEnter={warmSignModel} onFocus={warmSignModel} onTouchStart={warmSignModel}
     onClick={(event) => {
       // The camera stage opens out of the tile.
@@ -986,6 +986,6 @@ function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: 
       onOpen({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
     }}>
     <span className="camera-mode-tile-view" aria-hidden="true"><Hand size={20} strokeWidth={1.6} /></span>
-    <span className="camera-mode-tile-label" aria-hidden="true"><strong>Sign → Text</strong><small>Camera mode</small></span>
+    <span className="camera-mode-tile-label" aria-hidden="true"><strong>Sign → Text</strong><small>Camera mode</small></span><span className="sign-sr-only">Sign to Text camera mode</span>
   </button>
 }
