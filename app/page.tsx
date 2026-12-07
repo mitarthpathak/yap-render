@@ -701,10 +701,10 @@ export default function Page() {
               <aside className="avatar-command-panel" aria-label="Avatar playback and sign commands" inert={!isMaximized}>
                 <div className="avatar-command-input">
                   <input value={translation} onChange={(event) => { setTranslation(event.target.value); setTranslationNotice(null) }} onKeyDown={(event) => event.key === 'Enter' && runTranslation()} aria-label="Text to translate into Indian Sign Language" placeholder="Type a message, then press Enter…" />
-                  <button type="button" onClick={runTranslation} className="voice-input translate-submit" aria-label="Sign the typed message" title="Sign the typed message (Enter)" disabled={!translation.trim()}><Play size={13} fill="currentColor" /><span>Play</span></button>
+                  <button type="button" onClick={runTranslation} className="voice-input translate-submit" aria-label="Play: sign the typed message" title="Sign the typed message (Enter)" disabled={!translation.trim()}><Play size={13} fill="currentColor" /><span>Play</span></button>
                   <button type="button" onClick={toggleVoiceInput} className={isListening ? 'voice-input is-listening' : 'voice-input'} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} disabled={!speechSupported}>{isListening ? <MicOff size={15} /> : <Mic size={15} />}<span>{isListening ? 'Listening' : 'Voice'}</span></button>
-                  <button type="button" onClick={toggleLiveMode} className={liveMode ? 'live-translation is-active' : 'live-translation'} disabled={!speechSupported}><span /> Live</button>
-                  <button type="button" onClick={toggleSpeechLanguage} className="live-translation speech-language" aria-label={`Voice language: ${SPEECH_LANGUAGES[speechLang].name}. Switch language`} title="Switch voice language (English / Hindi)" disabled={!speechSupported}>{SPEECH_LANGUAGES[speechLang].short}</button>
+                  <button type="button" onClick={toggleLiveMode} className={liveMode ? 'live-translation is-active' : 'live-translation'} aria-pressed={liveMode} disabled={!speechSupported}><span /> Live</button>
+                  <button type="button" onClick={toggleSpeechLanguage} className="live-translation speech-language" aria-label={`${SPEECH_LANGUAGES[speechLang].short}: voice language ${SPEECH_LANGUAGES[speechLang].name}. Switch language`} title="Switch voice language (English / Hindi)" disabled={!speechSupported}>{SPEECH_LANGUAGES[speechLang].short}</button>
                 </div>
                 <div className="avatar-command-actions"><button type="button" onClick={stopTranslation} className="terminal-play terminal-stop" aria-label="Stop translation" title="Stop translation"><Square size={11} fill="currentColor" /></button><button type="button" onClick={resetAvatar} className="terminal-play terminal-stop" aria-label="Reset avatar" title="Reset avatar to rest pose"><span aria-hidden="true">↺</span></button><label className="avatar-speed" title="Animation speed">Speed<input type="range" min="0.5" max="3" step="0.25" value={speed} aria-label="Animation speed" aria-valuetext={`${speed} times`} onChange={(e) => setSpeed(Number(e.target.value))} /><span aria-hidden="true">{speed}×</span></label></div>
                 <div className="avatar-command-list" aria-label="Try a supported sign">
@@ -714,13 +714,13 @@ export default function Page() {
               </div>
               <div className="translator-controls" inert={isMaximized}>
                 <input value={translation} onChange={(event) => { setTranslation(event.target.value); setTranslationNotice(null) }} onKeyDown={(event) => event.key === 'Enter' && runTranslation()} aria-label="Text to translate into Indian Sign Language" placeholder="Type a message, then press Enter…" />
-                <button type="button" onClick={runTranslation} className="voice-input translate-submit" aria-label="Sign the typed message" title="Sign the typed message (Enter)" disabled={!translation.trim()}><Play size={13} fill="currentColor" /><span>Play</span></button>
+                <button type="button" onClick={runTranslation} className="voice-input translate-submit" aria-label="Play: sign the typed message" title="Sign the typed message (Enter)" disabled={!translation.trim()}><Play size={13} fill="currentColor" /><span>Play</span></button>
                 <button type="button" onClick={toggleVoiceInput} className={isListening ? 'voice-input is-listening' : 'voice-input'} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} title={speechSupported ? (isListening ? 'Stop listening' : 'Speak your message') : 'Voice input is not supported in this browser'} disabled={!speechSupported}>
                   {isListening ? <MicOff size={15} /> : <Mic size={15} />}
                   <span>{isListening ? 'Listening' : 'Voice'}</span>
                 </button>
-                <button type="button" onClick={toggleLiveMode} className={liveMode ? 'live-translation is-active' : 'live-translation'} disabled={!speechSupported} title="Continuously convert final speech into ISL"><span /> Live</button>
-                <button type="button" onClick={toggleSpeechLanguage} className="live-translation speech-language" aria-label={`Voice language: ${SPEECH_LANGUAGES[speechLang].name}. Switch language`} title="Switch voice language (English / Hindi)" disabled={!speechSupported}>{SPEECH_LANGUAGES[speechLang].short}</button>
+                <button type="button" onClick={toggleLiveMode} className={liveMode ? 'live-translation is-active' : 'live-translation'} aria-pressed={liveMode} disabled={!speechSupported} title="Continuously convert final speech into ISL"><span /> Live</button>
+                <button type="button" onClick={toggleSpeechLanguage} className="live-translation speech-language" aria-label={`${SPEECH_LANGUAGES[speechLang].short}: voice language ${SPEECH_LANGUAGES[speechLang].name}. Switch language`} title="Switch voice language (English / Hindi)" disabled={!speechSupported}>{SPEECH_LANGUAGES[speechLang].short}</button>
               </div>
               <div className="terminal-footer terminal-footer-live" inert={isMaximized}><button type="button" onClick={stopTranslation} className="terminal-play terminal-stop" aria-label="Stop translation"><Square size={11} fill="currentColor" /></button><button type="button" onClick={resetAvatar} className="terminal-play terminal-stop" aria-label="Reset avatar" title="Reset avatar to rest pose" style={{marginLeft: '4px'}}>↺</button><span aria-live="polite">{speechError ?? translationNotice ?? (liveMode ?'live translation is listening' : avatarState === 'signing' ? 'translation in progress' : avatarState === 'loading' ? 'loading avatar' : avatarState === 'error' ? 'avatar unavailable' : 'ready — words or A–Z fingerspelling')}</span><label style={{display:'flex',alignItems:'center',gap:'4px',fontSize:'11px',opacity:0.7,marginLeft:'auto'}} title="Animation speed">Speed<input type="range" min="0.5" max="3" step="0.25" value={speed} aria-label="Animation speed" aria-valuetext={`${speed} times`} onChange={(e) => setSpeed(Number(e.target.value))} style={{width:'60px',accentColor:'currentColor'}} /><span aria-hidden="true">{speed}×</span></label><span className="terminal-time">ISL</span></div>
               <div className="quick-phrases" aria-label="Try a supported sign" inert={isMaximized}>
@@ -888,7 +888,7 @@ function AboutDialog({ dialogRef, origin, reduced, onClose }: {
         {team.map((member) => <motion.div className="about-member" key={member.name} variants={group(.05)}>
           <motion.div className="about-member-avatar" aria-label={`${member.name} profile picture`} variants={pop(.4, 0)}>{member.image ? <img src={member.image} alt="" /> : member.name.charAt(0)}</motion.div>
           <motion.strong variants={memberText}>{member.name}</motion.strong><motion.span variants={memberText}>{member.role}</motion.span>
-          {member.linkedin && <motion.a className="about-member-link" href={member.linkedin} target="_blank" rel="noreferrer" aria-label={`Open ${member.name}'s LinkedIn profile`} variants={memberText}><span className="about-member-link-mark">in</span> LinkedIn</motion.a>}
+          {member.linkedin && <motion.a className="about-member-link" href={member.linkedin} target="_blank" rel="noreferrer" variants={memberText}><span className="about-member-link-mark" aria-hidden="true">in</span> LinkedIn<span className="sign-sr-only"> profile of {member.name}, opens in a new tab</span></motion.a>}
         </motion.div>)}
       </motion.div>
     </motion.section>
@@ -978,7 +978,7 @@ function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: 
     }
   }, [])
   const away = hidden || covering
-  return <button ref={ref} type="button" className={away ? 'camera-mode-tile is-away' : 'camera-mode-tile'} inert={away} aria-label="Open Sign to Text camera mode" aria-controls="sign-stage"
+  return <button ref={ref} type="button" className={away ? 'camera-mode-tile is-away' : 'camera-mode-tile'} inert={away} aria-controls="sign-stage"
     onPointerEnter={warmSignModel} onFocus={warmSignModel} onTouchStart={warmSignModel}
     onClick={(event) => {
       // The camera stage opens out of the tile.
@@ -986,6 +986,6 @@ function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: 
       onOpen({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
     }}>
     <span className="camera-mode-tile-view" aria-hidden="true"><Hand size={20} strokeWidth={1.6} /></span>
-    <span className="camera-mode-tile-label" aria-hidden="true"><strong>Sign → Text</strong><small>Camera mode</small></span>
+    <span className="camera-mode-tile-label" aria-hidden="true"><strong>Sign → Text</strong><small>Camera mode</small></span><span className="sign-sr-only">Sign to Text camera mode</span>
   </button>
 }

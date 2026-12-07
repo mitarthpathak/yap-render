@@ -29,8 +29,6 @@
 .sign-stage { position: fixed; z-index: 40; inset: 0; height: 100dvh; padding: max(clamp(22px, 4.5vh, 44px), env(safe-area-inset-top)) 24px calc(90px + env(safe-area-inset-bottom)); overflow: auto; color: var(--foreground); background: var(--background); scroll-padding-block: 16px 100px; }
 .sign-stage-header { display: flex; align-items: center; gap: 18px; max-width: 1080px; margin: auto; min-height: 44px; }
 .sign-stage-header h2 { margin: 0 0 3px; font: 400 clamp(1.35rem, 3vw, 1.85rem) var(--font-dm-serif), Georgia, serif; letter-spacing: -.035em; }
-.sign-wordmark { font-size: 1.1rem; font-weight: 750; letter-spacing: -.04em; }
-.sign-wordmark span { color: var(--coral); }
 .sign-beta { color: var(--ink-soft); font-size: .72rem; }
 .sign-stage-close { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%; background: transparent; cursor: pointer; }
 .sign-stage-close:hover { background: var(--surface); }
@@ -118,7 +116,6 @@
   .mode-dock { gap: 5px; }
   .sign-stage { padding: max(clamp(18px, 3vh, 28px), env(safe-area-inset-top)) 12px calc(90px + env(safe-area-inset-bottom)); }
   .sign-stage-header { gap: 10px; }
-  .sign-wordmark { font-size: .9rem; }
   .sign-beta { font-size: .53rem; padding: 4px 6px; }
   .sign-stage-heading { margin: 8px auto; }
   .sign-stage-heading .eyebrow { font-size: .49rem; letter-spacing: .09em; }
@@ -205,16 +202,7 @@
 .sign-cleaned p { margin: 7px 0 0; font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
 .sign-output-note, .sign-output-notice { margin: 10px 0 0; color: var(--ink-faint); font-size: .59rem; line-height: 1.6; }
 .sign-output-notice { min-height: 15px; color: var(--ink-soft); }
-.sign-speech-wave { display: flex; align-items: center; gap: 2px; height: 14px; }
-.sign-speech-wave i { display: block; width: 2px; height: 3px; border-radius: 2px; background: var(--lime); }
-.sign-speech-wave.is-speaking i { animation: sign-wave .55s ease-in-out infinite alternate; }
-@keyframes sign-wave { to { transform: scaleY(4); } }
 .sign-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.sign-training-preview { max-width: 780px; margin: auto; min-height: 100dvh; padding: 10vh 6vw; }
-.sign-training-mark { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 30px; border-radius: 18px; background: var(--lime); }
-.sign-training-preview h1 { font-size: clamp(3rem, 8vw, 5.5rem); line-height: .95; }
-.sign-training-preview h1 em { color: var(--coral); }
-.sign-training-preview > p:not(.eyebrow) { color: var(--ink-soft); font-size: .9rem; line-height: 1.7; }
 @media (max-width: 760px) {
   .sign-dataset-notice { padding: 15px; }
   .sign-transcript { padding: 12px; }
@@ -231,7 +219,6 @@
 @media (prefers-reduced-motion: reduce) {
   .sign-brackets, .sign-hold-indicator { transition: none; }
   .has-hand-lock .sign-brackets { transform: none; filter: none; }
-  .sign-speech-wave.is-speaking i { animation: none; }
 }
 .sign-token-count, .sign-transcript-placeholder, .sign-edit-label > span, .sign-output-note { color: var(--ink-soft); }
 .dock-item:focus-visible, .sign-stage :is(button, a, input, textarea, select):focus-visible { outline-color: var(--foreground); }
