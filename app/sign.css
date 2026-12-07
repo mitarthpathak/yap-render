@@ -29,6 +29,8 @@
 .sign-stage { position: fixed; z-index: 40; inset: 0; height: 100dvh; padding: max(clamp(22px, 4.5vh, 44px), env(safe-area-inset-top)) 24px calc(90px + env(safe-area-inset-bottom)); overflow: auto; color: var(--foreground); background: var(--background); scroll-padding-block: 16px 100px; }
 .sign-stage-header { display: flex; align-items: center; gap: 18px; max-width: 1080px; margin: auto; min-height: 44px; }
 .sign-stage-header h2 { margin: 0 0 3px; font: 400 clamp(1.35rem, 3vw, 1.85rem) var(--font-dm-serif), Georgia, serif; letter-spacing: -.035em; }
+/* Below 24px the global heading coral (3.6:1) is under the 4.5:1 text minimum. */
+.sign-stage-header h2 em { color: var(--coral-ink); }
 .sign-beta { color: var(--ink-soft); font-size: .72rem; }
 .sign-stage-close { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%; background: transparent; cursor: pointer; }
 .sign-stage-close:hover { background: var(--surface); }

@@ -637,7 +637,7 @@ export default function Page() {
     <main className={`site-shell has-sign-story ${sign.active ? 'sign-mode-active' : ''}`} inert={sign.active || landingDialogOpen}>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="yap & render home">
-          <span className="brand-mark"><img src="/yap-render-logo-mark.png" alt="" /></span>
+          <span className="brand-mark"><img src="/yap-render-logo-mark-96.png" alt="" /></span>
           <span>yap &amp; render</span>
         </a>
         <nav className={menuOpen ? 'nav-links nav-open' : 'nav-links'} aria-label="Main navigation">
@@ -755,7 +755,7 @@ export default function Page() {
 
       <section className="final-cta section-pad reveal-group" id="about"><div className="cta-symbol"><AudioLines size={28} /></div><p className="eyebrow">A more connected future</p><h2 className="split-lines"><span><span>Let&apos;s make room</span></span><span><span>for <em>every voice.</em></span></span></h2><p>We&apos;re early, curious, and building in the open.</p><button type="button" className="button button-coral" onClick={(event) => openAbout(event.currentTarget)}>About Us <ArrowRight size={17} /></button></section>
 
-      <footer className="footer reveal-group"><a className="brand" href="#top" aria-label="yap & render home"><span className="brand-mark"><img src="/yap-render-logo-mark.png" alt="" /></span><span>yap &amp; render</span></a><span>Made for more ways to connect.</span><span>© 2026 Yap & Render</span></footer>
+      <footer className="footer reveal-group"><a className="brand" href="#top" aria-label="yap & render home"><span className="brand-mark"><img src="/yap-render-logo-mark-96.png" alt="" /></span><span>yap &amp; render</span></a><span>Made for more ways to connect.</span><span>© 2026 Yap & Render</span></footer>
       <CameraModeTile hidden={sign.active || isMaximized} onOpen={sign.open} />
     </main>
 
@@ -875,7 +875,7 @@ function AboutDialog({ dialogRef, origin, reduced, onClose }: {
     <motion.section ref={dialogRef} tabIndex={-1} className="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title" onMouseDown={(event) => event.stopPropagation()} variants={card}>
       <motion.button className="auth-close" onClick={onClose} aria-label="Close About Us dialog" variants={pop(.5, -90)}><X size={18} /></motion.button>
       <motion.div className="about-identity" variants={{ ...group(.12), exit: fadeOut }}>
-        <motion.span className="about-logo-mark" variants={pop(.3, -30)}><img src="/yap-render-logo-mark.png" alt="Yap & Render logo" /></motion.span>
+        <motion.span className="about-logo-mark" variants={pop(.3, -30)}><img src="/yap-render-logo-mark-320.png" alt="Yap & Render logo" /></motion.span>
         <motion.p className="about-logo-wordmark" variants={wordmark}>yap <span>&amp;</span> render</motion.p>
       </motion.div>
       <motion.p className="eyebrow" variants={item}>About us</motion.p>
