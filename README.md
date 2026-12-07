@@ -44,6 +44,16 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Optional: copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (get one at https://aistudio.google.com/apikey) to enable the online translator. Without it, the app still works via the offline fallback.
 
+### Docker
+
+Every merge to `main` publishes an image to Docker Hub as `mitarthpathak/yap-render:latest` and `mitarthpathak/yap-render:<commit sha>`.
+
+```bash
+docker run --rm -p 3000:3000 -e GEMINI_API_KEY=your-key mitarthpathak/yap-render:latest
+```
+
+Leave out `-e GEMINI_API_KEY=…` to use only the offline translator. To build the image yourself: `docker build -t yap-render .`
+
 ## Tech stack
 
 Next.js 16 · React 19 · TypeScript · react-three-fiber / three.js · Tailwind CSS · Google Gemini API
