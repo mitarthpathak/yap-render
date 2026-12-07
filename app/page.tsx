@@ -888,7 +888,7 @@ function AboutDialog({ dialogRef, origin, reduced, onClose }: {
         {team.map((member) => <motion.div className="about-member" key={member.name} variants={group(.05)}>
           <motion.div className="about-member-avatar" aria-label={`${member.name} profile picture`} variants={pop(.4, 0)}>{member.image ? <img src={member.image} alt="" /> : member.name.charAt(0)}</motion.div>
           <motion.strong variants={memberText}>{member.name}</motion.strong><motion.span variants={memberText}>{member.role}</motion.span>
-          {member.linkedin && <motion.a className="about-member-link" href={member.linkedin} target="_blank" rel="noreferrer" aria-label={`Open ${member.name}'s LinkedIn profile`} variants={memberText}><span className="about-member-link-mark">in</span> LinkedIn</motion.a>}
+          {member.linkedin && <motion.a className="about-member-link" href={member.linkedin} target="_blank" rel="noreferrer" variants={memberText}><span className="about-member-link-mark" aria-hidden="true">in</span> LinkedIn<span className="sign-sr-only"> profile of {member.name}, opens in a new tab</span></motion.a>}
         </motion.div>)}
       </motion.div>
     </motion.section>
