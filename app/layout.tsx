@@ -31,7 +31,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${dmSans.variable} ${dmSerif.variable} bg-background`}>
       <body className="antialiased">
         {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {/* The analytics script exists only on Vercel; elsewhere (e.g. the Docker image) it 404s. */}
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   )

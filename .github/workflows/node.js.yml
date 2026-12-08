@@ -3,9 +3,17 @@ on:
   pull_request:
   push:
     branches: [main]
+# The job only reads the repository.
+permissions:
+  contents: read
+# A newer push to the same pull request or branch makes the older run moot.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
