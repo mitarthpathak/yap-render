@@ -52,7 +52,7 @@ Every merge to `main` publishes an image to Docker Hub as `mitarthpathak/yap-ren
 docker run --rm -p 3000:3000 -e GEMINI_API_KEY=your-key mitarthpathak/yap-render:latest
 ```
 
-Leave out `-e GEMINI_API_KEY=…` to use only the offline translator. To build the image yourself: `docker build -t yap-render .`
+Leave out `-e GEMINI_API_KEY=…` to use only the offline translator. To build the image yourself: `docker build -t yap-render .`, adding `--build-arg SITE_URL=https://your-domain` so link previews, `robots.txt` and the sitemap use your address.
 
 ## Tech stack
 
