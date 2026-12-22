@@ -15,14 +15,11 @@ import { looksPreTranslated } from '@/lib/islVocabulary'
 export type { AvatarRequest } from './signQueue'
 export type AvatarState = 'loading' | 'ready' | 'signing' | 'error'
 
-/** One queued sign: its gloss token and how many of its frames are still to play. */
 type SignSegment = { token: string; frames: number }
 type SignRuntime = SignRuntimeLike & {
-  /** Queued signs in play order, so live backlog can be trimmed by whole signs. */
   segments: SignSegment[]
   avatar?: THREE.Object3D
 }
-/** Tokens waiting for the avatar to load, in arrival order. */
 type PendingTokens = { tokens: string[]; append: boolean }
 type AvatarFailure = 'webgl' | 'load'
 
@@ -35,7 +32,6 @@ type BoneUserData = {
 }
 
 type AvatarPlayerProps = {
-  /** Phrases in arrival order with increasing ids; each new id is played once. */
   requests: AvatarRequest[]
   model?: 'default' | 'human'
   stopId?: number
@@ -48,8 +44,7 @@ type AvatarPlayerProps = {
 const wordAnimations = words as unknown as Record<string, (runtime: SignRuntimeLike) => void>
 const alphabetAnimations = alphabets as unknown as Record<string, (runtime: SignRuntimeLike) => void>
 const numberAnimations = NUMBER_ANIMATIONS as unknown as Record<string, (runtime: SignRuntimeLike) => void>
-// Live speech can arrive faster than signs play. Beyond this many queued signs
-// the oldest waiting ones are dropped so the avatar stays close to the speaker.
+// live speech can be faster then signs, after this many we drop the oldest waiting ones
 const MAX_LIVE_BACKLOG = 8
 const FAILURE_MESSAGES: Record<AvatarFailure, string> = {
   webgl: 'The 3D avatar needs WebGL, which this browser or device could not start.',
@@ -61,12 +56,11 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
   const runtimeRef = useRef<SignRuntime>({ animations: [], segments: [], characters: [], pending: true })
   const readyRef = useRef(false)
   const statusRef = useRef<AvatarState>('loading')
-  // Requests that arrive before the GLB is ready wait here in order, so live
-  // fragments are not overwritten while the avatar loads.
+  // requests that come before the glb is loaded wait here in order
   const pendingRef = useRef<PendingTokens[]>([])
   const playedIdRef = useRef(0)
   const lastTokensRef = useRef<string[]>([])
-  // Set by Reset so the reload does not replay what was on screen.
+  // reset set this so reload dont replay old signs
   const skipReplayRef = useRef(false)
   const stopSeenRef = useRef(stopId)
   const resetSeenRef = useRef(resetId)
@@ -99,13 +93,13 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       else {
         const pending = pendingRef.current
         pending.push({ tokens, append: true })
-        // Keep a leading replacement phrase; drop the oldest live fragments.
+        // keep first replacement phrase and drop oldest live ones
         while (pending.length > MAX_LIVE_BACKLOG) pending.splice(pending[0].append ? 0 : 1, 1)
       }
     }
     if (readyRef.current) {
       needsRenderRef.current = true
-      // Input with no playable sign must not leave the status on "signing".
+      // if nothing is playable then status should not stuck on signing
       report(runtime.animations.length ? 'signing' : 'ready')
     } else if (statusRef.current !== 'error') {
       report('loading')
@@ -124,8 +118,6 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
   useEffect(() => {
     if (resetId === resetSeenRef.current) return
     resetSeenRef.current = resetId
-    // Reset reloads the whole avatar (renderer, model and pose) and plays
-    // nothing that was waiting or unfinished.
     pendingRef.current = []
     lastTokensRef.current = []
     skipReplayRef.current = true
@@ -139,7 +131,6 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     if (!mount) return
 
     const runtime = runtimeRef.current
-    // The previous run's cleanup has already honoured a Reset.
     skipReplayRef.current = false
     runtime.animations = []
     runtime.segments = []
@@ -154,8 +145,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     } catch (error) {
-      // No usable WebGL context: show a recoverable notice instead of throwing
-      // out of the effect and taking the page down with it.
+      // no webgl then show notice, dont crash the page
       console.warn('[ISL] WebGL unavailable:', error)
       setFailure('webgl')
       report('error')
@@ -163,9 +153,6 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     }
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#efede7')
-    // Keep the avatar framed from head through the hips, including when the
-    // canvas becomes wider on desktop. The old close-up was centered on the
-    // chest, which cropped the lower body out of the stage.
     const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 1000)
     camera.position.set(0, 0.62, 3)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -184,9 +171,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     scene.add(rimLight)
 
     const resize = () => {
-      // Layout size, not getBoundingClientRect(): the stage animates between the
-      // sign-mode PiP and full size with transforms, and a transformed rect left
-      // the drawing buffer at a squashed aspect after returning from sign mode.
+      // use layout size not getBoundingClientRect, transform was giving squashed canvas after sign mode
       const width = mount.clientWidth, height = mount.clientHeight
       if (!width || !height) return
       camera.aspect = width / height
@@ -200,12 +185,11 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
 
     let disposed = false
     const loader = new GLTFLoader()
-    // Both avatars are the same ybot rig. "Human" layers a procedural face and
-    // warm-toned armour on top at runtime; the model file is untouched.
+    // both avatars use same ybot rig, human only add face and warm colors on top
     const modelPath = '/models/ybot.glb'
     loader.load(modelPath, (gltf) => {
       const avatar = gltf.scene
-      // A load that finishes after a switch or unmount still owns GPU buffers.
+      // load can finish after unmount, still need to free the gpu memory
       if (disposed) {
         disposeObject(avatar)
         return
@@ -215,8 +199,6 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         child.frustumCulled = false
       })
       runtime.avatar = avatar
-      // Preserve the requested close framing, while placing the face just
-      // above the canvas centre instead of against the top edge.
       avatar.position.y = -0.85
       scene.add(avatar)
       if (model === 'human') {
@@ -224,19 +206,14 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         const headBone = getAvatarBone(avatar, 'mixamorig:Head')
         if (headBone) {
           const faceLayer = createFaceLayer()
-          // Compensate for ybot's 0.01 rig scale and sit the head on the neck.
           faceLayer.scale.set(13.5, 13.5, 13.5)
           faceLayer.position.set(0, 2, 1)
           headBone.add(faceLayer)
         }
       }
-      // Animation tables author each gesture as a delta rotation from rest.
-      // YBot's rig ships in a pure identity T-pose, so composing the delta onto
-      // each bone's captured rest quaternion reproduces the authored pose.
+      // animations are delta from rest pose so save rest quaternions first
       captureRestQuaternions(avatar)
-      // Apply the existing default-pose instructions immediately so every new
-      // instance starts clean. Keeping those instructions in the frame queue
-      // allowed a switch or reset to display an intermediate bone position.
+      // apply rest pose directly, when it was in queue the reset was showing half moved bones
       resetAvatar(runtime)
       needsRenderRef.current = true
       readyRef.current = true
@@ -278,17 +255,15 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         renderer.shadowMap.enabled = !powerSaving
         resize()
       }
-      // A resting rig needs no repeated WebGL draws. Resize, loading, reset,
-      // and queued signs invalidate it without unmounting or reloading the GLB.
+      // nothing moving so no need to draw again
       if (!runtime.animations.length && !wasSigning && !needsRenderRef.current) {
         lastStepAt = now
         return
       }
-      // Keep the rig and GLB alive, but give camera inference the GPU budget.
+      // camera is running so render slow and leave gpu for it
       if (powerSaving && now - lastRender < 1000 / 12) return
       lastRender = now
-      // Movement scales with elapsed time, so signing speed is the same at
-      // 60 Hz, 144 Hz and the 12 FPS power-saving rate.
+      // use elapsed time so speed is same on 60hz and 144hz
       const elapsed = now - lastStepAt
       lastStepAt = now
       const queue = runtime.animations
@@ -304,8 +279,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
           queue.shift()
           const segment = runtime.segments[0]
           if (segment && --segment.frames <= 0) runtime.segments.shift()
-          // Brief hold on each authored key pose so the movement still reads,
-          // without the dead air that made every sign feel sluggish (was 360).
+          // small hold on each pose so the sign is readable
           nextFrameAt = now + 170 / speedRef.current
         }
       }
@@ -325,8 +299,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       resizeObserver.disconnect()
       const avatar = runtime.avatar
       if (avatar) {
-        // A model switch replays what had not finished (or else the latest
-        // phrase) on the new avatar, ahead of anything that arrives meanwhile.
+        // after model switch play the unfinished signs again on new avatar
         const remaining = runtime.segments.map((segment) => segment.token)
         const replay = remaining.length ? remaining : lastTokensRef.current
         if (replay.length && !skipReplayRef.current) pendingRef.current = [{ tokens: replay, append: false }, ...pendingRef.current]
@@ -362,9 +335,6 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
   )
 }
 
-// Applies colour only to the existing skinned robot mesh. No vertices, bones,
-// weights, or animation instructions are changed, so the ISL movements remain
-// exactly the same while the body adopts the requested warm armour palette.
 function applyWarmArmorColors(avatar: THREE.Object3D) {
   const chestCream = new THREE.Color('#e2d3bc')
   const warmBeige = new THREE.Color('#d4bea1')
@@ -432,8 +402,7 @@ function applyWarmArmorColors(avatar: THREE.Object3D) {
   })
 }
 
-// Frees the GPU buffers, programs and textures an object tree holds. Renderer
-// disposal alone leaves these behind, so every avatar switch used to leak them.
+// renderer.dispose dont free these, every avatar switch was leaking memory
 function disposeMaterials(material: THREE.Material | THREE.Material[] | undefined) {
   for (const entry of Array.isArray(material) ? material : material ? [material] : []) {
     for (const value of Object.values(entry)) if (value instanceof THREE.Texture) value.dispose()
@@ -450,7 +419,7 @@ function disposeObject(root: THREE.Object3D) {
   })
 }
 
-// Scratch objects reused every frame to avoid per-frame GC pressure.
+// reuse these every frame so gc dont run so much
 const _scratchEuler = new THREE.Euler()
 const _scratchDeltaQ = new THREE.Quaternion()
 const _scratchResult = new THREE.Quaternion()
@@ -470,10 +439,7 @@ function applyBoneDelta(bone: THREE.Object3D) {
 }
 
 function getAvatarBone(avatar: THREE.Object3D, boneName: string) {
-  // Animation tables use compact Mixamo names. YBot stores
-  // `mixamorig:RightArm`; the Ready Player Me human stores `RightArm`.
-  // Resolve both forms (and armature-prefixed exporter variants) so the same
-  // proven animation files work for both avatars.
+  // ybot has mixamorig:RightArm and some rigs only RightArm, check both
   const compact = boneName.replace(/^mixamorig:?/, '')
   const candidates = [boneName, `mixamorig:${compact}`, compact]
   for (const candidate of candidates) {
@@ -517,10 +483,6 @@ function resetAvatar(runtime: SignRuntime) {
     userData.delta = { x: 0, y: 0, z: 0 }
   })
 
-  // Every word table is authored from defaultPose(). Apply that same proven
-  // starting pose to both rigs, then snap it before playback begins. The
-  // human rig has the same bones without the `mixamorig:` prefix, which
-  // getAvatarBone() resolves above.
   defaultPose(runtime)
   for (const frame of runtime.animations) {
     for (const [boneName, , axis, target] of frame) {
@@ -536,11 +498,7 @@ function resetAvatar(runtime: SignRuntime) {
   runtime.characters = []
 }
 
-// The page resolves every phrase to canonical ISL gloss (Gemini online,
-// rule-based offline) before it reaches here. When the input is already made
-// of playable tokens, skip re-translation and play it verbatim — this keeps
-// the 3D player dumb and fast. Raw English still falls through to textToGloss
-// so direct callers and legacy paths keep working.
+// if text is already gloss then play as it is, raw english goes to textToGloss
 function phraseTokens(input: string): string[] {
   return looksPreTranslated(input)
     ? input.trim().toUpperCase().split(/\s+/).filter(Boolean)
@@ -549,9 +507,7 @@ function phraseTokens(input: string): string[] {
 
 function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
   if (!append) {
-    // Snap the rig back to the neutral pose first. A sign the user interrupted
-    // mid-movement leaves bones partway through a gesture, and every sign is
-    // authored as deltas from rest.
+    // sign can be stopped in middle so go back to rest pose first
     if (runtime.avatar) resetAvatar(runtime)
     runtime.animations = []
     runtime.segments = []
@@ -559,9 +515,7 @@ function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
 
   for (const token of tokens) {
     const word = token.toUpperCase()
-    // Hyphenated tokens are always spelled (A-M-I-T keeps its letter I); a
-    // plain token plays its word sign when one exists, otherwise it is spelled.
-    // Each sign ends back at rest, so residual joints never leak into the next.
+    // word with hyphen is always spelled (A-M-I-T), else play word sign or spell it
     const wordAnimation = word.includes('-') ? undefined : wordAnimations[word]
     let added = 0
     if (wordAnimation) added = appendSignFrames(runtime, wordAnimation)
@@ -571,11 +525,10 @@ function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
     }
     if (added > 0) runtime.segments.push({ token: word, frames: added })
   }
-  // The tables log each played character; nothing reads them, so a long live
-  // session must not keep growing that list.
+  // nobody read this list, clear it or it keep growing in live mode
   runtime.characters = []
 
-  // Keep the sign in progress and the newest speech; drop the oldest waiting signs.
+  // keep the current sign and newest ones, drop old waiting
   if (append) {
     while (runtime.segments.length > MAX_LIVE_BACKLOG) {
       runtime.animations.splice(runtime.segments[0].frames, runtime.segments[1].frames)

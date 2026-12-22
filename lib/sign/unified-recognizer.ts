@@ -6,9 +6,8 @@ export type RecognitionBackend = SignRecognizer & { labels: string[]; sampleCoun
   reset?: () => void; dispose?: () => void; confirmCandidate?: (label: string) => boolean; error?: string; usesTrainedModel?: boolean }
 const empty = (activity: SignPrediction['wordEvent'] = 'ready'): SignPrediction => ({ label: null, confidence: 0, progress: 0, wordEvent: activity, candidates: [] })
 
-/** Auto is a confirmation-only preview until independent mixed-stream validation.
- * Scores are never compared across model types and static poses inside motions
- * can never automatically insert letters. Explicit spelling has its own gate. */
+// auto mode only suggest and user has to confirm, not tested enough on mixed signing.
+// scores of different models are never compared and letters are not added in middle of a motion
 export class UnifiedSignRecognizer implements SignRecognizer {
   readonly usesTrainedModel = true
   readonly confirmationOnly = true
@@ -34,7 +33,6 @@ export class UnifiedSignRecognizer implements SignRecognizer {
   replace(input: unknown) {
     const data = input as { words: unknown; letters: unknown }
     this.letters.replace(data.letters); this.words?.replace(data.words)
-    // Drop offers from the previous dataset and invalidate outstanding queries.
     this.reset()
   }
   reset() {
@@ -54,7 +52,6 @@ export class UnifiedSignRecognizer implements SignRecognizer {
     this.offers.clear(); this.words?.reset?.()
     return true
   }
-  /** Confirmation is emitted synchronously by the hook; consume its event once. */
   consumeConfirmation() { const prediction = this.pendingCommit; this.pendingCommit = null; return prediction }
   predict(frame: SignFrame): SignPrediction {
     const now = frame.timestamp
@@ -87,7 +84,7 @@ export class UnifiedSignRecognizer implements SignRecognizer {
     const letter = this.letters.predict(frame)
     const stable = this.stable.update(letter,now,frame.hands.length > 0)
     for (const [id,offer] of this.offers) if (offer.expires < now) this.offers.delete(id)
-    // Motion owns its entire window. Do not show a letter from inside a word.
+    // hand is moving so dont show letters from inside a word
     if (now-this.lastMoving < 1000) for (const [id,offer] of this.offers) if (offer.kind !== 'word') this.offers.delete(id)
     const candidates = word.candidates?.length ? word.candidates : word.label ? [{ label: word.label, confidence: word.confidence, source: word.source }] : []
     const wordSource = word.source ?? (this.words?.usesTrainedModel ? 'word-model' : 'personal-words')

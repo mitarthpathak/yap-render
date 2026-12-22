@@ -53,7 +53,7 @@ test('coverage reports every word with measured evidence or an explicit gap', ()
     if (status === 'no-real-data') assert.equal(entry.recognition.trained, false)
     if (status === 'trained-unevaluated') assert.equal(entry.recognition.autoAccept, 'suggestion-only')
     if (status.startsWith('evaluated') || status.startsWith('auto-accept')) assert.ok(held.observations > 0 && held.signers > 0)
-    // Promotion rule (docs/sign-data-collection.md): calibration choices must also hold on unseen test signers.
+    // auto accept words has to pass on test signers also
     if (status === 'evaluated-auto-accept') assert.ok(held.signers >= 3 && held.observations >= 15 && held.precision >= .95, entry.id)
     if (status === 'auto-accept-below-test-target') assert.ok(entry.recognition.autoAccept === 'calibrated-runtime-gates' && !(held.precision >= .95 && held.signers >= 3 && held.observations >= 15), entry.id)
     assert.equal(entry.recognition.verifiedForGeneralUse, false)

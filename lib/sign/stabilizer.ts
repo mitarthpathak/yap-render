@@ -22,7 +22,7 @@ export class SignStabilizer {
 
   update(prediction: SignPrediction, now: number, hasHand: boolean): StableSign {
     if (now < this.lastTime || now - this.lastTime > 400) {
-      // A delayed frame invalidates hold timing, but is not evidence of release.
+      // late frame reset the hold time but it dont mean hand was released
       this.history = []; this.candidate = null; this.releaseAt = null
     }
     this.lastTime = now
@@ -47,7 +47,7 @@ export class SignStabilizer {
     if (this.committed === label) return { label, confidence, progress: 1, commit: null, phase: 'committed' }
     if (this.candidate !== label) {
       this.candidate = label; this.since = now
-      // A stable, different sign also unlocks repeated letters.
+      // different stable sign also unlock the repeated letter
       if (this.committed !== label) this.committed = null
     }
     const progress = Math.min(1, Math.max(0, (now - this.since) / this.options.holdMs))

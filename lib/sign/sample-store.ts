@@ -12,8 +12,7 @@ const CHANGE = 'yap-render-sign-samples-changed'
 
 export function emptyDataset(): SignDataset { return { version: 1, normalization: NORMALIZATION, samples: [] } }
 
-/** Identical reimports are idempotent; conflicting IDs abort the entire import.
- * Each added sample keeps its file's license, source and attribution. */
+// same file again is fine, but if ids conflict then whole import is cancelled
 export function mergeDatasets(current: SignDataset, incoming: SignDataset): SignDataset {
   const previous = parseDataset(current), next = parseDataset(incoming), origin = sampleProvenance(next)
   const records = new Map(previous.samples.map((sample) => [sample.id, sample]))
@@ -50,10 +49,10 @@ function publishChange() {
   try {
     const channel = new BroadcastChannel(CHANGE)
     channel.postMessage('changed'); channel.close()
-  } catch { /* Same-tab updates and window focus also refresh the data. */ }
+  } catch {}
 }
 
-/** Resolve only after transaction completion, not the individual put request. */
+// wait for the full transaction, not only the put
 async function transaction(mode: IDBTransactionMode, mutate?: (current: SignDataset) => SignDataset): Promise<SignDataset> {
   const database = await openDatabase()
   try {
@@ -79,7 +78,6 @@ async function transaction(mode: IDBTransactionMode, mutate?: (current: SignData
 }
 
 export function readStoredDataset() { return transaction('readonly') }
-/** Takes new samples, or a whole imported file so its provenance stays with its samples. */
 export function addStoredSamples(input: SignSample[] | SignDataset) {
   const incoming = parseDataset(Array.isArray(input) ? { ...emptyDataset(), samples: input } : input)
   return transaction('readwrite', (current) => mergeDatasets(current, incoming))
@@ -93,19 +91,18 @@ export function subscribeSampleChanges(onChange: () => void) {
   window.addEventListener(CHANGE, onChange)
   window.addEventListener('focus', onChange)
   let channel: BroadcastChannel | undefined
-  try { channel = new BroadcastChannel(CHANGE); channel.onmessage = onChange } catch { /* Unsupported or restricted browser. */ }
+  try { channel = new BroadcastChannel(CHANGE); channel.onmessage = onChange } catch {}
   return () => { window.removeEventListener(CHANGE, onChange); window.removeEventListener('focus', onChange); channel?.close() }
 }
 
-// The bundled library is fetched once per page. Focus and library refreshes
-// reuse it, so going offline later never drops the loaded baseline.
+// fetch bundled samples once per page so it still works if user goes offline later
 let bundledSamples: Promise<SignDataset> | null = null
 function readBundledDataset() {
   bundledSamples ??= fetchWithDeadline('/models/isl-samples.json', async (response) => {
     if (!response.ok) throw new Error('Bundled samples unavailable; using device samples only.')
     return parseDataset(await response.json())
   }, 'Bundled samples took too long to load; using device samples only.')
-  // A failed attempt is retried on the next refresh instead of being cached.
+  // if it failed then try again next time, dont cache it
   bundledSamples.catch(() => { bundledSamples = null })
   return bundledSamples
 }
@@ -118,15 +115,12 @@ export async function readRecognitionDataset() {
   return { dataset: recognitionDataset(bundled, local), warning: warnings.join(' ') }
 }
 
-/** The shipped library alone, for measurements that must not include personal recordings. */
 export async function readBundledRecognitionDataset() {
   try { return { dataset: recognitionDataset(await readBundledDataset(), emptyDataset()), warning: '' } }
   catch (error) { return { dataset: emptyDataset(), warning: error instanceof Error ? error.message : 'Bundled samples unavailable.' } }
 }
 
-/** Personal samples replace bundled ones only for the same label and hand count
- * (with at least three of them); every other bundled sign is kept, so a full
- * device library never removes unrelated built-in coverage. */
+// user samples replace bundled only for same label and hand count (min 3 samples), rest stay as it is
 export function recognitionDataset(bundled: SignDataset, local: SignDataset): SignDataset {
   const counts = new Map<string, number>()
   const group = (sample: SignSample) => `${sample.label}:${featureHandCount(sample.features)}`

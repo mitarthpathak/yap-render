@@ -1,8 +1,7 @@
 import { extractFeatures, featureHandCount, orderedHands } from './features'
 import type { SignFrame, Landmark } from './types'
 
-/** Pose normalization plus wrist trajectories in initial hand-size units.
- * Absolute camera positions and frames are never stored. Preview smoothing is not used. */
+// normalized pose + wrist path in hand size units, never store the raw camera positions
 export class SequenceEncoder {
   private anchors: { wrist: Landmark; scale: number }[] = []
   reset() { this.anchors = [] }

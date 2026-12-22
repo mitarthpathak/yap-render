@@ -3,15 +3,11 @@ import { GoogleGenAI, Type } from '@google/genai'
 import { MAX_ONLINE_TEXT_LENGTH, SUPPORTED_TOKENS, sanitizeTokens } from '@/lib/islVocabulary'
 import { BodyTooLargeError, clientKey, createConcurrencyLimit, createRateLimiter, describeError, isRateLimitError, readBodyText } from '@/lib/api-guard'
 
-// Route Handlers are never cached for POST, but be explicit: every request is a
-// fresh translation that must run on the server at request time.
 export const dynamic = 'force-dynamic'
 
 const MODEL = 'gemini-2.5-flash'
-// The client gives up after 3 s and signs offline; the provider call gets a
-// little longer, then stops.
+// client give up after 3s and goes offline, we wait little more then stop
 const PROVIDER_TIMEOUT_MS = 6000
-// UTF-8 JSON for the longest accepted text, with room for escaping.
 const MAX_BODY_BYTES = 8 * 1024
 const perClient = createRateLimiter({ limit: 30, windowMs: 60_000 })
 const perInstance = createRateLimiter({ limit: 300, windowMs: 60_000 })
@@ -69,7 +65,7 @@ export async function POST(request: Request) {
   if (!text) {
     return NextResponse.json({ error: 'Missing "text" field.', tokens: [] }, { status: 400 })
   }
-  // Never translate only a prefix: the client signs longer text offline, whole.
+  // dont translate half text, client will sign long text offline
   if (text.length > MAX_ONLINE_TEXT_LENGTH) {
     return NextResponse.json({ error: `Online translation accepts up to ${MAX_ONLINE_TEXT_LENGTH} characters.`, tokens: [] }, { status: 413 })
   }
@@ -89,12 +85,10 @@ export async function POST(request: Request) {
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
         temperature: 0,
-        // Disable multi-step "thinking" so gemini-2.5-flash replies with the
-        // lowest possible latency for short conversational inputs.
+        // thinking off so gemini reply fast
         thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: 'application/json',
         responseSchema: { type: Type.ARRAY, items: { type: Type.STRING } },
-        // A client that disconnects stops our wait for the provider too.
         abortSignal: request.signal,
         httpOptions: { timeout: PROVIDER_TIMEOUT_MS },
       },
@@ -105,7 +99,7 @@ export async function POST(request: Request) {
     try {
       parsed = JSON.parse(raw || '[]')
     } catch {
-      // Model output can echo user text, so only its size is logged.
+      // model output can have user text in it so only log the size
       console.error(`[translate-isl] model returned a non-JSON payload (${raw.length} characters)`)
       return NextResponse.json({ error: 'Online translation failed.', tokens: [] }, { status: 502 })
     }

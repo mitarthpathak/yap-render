@@ -1,4 +1,4 @@
-// Synthetic sessions only; none of this is validation evidence.
+// fake sessions only
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { loadModule } = require('./load-module.cjs')

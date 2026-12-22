@@ -1,11 +1,4 @@
-/**
- * Small, deterministic vocabulary shared by the text-to-gloss layer and the
- * avatar renderer. AI output can use any key here and the renderer receives
- * the canonical uppercase gloss token.
- *
- * A token without a dedicated word animation is still safe: AvatarPlayer
- * fingerspells it with the A-Z animations already in the project.
- */
+// gloss words used by translator and avatar. if a word has no animation then avatar spell it with A-Z
 
 const makeGlossEntries = (words) => Object.fromEntries(
   words.map((word) => [word, [word.toUpperCase()]])
@@ -45,7 +38,7 @@ export const WH_QUESTION_DICTIONARY = Object.freeze({
   "how many": ["HOW_MANY"],
 });
 
-// Common variants that the speech recognizer or an AI model may return.
+// other spellings which speech or gemini can return
 const DICTIONARY_ALIASES = Object.freeze({
   airplane: "aeroplane",
   aeroplanes: "aeroplane",
@@ -77,7 +70,6 @@ const normalizeDictionaryKey = (value) => String(value || "")
   .replace(/[_-]+/g, " ")
   .replace(/\s+/g, " ");
 
-/** Resolve an AI/speech token to one or more canonical ISL gloss tokens. */
 export function getDictionaryGloss(value) {
   const key = normalizeDictionaryKey(value);
   const canonicalKey = DICTIONARY_ALIASES[key] || key;

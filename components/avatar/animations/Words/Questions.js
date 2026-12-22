@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: Questions
- * - WHAT, WHY, WHEN, WHERE, WHO, HOW, WHICH, HOW_MUCH, HOW_MANY
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;

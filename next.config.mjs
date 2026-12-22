@@ -1,5 +1,3 @@
-// Sent with every response. The camera and microphone are used only by this
-// site's own pages; nothing here is meant to be framed by other sites.
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -9,6 +7,7 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  agentRules: false,
   images: {
     unoptimized: true,
   },

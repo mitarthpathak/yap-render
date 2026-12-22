@@ -1,4 +1,3 @@
-// Browser regression check: sign stage keyboard order, recognizer history sync, fake-camera preview.
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 
 const results = []
@@ -12,7 +11,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => { if (message.type() === 'error' && !/Failed to load resource|TensorFlow Lite XNNPACK/.test(message.text())) errors.push(message.text()) })
 
-  // E040: Back/Forward to an entry with another recognizer updates the stage.
+  // back/forward should change the recognizer
   await page.goto(`${BASE}/?mode=sign&recognizer=words`, { waitUntil: 'networkidle' })
   const wordsButton = page.locator('.sign-recognition-modes button', { hasText: 'Words' })
   const lettersButton = page.locator('.sign-recognition-modes button', { hasText: 'Spell' })
@@ -32,7 +31,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await page.goForward(); await page.waitForTimeout(600)
   check('stage follows Forward to Letters', (await lettersButton.getAttribute('aria-pressed')) === 'true', page.url())
 
-  // E041: the fake camera reaches a playing preview.
+  // fake camera should start playing
   const cameraButton = page.locator('.sign-camera-button')
   if (await cameraButton.isVisible()) await cameraButton.click()
   const playing = await page.waitForFunction(() => {
@@ -41,7 +40,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   }, null, { timeout: 20000 }).then(() => true, () => false)
   check('camera preview plays and stage is live', playing)
 
-  // E039: Tab from a disclosure moves forward instead of jumping to the first control.
+  // tab should go forward and not jump to first control
   await page.locator('.sign-workspace-settings > summary').click()
   const summary = page.locator('.sign-personalize summary')
   await summary.focus()
@@ -56,14 +55,12 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await page.keyboard.press('Tab')
   const intoDisclosure = await page.evaluate(() => document.activeElement?.closest('.sign-personalize') !== null && document.activeElement?.tagName !== 'SUMMARY')
   check('Tab enters an open disclosure', intoDisclosure)
-  // Shift+Tab from the first control still wraps to the last one.
   await page.locator('.sign-stage-close').focus()
   await page.keyboard.press('Shift+Tab')
   check('Shift+Tab from first control wraps inside', await page.evaluate(() => !!document.activeElement?.closest('.sign-stage, .mode-dock')))
   await page.screenshot({ path: `${OUT}/phase4-stage.png` })
 
-  // Leaving sign mode from the dock must bring the avatar stage back (its
-  // className is re-rendered, which used to drop the reveal class).
+  // avatar should come back after leaving sign mode
   await page.locator('.mode-dock [aria-controls="try-it"]').click()
   await page.waitForTimeout(2200)
   const stage = await page.evaluate(() => {
@@ -78,7 +75,6 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   check('Speak → Sign scrolls the hero to the top', Math.abs(landing.heroTop) <= 2, landing)
   check('avatar canvas keeps its aspect after camera mode', Math.abs(landing.buffer - landing.shown) < .01, landing)
 
-  // The dock ends with About us, which opens the About dialog.
   const labels = await page.locator('.mode-dock .dock-item').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))
   check('dock is Speak, Sign, How it works, About us', labels.join('|') === 'Speak → Sign|Sign → Text|How it works|About us', labels)
   await page.locator('.mode-dock [aria-label="About us"]').click()

@@ -1,4 +1,4 @@
-"""Build real ISL reference poses. Offline preparation only; no runtime Python.
+"""makes the bundled letter and number samples from real photos. run offline only
 
 pip install mediapipe opencv-python numpy
 python scripts/prepare-sign-data.py
@@ -34,12 +34,12 @@ MENDELEY_PROVENANCE = dict(
     license='CC-BY-4.0', source=MENDELEY,
     attribution='Hambir, Khandagale, Santosh, Gaikwad, Kadam, Mishra, Kaur, Bobhate, Tejani, Bassir: A Multimodal Indian Sign Language Dataset '
                 'for English and Marathi Alphabets, Mendeley Data v1, doi:10.17632/2tj6c7pzfk.1; derived MediaPipe landmarks and reflections')
-# Of the 20 unique digit-0 captures, these many are withheld for evaluation.
+# there are 20 unique photos of 0, this many are kept for testing
 ZERO_HELDOUT = 6
 
 
 class RangeFile(io.RawIOBase):
-    """Read members of the 1.3 GB archive with HTTP range requests instead of downloading it."""
+    """read files from the 1.3 GB zip with range requests, no full download"""
     def __init__(self, url):
         headers = {'Range': 'bytes=0-0', 'User-Agent': 'Mozilla/5.0'}
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
@@ -63,7 +63,6 @@ class RangeFile(io.RawIOBase):
 
 
 def mendeley_images():
-    """Unique (not padded-duplicate) English and digit RGB photographs."""
     folder = CACHE / 'mendeley-isl'
     manifest = folder / 'manifest.csv'
     if not manifest.exists():
@@ -83,7 +82,7 @@ def mendeley_images():
 
 
 def mendeley_poses():
-    """Landmarks for every unique photograph: digit 0 for the bundle, the rest for a cross-source test."""
+    """landmarks for all photos. 0 goes in the bundle, rest is for cross test"""
     options = vision.HandLandmarkerOptions(
         base_options=python.BaseOptions(model_asset_path=str(ROOT / 'public/mediapipe/hand_landmarker.task')),
         num_hands=2, min_hand_detection_confidence=.5,
@@ -114,11 +113,7 @@ def features(hands):
 
 
 def relation(hands):
-    """Second wrist relative to the first (ordered by x), in mean hand-size units.
-
-    Hand shapes are wrist-centred, so this keeps two-hand signs that differ only
-    in where the hands are apart. Matches extractRelation() in lib/sign/features.ts.
-    """
+    """second wrist from the first one, in hand size units. keep same as extractRelation() in lib/sign/features.ts"""
     if len(hands) != 2:
         return None
     ordered = [np.asarray(hand, dtype=float) for hand in sorted(hands, key=lambda h: h[0][0])]
@@ -153,7 +148,7 @@ def build_static():
             poses = []
             for name in names:
                 image = cv2.imdecode(np.frombuffer(source.read(name), np.uint8), cv2.IMREAD_COLOR)
-                # Preserve the original crop, with a border to let palms near the edge be detected.
+                # add border so palms near the edge are also detected
                 image = cv2.copyMakeBorder(image, 24, 24, 24, 24, cv2.BORDER_CONSTANT)
                 image = cv2.resize(image, (352, 352))
                 result = task.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(image, cv2.COLOR_BGR2RGB)))
@@ -164,7 +159,7 @@ def build_static():
                         poses.append((name, vector, hands))
                 if len(poses) >= 64:
                     break
-            # Two-handed signs must not silently learn an occluded single-hand fragment.
+            # skip if one hand is hidden, two hand sign should not learn from one hand
             counts = collections.Counter(len(p[2]) for p in poses)
             expected = 2 if counts[2] >= 8 else 1
             poses = [p for p in poses if len(p[2]) == expected]
@@ -174,19 +169,17 @@ def build_static():
             for index, (name, vector, hands) in enumerate(train):
                 sample_id = f'isl-arikeri-v1-{label}-{index}'
                 samples.append(with_relation(dict(id=sample_id, label=label, features=vector), hands))
-                # Explicit left-handed augmentation of a real observation.
                 reflected = [[[1-p[0], p[1], p[2]] for p in hand] for hand in hands]
                 samples.append(with_relation(dict(id=sample_id+'-mirror', label=label, features=features(reflected)), reflected))
                 provenance.append(dict(id=sample_id, source=name))
             evaluation.extend(with_relation(dict(id=f'heldout-{label}-{i}', label=label, features=p[1]), p[2]) for i, p in enumerate(heldout))
             print(label, 'train', len(train)*2, 'heldout', len(heldout), 'hands', expected, flush=True)
-    # Digit 0 is absent from the main source. Its own photographs train it, and
-    # every other photograph of that second source is a cross-source test.
+    # main dataset has no 0 so its trained from the second one,
+    # all other photos of second dataset are only for testing
     cross, zero = [], []
     for label, poses in sorted(mendeley_poses().items()):
         detected = [p for p in poses if p[2]]
         if label == '0':
-            # As above: one consistent hand count, never a mix with occluded fragments.
             expected = collections.Counter(len(p[3]) for p in detected).most_common(1)[0][0]
             detected = [p for p in detected if len(p[3]) == expected]
             random.Random(20261019).shuffle(detected)
@@ -212,7 +205,6 @@ def build_static():
     (ROOT / 'public/models/isl-samples.json').write_text(json.dumps(result, separators=(',', ':'))+'\n')
     (CACHE / 'static-heldout.json').write_text(json.dumps(dict(version=1, normalization='wrist-maxdist-v1', samples=evaluation)))
     (CACHE / 'static-cross-source.json').write_text(json.dumps(dict(version=1, normalization='wrist-maxdist-v1', source=MENDELEY, samples=cross)))
-    # The published provenance must always describe the published samples.
     provenance_text = json.dumps(dict(source=SOURCE, sha256=hashlib.sha256(archive.read_bytes()).hexdigest(), samples=provenance,
                                       additional=[dict(**MENDELEY_PROVENANCE, samples=zero)]), indent=2)
     (CACHE / 'static-provenance.json').write_text(provenance_text)

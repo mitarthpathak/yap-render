@@ -1,4 +1,3 @@
-// Browser regression check against the local production server.
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 
 const fakeSpeech = () => {
@@ -31,7 +30,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(BASE, { waitUntil: 'networkidle' })
 
-  // Fonts (E007)
+  // fonts
   const font = await page.evaluate(async () => {
     await document.fonts.ready
     const family = getComputedStyle(document.body).fontFamily
@@ -42,7 +41,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   check('DM Serif Display loaded via next/font', font.loaded.some((f) => /DM Serif/i.test(f)), font.heading)
   await page.screenshot({ path: `${OUT}/phase1-desktop.png` })
 
-  // Dialog focus management (E003, E004)
+  // dialog focus
   const signUp = page.locator('.nav-cta')
   await signUp.click()
   await page.waitForSelector('.auth-modal')
@@ -65,7 +64,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   check('Escape closes account dialog', await page.locator('.auth-modal').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false))
   check('focus returns to opener', await page.evaluate(() => document.activeElement?.classList.contains('nav-cta')))
 
-  // Local profile verification (E001)
+  // local account
   await signUp.click()
   await page.fill('input[name=name]', 'Asha')
   await page.fill('input[name=email]', 'asha@example.com')
@@ -92,7 +91,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   await page.keyboard.press('Escape')
   check('Escape closes dashboard', await page.locator('.dashboard-modal').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false))
 
-  // Translate button (E006)
+  // translate button
   await page.locator('#try-it').scrollIntoViewIfNeeded()
   const input = page.locator('.translator-controls input')
   await input.fill('')
@@ -104,7 +103,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   await page.waitForFunction(() => !document.querySelector('.engine-status')?.textContent?.includes('translating'), null, { timeout: 6000 })
   check('Play button runs a translation', await page.evaluate((before) => performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/translate-isl')).length > before, requestsBefore), await page.textContent('.engine-status'))
 
-  // Speech (E009-E015)
+  // speech
   const rec = () => page.evaluate(() => ({ ...window.__speech, instances: undefined }))
   const live = page.locator('.translator-controls .live-translation:not(.speech-language)')
   const voice = page.locator('.translator-controls .voice-input:not(.translate-submit)')
@@ -121,7 +120,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   await live.click()
   await page.waitForTimeout(60)
   before = (await rec()).starts
-  // End the session and press Stop inside the 220 ms restart gap.
+  // press stop in the 220ms gap before restart
   await page.evaluate(() => { window.__speech.instances.at(-1).serviceEnd(); document.querySelector('.terminal-footer-live .terminal-stop').click() })
   await page.waitForTimeout(700)
   check('Stop during restart gap prevents restart', (await rec()).starts === before)
@@ -150,17 +149,17 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   await voice.click()
   await page.waitForTimeout(100)
 
-  // Storage corruption (E002)
+  // broken localStorage
   await page.evaluate(() => localStorage.setItem('yap-render-account', 'invalid-json'))
   await page.reload({ waitUntil: 'networkidle' })
   check('corrupt saved account does not crash', await page.locator('.auth-link').count() === 1)
 
-  // Short viewport (E005)
+  // small screen
   await page.setViewportSize({ width: 390, height: 420 })
   await page.evaluate(() => document.querySelector('.menu-toggle')?.click())
   await page.locator('.auth-link').click()
   await page.waitForSelector('.auth-modal')
-  await page.waitForTimeout(700) // let the dialog finish springing into place
+  await page.waitForTimeout(700) // wait for dialog animation
   const scroll = await page.evaluate(() => { const m = document.querySelector('.auth-modal'); const s = getComputedStyle(m); return { max: s.maxHeight, overflow: s.overflowY, fits: m.getBoundingClientRect().bottom <= innerHeight + 1, scrollable: m.scrollHeight > m.clientHeight } })
   check('dialog fits short viewport and scrolls', scroll.fits && scroll.overflow === 'auto' && scroll.scrollable, JSON.stringify(scroll))
   await page.keyboard.press('Escape')

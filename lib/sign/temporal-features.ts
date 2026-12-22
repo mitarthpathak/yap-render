@@ -4,7 +4,7 @@ import type { SignFrame } from './types'
 export const TEMPORAL_FRAME_SIZE = 135
 export const TEMPORAL_FEATURE_SIZE = TEMPORAL_FRAME_SIZE * 16
 
-/** Same measured coordinates/features as scripts/train-word-model.py. */
+// keep same as scripts/train-word-model.py or the model will break
 export function temporalFrame(frame: SignFrame): number[] {
   const hands = orderedHands(frame.hands), vector = [...extractFeatures(hands), ...Array<number>(9).fill(0)]
   const scales: number[] = []

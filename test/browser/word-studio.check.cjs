@@ -1,4 +1,3 @@
-// Browser regression check: word studio import, wrist-path preview, export, unsaved guard.
 const fs = require('fs')
 const path = require('path')
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
@@ -7,7 +6,7 @@ const FIXTURE = path.join(__dirname, '../fixtures/words-import.json')
 const results = []
 const check = (name, ok, detail = '') => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + JSON.stringify(detail).slice(0, 300) : ''}`) }
 
-// Puts recordings into the studio's unsaved state, as a failed save would.
+// put recordings in unsaved state like a failed save
 const injectPending = (sample) => {
   const root = document.querySelector('.word-training-studio')
   const key = Object.keys(root).find((name) => name.startsWith('__reactFiber$'))
@@ -32,7 +31,6 @@ const injectPending = (sample) => {
   const heading = await page.textContent('.train-heading')
   check('studio copy mentions the pretrained model', /pretrained model/.test(heading) && !/No pretrained words/.test(heading), heading)
 
-  // E057 + E055: import an annotated file, then review its motion.
   await page.setInputFiles('input[aria-label="Import word recordings"]', FIXTURE)
   await page.waitForFunction(() => /Imported 3/.test(document.querySelector('.train-notice')?.textContent || ''), null, { timeout: 15000 })
   check('annotated word file imports', true)
@@ -46,7 +44,6 @@ const injectPending = (sample) => {
   check('wrist path is drawn and its marker follows the frame', start && end && (start[0] !== end[0] || start[1] !== end[1]) && await preview.locator('polyline[stroke-dasharray]').count() > 0, { start, end })
   await page.locator('.train-sample-card').first().screenshot({ path: `${OUT}/phase5-motion-preview.png` })
 
-  // E053 + E057: export is compact and keeps provenance.
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('.train-file-actions button:has-text("Export word JSON")')])
   const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'))
   const raw = fs.readFileSync(await download.path(), 'utf8')
@@ -54,7 +51,7 @@ const injectPending = (sample) => {
   check('export is compact JSON', !raw.includes('\n'), raw.length)
   check('export keeps license, source and attribution', exported.samples.length === 3 && exported.samples.every((sample) => sample.license === fixture.license && sample.source === fixture.source && sample.attribution === fixture.attribution))
 
-  // E054 + E056: an unsaved motion that conflicts with the library.
+  // unsaved motion which conflict with library
   const conflicting = { ...fixture.samples[0], label: 'HELP' }
   check('unsaved motion injected', await page.evaluate(injectPending, conflicting))
   await page.locator('.train-unsaved').waitFor({ timeout: 5000 })

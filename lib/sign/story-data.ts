@@ -1,4 +1,4 @@
-/** Illustration geometry only. Never used by the tracker, classifier or datasets. */
+// only for the illustration, not used in recognition
 export const STORY_JOINTS = [
   [230, 362], [199, 316], [168, 288], [141, 258], [119, 231],
   [202, 262], [191, 213], [188, 165], [186, 126],

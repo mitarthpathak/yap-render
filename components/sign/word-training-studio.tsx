@@ -124,8 +124,7 @@ export function WordTrainingStudio() {
       setNotice(skipped ? 'Exported your saved recordings. The unsaved motion conflicts with them, so export it separately.' : 'Exported isl-words.json. Keep a backup before clearing browser data.')
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not export word recordings.') }
   }
-  // Exports only the unsaved motion, so it can be recovered even when the
-  // stored library is full or holds a conflicting recording.
+  // only the unsaved motion, so user can get it back if library is full
   const exportPending = () => {
     try { downloadWords({ ...emptyWordDataset(), samples: pending }, 'isl-words-unsaved.json'); setNotice('Exported the unsaved motion as isl-words-unsaved.json. Import it later to add it.') }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Could not export the unsaved motion.') }

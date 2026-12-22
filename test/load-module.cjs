@@ -1,6 +1,4 @@
-// Loads a project module (TypeScript or ESM JavaScript) as CommonJS in a fresh
-// context, resolving relative, extensionless and "@/" imports the way the app
-// bundler does. `globals` stands in for browser APIs such as window.localStorage.
+// loads ts or esm file as commonjs, handles relative and @/ imports. `globals` is for browser things like window.localStorage
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')

@@ -1,7 +1,4 @@
-// Application-level limits for the public AI routes. Everything is in memory,
-// per server instance: there is no shared store, so on a multi-instance host
-// each instance enforces its own budget. That still bounds what one client, or
-// one burst, can spend through a single instance.
+// rate limits for the ai routes. its all in memory so every server instance has its own count
 
 export class BodyTooLargeError extends Error {
   constructor() {
@@ -10,10 +7,7 @@ export class BodyTooLargeError extends Error {
   }
 }
 
-/**
- * Reads at most `maxBytes` of the body, rejecting a larger declared or actual
- * size before the rest is buffered or parsed.
- */
+// stop reading when body is bigger then maxBytes
 export async function readBodyText(request: Request, maxBytes: number): Promise<string> {
   const declared = Number(request.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > maxBytes) throw new BodyTooLargeError()
@@ -39,7 +33,6 @@ export async function readBodyText(request: Request, maxBytes: number): Promise<
 
 export type RateDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number }
 
-/** Fixed-window request counter per key, with a bounded number of tracked keys. */
 export function createRateLimiter({ limit, windowMs, maxKeys = 5000 }: { limit: number; windowMs: number; maxKeys?: number }) {
   const windows = new Map<string, { count: number; resetAt: number }>()
   return (key: string, now = Date.now()): RateDecision => {
@@ -47,7 +40,7 @@ export function createRateLimiter({ limit, windowMs, maxKeys = 5000 }: { limit: 
     if (!entry || now >= entry.resetAt) {
       if (!entry && windows.size >= maxKeys) {
         for (const [tracked, value] of windows) if (now >= value.resetAt) windows.delete(tracked)
-        // Too many distinct clients at once: refuse rather than grow without bound.
+        // too many clients, refuse insted of growing forever
         if (windows.size >= maxKeys) return { allowed: false, retryAfterSeconds: Math.ceil(windowMs / 1000) }
       }
       entry = { count: 0, resetAt: now + windowMs }
@@ -59,7 +52,6 @@ export function createRateLimiter({ limit, windowMs, maxKeys = 5000 }: { limit: 
   }
 }
 
-/** Caps how many provider calls run at once; `acquire` returns a release function or null. */
 export function createConcurrencyLimit(max: number) {
   let active = 0
   return {
@@ -73,13 +65,13 @@ export function createConcurrencyLimit(max: number) {
   }
 }
 
-/** The caller's address as reported by the hosting proxy, or one shared bucket when absent. */
+// ip from the proxy header, if its missing everyone share one bucket
 export function clientKey(request: Request) {
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   return forwarded || request.headers.get('x-real-ip')?.trim() || 'unknown-client'
 }
 
-/** A log line that names the failure without echoing provider text or user input. */
+// only log the error type, never user text
 export function describeError(error: unknown) {
   const { name, status } = (error && typeof error === 'object' ? error : {}) as { name?: unknown; status?: unknown }
   if (typeof name !== 'string') return 'non-error rejection'

@@ -24,7 +24,7 @@ const { KnnSignRecognizer, parseDataset } = load('knn-classifier')
 const { SignStabilizer } = load('stabilizer')
 const { sentenceRequest, formatTokens } = load('sentence')
 
-// Geometric fixtures for unit tests only. Never bundled as recognition data.
+// fake hand only for tests, never use it as real data
 const hand = (x = .2, shape = 0) => Array.from({ length: 21 }, (_, index) => ({
   x: x + (index ? (index % 4 + 1) * .018 : 0),
   y: .7 - index * .015 * (shape ? .15 : 1),

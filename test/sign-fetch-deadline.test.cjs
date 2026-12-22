@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { loadModule } = require('./load-module.cjs')
 
 const load = (fetch) => loadModule('lib/sign/fetch-deadline.ts', { fetch, AbortController, setTimeout, clearTimeout }).fetchWithDeadline
-// A fetch whose body never arrives, rejecting only when the request is aborted.
+// body never comes, only reject on abort
 const stalled = (url, { signal }) => new Promise((resolve, reject) => {
   signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
 })

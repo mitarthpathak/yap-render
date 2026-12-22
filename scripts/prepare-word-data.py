@@ -1,8 +1,8 @@
-"""Prepare research ISL word references from ISL500 real MediaPipe recordings.
+"""makes word samples from ISL500 recordings.
 
 pip install h5py numpy
 python scripts/prepare-word-data.py
-ISL500 permits research/academic use only. See public/models/SIGN-DATA.md.
+ISL500 is for research/academic use only, see public/models/SIGN-DATA.md
 """
 import collections
 import concurrent.futures
@@ -40,7 +40,7 @@ def tree(user):
 
 
 def encode(raw):
-    # Use a contiguous observed run, never fill a missing hand with invented poses.
+    # take one continuous part, never fill missing hand with fake pose
     observed = np.isfinite(raw).all(axis=(2, 3)) & np.any(raw != 0, axis=(2, 3))
     counts = observed.sum(axis=1)
     runs, start = [], 0
@@ -54,7 +54,7 @@ def encode(raw):
     if not runs:
         return None
     start, end, count = max(runs, key=lambda r: (r[2], r[1] - r[0]))
-    # Interpolate measured coordinates to the runtime's 30-frame sequence format.
+    # app needs 30 frames
     indices = np.linspace(start, end - 1, 30)
     hands = []
     for position in indices:
@@ -88,7 +88,6 @@ def build():
     samples, provenance, heldout = [], [], []
     for original, label in LABELS.items():
         candidates = []
-        # Round-robin signers, then sessions, with stable filenames.
         per_user = [sorted(x['path'] for x in entries if x['path'].split('/')[-1].split('__')[0] == original) for entries in trees]
         for i in range(min(8, max(map(len, per_user)))):
             candidates.extend(paths[i] for paths in per_user if i < len(paths))
@@ -130,7 +129,6 @@ def build():
                    license='Research and academic use only; contact ISL500 authors for commercial use', source=REPO,
                    attribution='ISL500 / ISL-DATA; derived normalized hand sequences; SIGN-DATA.md', samples=samples)
     (ROOT / 'public/models/isl-words.json').write_text(json.dumps(dataset, separators=(',', ':'))+'\n')
-    # The published provenance must always describe the published recordings.
     provenance_text = json.dumps(dict(source=REPO, samples=provenance), indent=2)
     (CACHE / 'word-provenance.json').write_text(provenance_text)
     (ROOT / 'public/models/word-provenance.json').write_text(provenance_text)

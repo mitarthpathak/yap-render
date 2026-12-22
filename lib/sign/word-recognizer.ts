@@ -5,13 +5,12 @@ import type { SignPrediction } from './types'
 import { TemporalWordRecognizer } from './temporal-recognizer'
 import type { ForestResult, TemporalModel } from './temporal-forest'
 
-/** Load trained weights once per active session, and keep inference off the UI thread. */
 export async function createTrainedWordRecognizer() {
   const model = await fetchWithDeadline('/models/isl-temporal-model.json', async (response) => {
     if (!response.ok) throw new Error('The word model could not load. Retry recognition.')
     return await response.json() as TemporalModel
   }, 'The word model took too long to load. Retry recognition.')
-  // Model metadata must never cause a request to an arbitrary third party.
+  // only load weights from our own path
   if (model.weights !== '/models/isl-temporal-forest.bin') throw new Error('Invalid word model weights path.')
   const binary = await fetchWithDeadline(model.weights, async (response) => {
     if (!response.ok) throw new Error('Word model weights could not load. Retry recognition.')
@@ -23,12 +22,10 @@ export async function createTrainedWordRecognizer() {
     if (checksum !== model.sha256) throw new Error('Word model files changed while loading. Please retry recognition.')
   }
   const worker = new Worker(new URL('./word-matcher.worker.ts', import.meta.url))
-  // Forest and personal template queries share the worker; each reply carries its query id.
   const callbacks = new Map<number, (prediction: ForestResult & SignPrediction) => void>()
   let queryId = 0, forestQuery = 0
   let queryTimer: ReturnType<typeof setTimeout> | undefined
-  // Personal template matching is far heavier than the forest; it runs in the
-  // worker so a large personal library cannot stall the camera loop.
+  // template matching is heavy so run it in worker, else camera lags
   const personal = new DtwSignRecognizer(undefined, (frames, hands, done) => {
     const id = ++queryId
     callbacks.set(id, done)
@@ -72,7 +69,6 @@ export async function createTrainedWordRecognizer() {
   return recognizer
 }
 
-/** Only word templates/features cross this local worker boundary, never the network. */
 export function createWordRecognizer() {
   if (typeof Worker === 'undefined') throw new Error('Word matching needs Web Workers. Try a current browser or use letters mode.')
   const worker = new Worker(new URL('./word-matcher.worker.ts', import.meta.url))

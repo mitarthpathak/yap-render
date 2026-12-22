@@ -1,37 +1,30 @@
 import * as THREE from 'three'
 
-/**
- * Creates an additive, non-destructive human head layer that can be attached
- * to the robot's head bone. This fully encapsulates the robot's head and adds
- * stylized human features (hair, ears, nose, eyes, eyebrows, and mouth).
- */
+// human face made from three.js shapes, it goes on the robot head bone
 export function createFaceLayer(): THREE.Group {
   const headGroup = new THREE.Group()
   headGroup.name = 'HumanHeadLayer'
 
-  // Materials
   const skinMaterial = new THREE.MeshStandardMaterial({
-    color: '#e6c39f', // Slightly softer, less saturated warm skin tone
+    color: '#e6c39f',
     roughness: 0.4,
     metalness: 0.1,
   })
 
   const hairMaterial = new THREE.MeshStandardMaterial({
-    color: '#3b2b20', // Dark brown hair
+    color: '#3b2b20',
     roughness: 0.85,
     metalness: 0.05,
   })
 
-  // 1. Head Base (fully encapsulates the robot head)
   const headGeometry = new THREE.SphereGeometry(1, 32, 32)
   const headMesh = new THREE.Mesh(headGeometry, skinMaterial)
-  // Scale to an egg/head shape. Made taller (Y=1.35) to prevent the robot's underlying head from poking through the top.
+  // y is 1.35 so robot head dont come out from top
   headMesh.scale.set(0.9, 1.35, 1.05)
   headMesh.castShadow = true
   headGroup.add(headMesh)
 
 
-  // 2. Hair — a youthful, dark, side-swept quiff matching the reference.
   const hairGroup = new THREE.Group()
   const hairDomeGeom = new THREE.SphereGeometry(1.02, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2.08)
   const hairDome = new THREE.Mesh(hairDomeGeom, hairMaterial)
@@ -40,8 +33,7 @@ export function createFaceLayer(): THREE.Group {
   hairDome.castShadow = true
   hairGroup.add(hairDome)
 
-  // Small crown fill prevents the robot head from showing through when the
-  // head rotates during a sign, while blending into the raised quiff.
+  // fill the crown so robot head is not visible when head rotate
   const crownFill = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), hairMaterial)
   crownFill.name = 'HumanHairCrownFill'
   crownFill.scale.set(1.28, 0.62, 0.78)
@@ -49,7 +41,6 @@ export function createFaceLayer(): THREE.Group {
   crownFill.castShadow = true
   hairGroup.add(crownFill)
 
-  // Broad curved locks build the polished, lifted sweep seen in the sample.
   const addSweptLock = (points: THREE.Vector3[], radius: number, material = hairMaterial) => {
     const curve = new THREE.CatmullRomCurve3(points)
     const strand = new THREE.Mesh(
@@ -76,20 +67,17 @@ export function createFaceLayer(): THREE.Group {
     new THREE.Vector3(-0.42, 0.84, 0.91), new THREE.Vector3(-0.15, 1.28, 1.08),
     new THREE.Vector3(0.22, 1.4, 0.96), new THREE.Vector3(0.58, 1.13, 0.78),
   ], 0.11)
-  // Small centre lock closes the crown gap and blends into the front sweep.
   addSweptLock([
     new THREE.Vector3(-0.28, 1.08, 0.98), new THREE.Vector3(-0.08, 1.32, 1.12),
     new THREE.Vector3(0.2, 1.28, 1.04), new THREE.Vector3(0.34, 1.08, 0.9),
   ], 0.095)
-  // Under-fringe: a small continuous dark layer behind the front locks so the
-  // robot head never shows through the centre of the hairstyle.
+  // same here, dark layer behind the front hair
   const fringeFill = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), hairMaterial)
   fringeFill.name = 'HumanHairCentreFringeFill'
   fringeFill.scale.set(1.2, 1.12, 0.3)
   fringeFill.position.set(0, 0.91, 0.91)
   fringeFill.castShadow = true
   hairGroup.add(fringeFill)
-  // Short bridge lock closes the remaining join on the right side of the fringe.
   addSweptLock([
     new THREE.Vector3(0.24, 1.26, 0.94), new THREE.Vector3(0.47, 1.18, 1.0),
     new THREE.Vector3(0.61, 0.96, 0.88),
@@ -99,7 +87,6 @@ export function createFaceLayer(): THREE.Group {
     new THREE.Vector3(-0.55, 1.34, 0.4), new THREE.Vector3(-0.12, 1.5, 0.36),
   ], 0.105)
 
-  // The narrow right side and small temple curl keep the quiff clean and young.
   const sideHair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), hairMaterial)
   sideHair.scale.set(0.64, 1.45, 1.05)
   sideHair.position.set(0.76, 0.58, 0.05)
@@ -111,7 +98,6 @@ export function createFaceLayer(): THREE.Group {
 
   headGroup.add(hairGroup)
 
-  // 3. Ears
   const earGeom = new THREE.SphereGeometry(0.2, 16, 16)
 
   const leftEar = new THREE.Mesh(earGeom, skinMaterial)
@@ -128,7 +114,6 @@ export function createFaceLayer(): THREE.Group {
   rightEar.rotation.z = -Math.PI / 16
   headGroup.add(rightEar)
 
-  // A warm inner-ear inset adds depth without affecting the head shape.
   const innerEarMaterial = new THREE.MeshStandardMaterial({ color: '#c98268', roughness: 0.62 })
   ;[-1, 1].forEach((side) => {
     const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), innerEarMaterial)
@@ -137,24 +122,22 @@ export function createFaceLayer(): THREE.Group {
     headGroup.add(innerEar)
   })
 
-  // 4. Eyes
   const scleraMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 })
-  const irisMaterial = new THREE.MeshStandardMaterial({ color: '#4b3621', roughness: 0.3 }) // Brown eyes
+  const irisMaterial = new THREE.MeshStandardMaterial({ color: '#4b3621', roughness: 0.3 })
   const pupilMaterial = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.1 })
 
   const eyeGeom = new THREE.SphereGeometry(0.18, 16, 16)
   const irisGeom = new THREE.SphereGeometry(0.1, 16, 16)
   const pupilGeom = new THREE.SphereGeometry(0.05, 16, 16)
 
-  // Left Eye
   const leftEye = new THREE.Mesh(eyeGeom, scleraMaterial)
-  leftEye.scale.set(1, 0.7, 0.5) // almond shape
+  leftEye.scale.set(1, 0.7, 0.5)
   leftEye.position.set(-0.35, 0.1, 0.95)
   leftEye.rotation.y = -Math.PI / 12
 
   const leftIris = new THREE.Mesh(irisGeom, irisMaterial)
   leftIris.position.set(0, 0, 0.15)
-  leftIris.scale.set(1, 1.4, 1) // counter scale to make it round
+  leftIris.scale.set(1, 1.4, 1)
   leftEye.add(leftIris)
 
   const leftPupil = new THREE.Mesh(pupilGeom, pupilMaterial)
@@ -165,7 +148,6 @@ export function createFaceLayer(): THREE.Group {
   leftPupil.add(leftGlint)
   headGroup.add(leftEye)
 
-  // Right Eye
   const rightEye = new THREE.Mesh(eyeGeom, scleraMaterial)
   rightEye.scale.set(1, 0.7, 0.5)
   rightEye.position.set(0.35, 0.1, 0.95)
@@ -184,8 +166,6 @@ export function createFaceLayer(): THREE.Group {
   rightPupil.add(rightGlint)
   headGroup.add(rightEye)
 
-  // 5. Eyebrows. Their small arch gives the face a clear, young expression
-  // without adding any animation or changing the robot's head rig.
   const eyebrowMaterial = new THREE.MeshStandardMaterial({
     color: '#2a1b14',
     roughness: 0.9,
@@ -197,14 +177,12 @@ export function createFaceLayer(): THREE.Group {
     eyebrow.name = name
     eyebrow.position.set(x, 0.42, 1.02)
     eyebrow.rotation.set(0, 0, lean)
-    // Capsules are vertical by default; turn them into a soft brow line.
     eyebrow.rotation.z += Math.PI / 2
     headGroup.add(eyebrow)
   }
   addEyebrow(-0.35, -0.12, 'HumanFaceLeftEyebrow')
   addEyebrow(0.35, 0.12, 'HumanFaceRightEyebrow')
 
-  // 6. Sculpted nose: a subtle bridge, rounded tip, and two small nostrils.
   const noseBridge = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), skinMaterial)
   noseBridge.position.set(0, -0.03, 0.98)
   noseBridge.scale.set(0.55, 1.55, 0.5)
@@ -221,7 +199,6 @@ export function createFaceLayer(): THREE.Group {
     headGroup.add(nostril)
   })
 
-  // 7. Layered lips form a relaxed, natural closed smile.
   const mouthGroup = new THREE.Group()
   mouthGroup.position.set(0, -0.52, 1.01)
   const lipMaterial = new THREE.MeshStandardMaterial({ color: '#a9505d', roughness: 0.58 })

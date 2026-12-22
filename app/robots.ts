@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/site-url'
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    // The API routes call a paid model and only serve the app itself.
+    // api call a paid model so keep bots out of it
     rules: { userAgent: '*', allow: '/', disallow: '/api/' },
     sitemap: new URL('/sitemap.xml', SITE_URL).href,
   }

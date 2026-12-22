@@ -1,23 +1,12 @@
-/**
- * Indian Sign Language (ISL) Text-to-Gloss NLP Engine
- * 
- * Converts spoken/written English into grammatically structured ISL Gloss format:
- * 1. Time / Temporal markers at the beginning
- * 2. Subject - Object - Verb (SOV) order
- * 3. Copulas (is, am, are, was, were) and Stopwords (a, an, the, to, of) removed
- * 4. Verb Lemmatization (eating -> EAT, went -> GO)
- * 5. Negations (NOT, NO) placed at the end of the clause
- * 6. WH-Question words (WHAT, WHERE, WHY, WHO, WHEN, HOW) placed at the very end
- */
+// english to isl gloss
+// order: time, subject, object, verb, negation, question
+// is/am/are and a/an/the are removed, verbs to base form (went -> GO)
 
 import { getDictionaryGloss, ISL_GLOSS_DICTIONARY } from "./glossDictionary.js";
 import { containsDevanagari, hindiSentenceToGloss } from "./hindiToGloss.js";
 import { SUPPORTED_TOKENS, SUPPORTED_TOKEN_SET, SIGN_TEXT_ALIASES } from "../../lib/islVocabulary";
 
-// The translator, voice input, quick controls and animation queue all share
-// these canonical gloss tokens.  The action IDs are deliberately UI/debug
-// metadata: AvatarPlayer resolves the matching uppercase token to its existing
-// procedural gesture function.
+// all parts of app use these tokens. the ids are only for ui/debug
 export const SUPPORTED_SIGNS = Object.freeze({
   you: { token: "YOU", actionId: "clip_you", label: "YOU" },
   home: { token: "HOME", actionId: "clip_home", label: "HOME" },
@@ -90,12 +79,8 @@ export function getActionIdForGloss(token) {
   return Object.values(SUPPORTED_SIGNS).find((sign) => sign.token === token)?.actionId || null;
 }
 
-// Try to cover the WHOLE sentence with supported signs. Returns the token list
-// (in ISL order, see `orderCoveredSigns`) only when every meaningful word
-// resolves to a known sign; a partial hit (e.g. the lone "you" in "bro what are
-// you doing") returns null so the caller falls through to the grammar +
-// dictionary + fingerspelling path and no word is silently dropped. Numbers
-// are never covered, so a sentence containing one always takes that path.
+// returns tokens only if every word in sentence has a sign, else null and then grammar path handle it.
+// sentence with numbers always go to grammar path
 function coverSentenceWithSigns(sentence) {
   const normalized = sentence.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   if (!normalized) return null;
@@ -128,10 +113,7 @@ function coverSentenceWithSigns(sentence) {
 
 const LEADING_INTERJECTIONS = new Set(["HELLO", "THANK_YOU", "SORRY", "PLEASE", "WELCOME", "YES", "NO"]);
 
-// Apply the same ISL order as the grammar path to a fully covered sentence:
-// leading greetings/answers stay first, then time, subject, object, verb,
-// negation and question ("I eat water" -> I WATER EAT; "Hello, I need help"
-// -> HELLO I NEED HELP). Tokens keep their spoken order within each group.
+// same order as grammar path, "I eat water" -> I WATER EAT
 function orderCoveredSigns(tokens) {
   const lead = [];
   const groups = { TIME: [], SUBJECT: [], OBJECT: [], VERB: [], NEGATION: [], QUESTION: [] };
@@ -146,7 +128,6 @@ function orderCoveredSigns(tokens) {
   return [...lead, ...groups.TIME, ...groups.SUBJECT, ...groups.OBJECT, ...groups.VERB, ...groups.NEGATION, ...groups.QUESTION];
 }
 
-// Common ISL Idiomatic and Compound Phrases
 const PHRASE_DICTIONARY = {
   "HOW ARE YOU": ["YOU", "HOW"],
   "HOW ARE YOU DOING": ["YOU", "HOW"],
@@ -210,7 +191,6 @@ const PHRASE_DICTIONARY = {
   "WAIT A MINUTE": ["WAIT_MINUTE"]
 };
 
-// Contractions map
 const CONTRACTIONS = {
   "what's": "what is",
   "whats": "what is",
@@ -260,7 +240,6 @@ const CONTRACTIONS = {
   "shouldn't": "should not"
 };
 
-// Irregular verb lemmatization dictionary
 const IRREGULAR_VERBS = {
   "went": "go", "gone": "go", "going": "go", "goes": "go",
   "ate": "eat", "eaten": "eat", "eating": "eat", "eats": "eat",
@@ -325,7 +304,6 @@ const IRREGULAR_VERBS = {
   "stood": "stand", "standing": "stand", "stands": "stand"
 };
 
-// Common plural to singular mappings
 const PLURAL_NOUNS = {
   "apples": "apple", "books": "book", "children": "child", "kids": "kid",
   "people": "person", "men": "man", "women": "woman", "cars": "car",
@@ -340,7 +318,6 @@ const PLURAL_NOUNS = {
   "boys": "boy", "girls": "girl", "parents": "parent", "families": "family", "neighbors": "neighbor", "mothers": "mother", "fathers": "father", "brothers": "brother", "sisters": "sister", "names": "name", "ages": "age"
 };
 
-// Temporal / Time markers (placed first in ISL)
 const TIME_WORDS = new Set([
   "yesterday", "today", "tomorrow", "now", "later", "before", "early",
   "morning", "afternoon", "evening", "night", "daily", "always",
@@ -350,17 +327,14 @@ const TIME_WORDS = new Set([
   "already", "everyday", "last-night", "yesterday-night", "late"
 ]);
 
-// Interrogative / Question words (placed at the very end in ISL)
 const QUESTION_WORDS = new Set([
   "what", "where", "when", "why", "who", "whom", "whose", "which", "how", "how_much", "how_many"
 ]);
 
-// Negation words (placed at the end or after verb in ISL)
 const NEGATION_WORDS = new Set([
   "not", "no", "never", "nothing", "nobody", "none", "neither", "nor", "cannot"
 ]);
 
-// Pronouns / Subjects
 const PRONOUNS = new Set([
   "i", "me", "my", "mine", "myself",
   "you", "your", "yours", "yourself",
@@ -372,7 +346,6 @@ const PRONOUNS = new Set([
   "this", "that", "these", "those"
 ]);
 
-// Known Verbs set for POS disambiguation
 const KNOWN_VERBS = new Set([
   "go", "come", "eat", "drink", "see", "run", "write", "read", "buy",
   "speak", "think", "take", "give", "know", "sleep", "teach", "build",
@@ -386,7 +359,6 @@ const KNOWN_VERBS = new Set([
   "remember", "forget", "believe"
 ]);
 
-// Stopwords & Copulas to strip
 const STOPWORDS = new Set([
   "a", "an", "the",
   "is", "am", "are", "was", "were", "be", "been", "being",
@@ -396,25 +368,19 @@ const STOPWORDS = new Set([
   "will", "shall", "would", "should", "could", "may", "might", "must", "can"
 ]);
 
-// Words that carry no ISL sign of their own, so `coverSentenceWithSigns` may
-// leave them uncovered and still treat the sentence as fully signed.
-// Pronouns are deliberately absent: an uncovered "we" or "us" must reach the
-// grammar path, which keeps the participant instead of dropping it.
+// these have no sign so can be skipped. dont add pronouns here or "we" will get lost
 const COVERAGE_SKIP_WORDS = new Set([
   ...STOPWORDS,
   "yeah", "yep", "ok", "okay"
 ]);
 
-// Spoken numbers become digits, which the avatar signs with number handshapes.
 const NUMBER_WORDS = {
   zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
   ten: "10", eleven: "11", twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15", sixteen: "16",
   seventeen: "17", eighteen: "18", nineteen: "19", twenty: "20", hundred: "100", thousand: "1000"
 };
 
-// Every word the engine can already sign or classify. Suffix stripping only
-// accepts a stem from this set, so names and unknown words are never cut down
-// into a different word ("James" stays JAMES, not JAM).
+// only cut the ending if result is in this set, so James stay JAMES and not JAM
 const KNOWN_WORDS = new Set([
   ...Object.keys(SUPPORTED_SIGNS),
   ...SUPPORTED_TOKENS.map((token) => token.toLowerCase().replace(/_/g, " ")),
@@ -428,9 +394,6 @@ const KNOWN_WORDS = new Set([
   ...PRONOUNS
 ]);
 
-/**
- * Expands contractions in text
- */
 function expandContractions(text) {
   let words = text.split(/\s+/);
   return words.map(w => {
@@ -442,36 +405,30 @@ function expandContractions(text) {
   }).join(" ");
 }
 
-/**
- * Lemmatizes a single word into its root form
- */
 export function lemmatizeWord(word) {
   const lower = word.toLowerCase();
 
   if (IRREGULAR_VERBS[lower]) return IRREGULAR_VERBS[lower];
   if (PLURAL_NOUNS[lower]) return PLURAL_NOUNS[lower];
-  // Already a known word (CLOTHES, BUS, NEWS): keep it whole.
   if (KNOWN_WORDS.has(lower)) return lower;
 
   for (const base of suffixStems(lower)) {
     if (KNOWN_WORDS.has(base)) return base;
   }
-  // Unknown words, including names, are fingerspelled exactly as written.
   return lower;
 }
 
-// Candidate stems for common English endings, most specific first.
 function suffixStems(lower) {
   const stems = [];
   const undouble = (base) => base.length >= 3 && base[base.length - 1] === base[base.length - 2] ? [base.slice(0, -1)] : [];
   if (lower.endsWith("ing") && lower.length > 5) {
     const base = lower.slice(0, -3);
-    stems.push(base, `${base}e`, ...undouble(base)); // eating, making, running
+    stems.push(base, `${base}e`, ...undouble(base));
   }
   if (lower.endsWith("ed") && lower.length > 4) {
     const base = lower.slice(0, -2);
-    stems.push(base, `${base}e`, ...undouble(base)); // walked, closed, stopped
-    if (base.endsWith("i")) stems.push(`${base.slice(0, -1)}y`); // studied
+    stems.push(base, `${base}e`, ...undouble(base));
+    if (base.endsWith("i")) stems.push(`${base.slice(0, -1)}y`);
   }
   if (lower.endsWith("ies") && lower.length > 4) stems.push(`${lower.slice(0, -3)}y`);
   if (lower.endsWith("es") && lower.length > 4) stems.push(lower.slice(0, -2));
@@ -479,13 +436,8 @@ function suffixStems(lower) {
   return stems;
 }
 
-/**
- * Classifies a token into ISL grammatical role
- */
 function classifyToken(token) {
-  // Match closed-class words on the raw form first: lemmatization strips "-ing"
-  // ("morning" -> "morn") and "-ed", which would hide TIME/QUESTION/NEGATION
-  // words from these sets and mangle the fingerspelled fallback.
+  // check raw word first, lemmatize was making morning -> morn
   const raw = token.toLowerCase().replace(/[^a-z_]/g, "");
   if (/^[0-9]+$/.test(token)) return { role: "OBJECT", value: token };
   if (NUMBER_WORDS[raw]) return { role: "OBJECT", value: NUMBER_WORDS[raw] };
@@ -502,23 +454,18 @@ function classifyToken(token) {
   if (PRONOUNS.has(lemma)) return { role: "SUBJECT", value: lemma.toUpperCase() };
   if (KNOWN_VERBS.has(lemma)) return { role: "VERB", value: lemma.toUpperCase() };
 
-  // Fallback noun/object
   return { role: "OBJECT", value: lemma.toUpperCase() };
 }
 
-/**
- * Transforms a single sentence into ISL Gloss order (SOV + Time + Question + Negation rules)
- */
 function convertSentenceToGloss(sentence) {
   let cleanSentence = sentence.trim().toUpperCase().replace(/[.,!]/g, "");
 
-  // A standalone canonical gloss (including compound names such as COME_IN)
-  // should reach its restored animation without losing underscores in NLP.
+  // already a gloss like COME_IN, use directly
   if (SUPPORTED_TOKEN_SET.has(cleanSentence)) {
     return { tokens: [cleanSentence], text: cleanSentence };
   }
 
-  // 1. Direct idiomatic phrase match (most specific, highest priority).
+  // full phrase match first
   if (PHRASE_DICTIONARY[cleanSentence]) {
     return {
       tokens: PHRASE_DICTIONARY[cleanSentence],
@@ -526,20 +473,16 @@ function convertSentenceToGloss(sentence) {
     };
   }
 
-  // 2. Whole-sentence supported-sign match. Only short-circuits when every
-  //    meaningful word maps to a known sign; partial hits fall through so the
-  //    grammar + dictionary + fingerspelling path can handle the rest.
+  // then check if whole sentence can be signed
   const coveredSigns = coverSentenceWithSigns(sentence);
   if (coveredSigns) {
     return { tokens: coveredSigns, text: coveredSigns.join(" ") };
   }
 
-  // 3. Expand contractions and tokenize
   let expanded = expandContractions(sentence.replace(/[?!.,]/g, " "));
   let rawTokens = expanded.split(/\s+/).filter(w => w.trim().length > 0);
 
-  // Keep multi-word WH terms together even when they appear inside a longer
-  // sentence, e.g. "How many dogs?" -> "DOG HOW_MANY".
+  // keep "how many" as one word
   const mergedTokens = [];
   for (let index = 0; index < rawTokens.length; index += 1) {
     const current = rawTokens[index].toLowerCase().replace(/[^a-z]/g, "");
@@ -553,10 +496,7 @@ function convertSentenceToGloss(sentence) {
   }
   rawTokens = mergedTokens;
 
-  // A run of individual letters or digits is fingerspelling, not an English
-  // sentence. "a b c d" must retain A, and "b b" must keep both letters, so
-  // the run becomes one hyphenated spelling token (A-B-C-D, B-B). That form
-  // also keeps a spelled I from playing as the pronoun sign.
+  // single letters in a row means spelling, so join them (a b c -> A-B-C). also I dont become the pronoun
   const normalizedTokens = rawTokens
     .map(token => token.replace(/[^a-z0-9]/gi, ""))
     .filter(Boolean);
@@ -565,7 +505,6 @@ function convertSentenceToGloss(sentence) {
     return { tokens, text: tokens.join(" ") };
   }
 
-  // 4. Filter stopwords (except when part of specific grammar)
   let filtered = [];
   for (let t of rawTokens) {
     let lower = t.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -579,7 +518,6 @@ function convertSentenceToGloss(sentence) {
     return { tokens: [], text: "" };
   }
 
-  // 5. Categorize tokens
   let timeTokens = [];
   let subjectTokens = [];
   let objectTokens = [];
@@ -614,8 +552,7 @@ function convertSentenceToGloss(sentence) {
     }
   }
 
-  // 6. Synthesize ISL Word Order:
-  // [TIME] -> [SUBJECT] -> [OBJECT] -> [OTHER / ADJ] -> [VERB] -> [NEGATION] -> [QUESTION]
+  // time, subject, object, other, verb, negation, question
   let glossTokens = [];
 
   glossTokens.push(...timeTokens);
@@ -626,7 +563,6 @@ function convertSentenceToGloss(sentence) {
   glossTokens.push(...negationTokens);
   glossTokens.push(...questionTokens);
 
-  // Handle case where sentence is empty or standard single-word
   if (glossTokens.length === 0) {
     glossTokens = filtered.map(w => lemmatizeWord(w).toUpperCase());
   }
@@ -639,12 +575,7 @@ function convertSentenceToGloss(sentence) {
   };
 }
 
-// First and second person now have dedicated signs: I (index to own chest),
-// MY (flat palm on chest), YOU (point out), YOUR (palm pushed out). Third person
-// collapses to the single PERSON sign — ISL disambiguates by where you point,
-// which this rig can't do. Plural first person ("we"/"us") uses the "I" point
-// as the closest available sign. Third-person possessives and objects
-// ("her", "his", "their") also map to PERSON so the participant is kept.
+// avatar cant point at people so he/she/they all become PERSON, we/us use I
 const PRONOUN_TO_SIGN = {
   I: "I", ME: "I", MYSELF: "I", WE: "I", US: "I", OURSELVES: "I",
   MY: "MY", MINE: "MY", OUR: "MY", OURS: "MY",
@@ -654,14 +585,10 @@ const PRONOUN_TO_SIGN = {
   HIS: "PERSON", HER: "PERSON", HERS: "PERSON", THEIR: "PERSON", THEIRS: "PERSON",
 };
 
-// Every negation plays the existing NO sign, matching the online prompt.
+// all negations use the NO sign
 const NEGATION_TOKENS = new Set([...NEGATION_WORDS].map((word) => word.toUpperCase()));
 
-/**
- * Final cleanup on a gloss token list: fold pronouns and negations onto a
- * playable sign, and collapse a repeat only when pronoun folding created it
- * ("he and she" -> PERSON, not PERSON PERSON). Explicit repeats stay.
- */
+// remove repeat only if it came from pronoun change (he and she -> PERSON). real repeats stay
 function normalizeGlossTokens(tokens) {
   const out = [];
   let previousFromPronoun = false;
@@ -677,9 +604,7 @@ function normalizeGlossTokens(tokens) {
   return out;
 }
 
-// Every proper prefix of a multi-word sign or idiom ("thank", "thank you very",
-// "how", "wait a"...). Live speech holds such trailing words back so a phrase
-// split across recognizer updates still reaches the phrase mapping whole.
+// starting parts of multi word signs, live mode hold these words till phrase is complete
 const PHRASE_PREFIXES = (() => {
   const prefixes = new Set();
   const phrases = [
@@ -694,7 +619,6 @@ const PHRASE_PREFIXES = (() => {
   return prefixes;
 })();
 
-/** How many trailing words could still grow into a multi-word sign (0-3). */
 export function trailingPhrasePrefixLength(words) {
   const clean = words.map((word) => String(word).toLowerCase().replace(/[^a-z']/g, ""));
   for (let length = Math.min(3, clean.length); length > 0; length -= 1) {
@@ -704,9 +628,7 @@ export function trailingPhrasePrefixLength(words) {
 }
 
 /**
- * Main function: Converts multi-sentence text to ISL Gloss
- *
- * @param {string} text - The input English sentence(s)
+ * @param {string} text
  * @returns {object} { glossText: string, tokens: string[], original: string, sentences: object[] }
  */
 export function textToGloss(text) {
@@ -719,7 +641,6 @@ export function textToGloss(text) {
     };
   }
 
-  // Split by sentence delimiters (period, question mark, exclamation, semicolon, newline)
   let rawSentences = text
     .split(/([.?!;\n।॥]+)/)
     .filter(s => s.trim().length > 0 && !s.match(/^[.?!;\n।॥]+$/));
@@ -732,8 +653,7 @@ export function textToGloss(text) {
   let sentenceResults = [];
 
   for (let s of rawSentences) {
-    // Devanagari input (spoken or typed Hindi) uses the Hindi lexicon; any
-    // English words inside it still go through the English engine.
+    // hindi text use hindi lexicon, english words in it still use english one
     let res = containsDevanagari(s)
       ? { tokens: hindiSentenceToGloss(s, (word) => convertSentenceToGloss(word).tokens) }
       : convertSentenceToGloss(s);

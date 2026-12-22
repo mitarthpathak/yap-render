@@ -3,8 +3,7 @@ import type { SignSample } from '@/lib/sign/types'
 
 const chains = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20], [0, 5, 9, 13, 17, 0]]
 
-/** A reconstructed landmark pose, never a stored photo or video thumbnail.
- * With `motion`, each wrist's recorded path is traced and the current frame marked. */
+// only draws landmarks, we never store photo or video
 export function SamplePreview({ sample, motion }: { sample: SignSample; motion?: { frames: number[][]; frame: number } }) {
   const count = featureHandCount(sample.features)
   const centerOf = (slot: number) => count === 1 ? 72 : 36 + slot * 72
@@ -22,7 +21,6 @@ export function SamplePreview({ sample, motion }: { sample: SignSample; motion?:
     })}
     {motion && [0, 1].map((slot) => {
       if (slot >= count) return null
-      // Wrist offsets from the first frame, in hand-size units, mirrored like the preview.
       const path = motion.frames.map((frame) => ({ x: frame[126 + slot * 3] ?? 0, y: frame[127 + slot * 3] ?? 0 }))
       const reachX = Math.max(.01, ...path.map((p) => Math.abs(p.x))), reachY = Math.max(.01, ...path.map((p) => Math.abs(p.y)))
       const scale = Math.min(30, (count === 1 ? 64 : 30) / reachX, 40 / reachY)

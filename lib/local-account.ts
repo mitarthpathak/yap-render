@@ -1,8 +1,5 @@
-// Device-local profiles for the landing page. There is no account server: a
-// profile and a salted PBKDF2 hash of its password live in this browser's
-// localStorage, and sign in checks the password against that stored hash.
-// Every storage access is guarded because private windows, blocked site data
-// and quota limits all throw from localStorage.
+// accounts are only in this browser (localStorage), there is no server. password is saved as salted pbkdf2 hash.
+// localStorage can throw in private mode or when full so every call is guarded
 
 export type LocalAccount = { name: string; email: string }
 export type AccountResult = { ok: true; account: LocalAccount } | { ok: false; error: string }
@@ -74,7 +71,6 @@ function cryptoAvailable() {
   return typeof crypto !== 'undefined' && !!crypto.subtle
 }
 
-/** The signed-in profile, or null when none is saved or the saved value is unusable. */
 export function readSignedInAccount(): LocalAccount | null {
   const stored = readJson(SESSION_KEY)
   return isAccount(stored) ? { name: stored.name.trim(), email: stored.email } : null
@@ -91,7 +87,7 @@ export async function registerLocalAccount(name: string, email: string, password
   profiles[account.email] = { ...account, salt: toHex(salt), hash: await hashPassword(password, salt) }
   if (!writeJson(PROFILES_KEY, profiles)) return { ok: false, error: STORAGE_ERROR }
   if (!writeJson(SESSION_KEY, account)) {
-    // Undo the profile so a retry is not refused as "already exists" for a registration that failed.
+    // remove the profile also, or next try will say already exists
     delete profiles[account.email]
     writeJson(PROFILES_KEY, profiles)
     return { ok: false, error: STORAGE_ERROR }
@@ -109,7 +105,6 @@ export async function signInLocalAccount(email: string, password: string): Promi
   return { ok: true, account }
 }
 
-/** Ends the session. Returns false when storage refused the removal. */
 export function signOutLocalAccount() {
   try {
     window.localStorage.removeItem(SESSION_KEY)

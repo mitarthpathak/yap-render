@@ -1,4 +1,3 @@
-/* The story uses the existing cream, ink, coral and lime tokens. */
 .site-shell.has-sign-story { overflow-x: clip; }
 .sign-story { position: relative; border-top: 1px solid var(--border); background: var(--background); }
 .sign-story-intro { display: grid; grid-template-columns: 1.15fr .85fr; align-items: end; gap: 8vw; padding-top: 6rem; padding-bottom: 3rem; }

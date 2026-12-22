@@ -1,18 +1,12 @@
-// Pure helpers for turning Web Speech results into live sign chunks. Kept free
-// of React and browser globals so the commit rules can be tested directly.
-
 export type SpeechResultLike = ArrayLike<{ transcript: string }> & { isFinal?: boolean }
 
 export type HeardSpeech = {
   transcript: string
   words: string[]
-  /** Words belonging to the leading run of final results. */
   finalWordCount: number
-  /** True when no result in the list is still interim. */
   allFinal: boolean
 }
 
-/** Joins every result segment with one space; providers do not guarantee separators. */
 export function readSpeechResults(results: ArrayLike<SpeechResultLike>): HeardSpeech {
   const segments: string[] = []
   let finalWordCount = 0
@@ -32,13 +26,8 @@ export function readSpeechResults(results: ArrayLike<SpeechResultLike>): HeardSp
 const sameWord = (left: string, right: string) =>
   left.toLowerCase().replace(/[.,!?;:"]/g, '') === right.toLowerCase().replace(/[.,!?;:"]/g, '')
 
-/**
- * Decides which newly heard words to sign. Final words are committed at once;
- * the last interim word, and any trailing words that may still grow into a
- * multi-word sign (THANK YOU, HOW MUCH…), are held until the next update.
- * When the recognizer revises a word that was already signed, the corrected
- * words from the first difference onward are sent again.
- */
+// final words are sent directly. last interim word is held, also words which can become a bigger sign (THANK YOU, HOW MUCH).
+// if recognizer change an old word then send again from there
 export function planLiveCommit(
   committed: readonly string[],
   heard: Pick<HeardSpeech, 'words' | 'finalWordCount' | 'allFinal'>,
@@ -54,12 +43,11 @@ export function planLiveCommit(
   const target = words.slice(0, stable)
   let shared = 0
   while (shared < committed.length && shared < target.length && sameWord(committed[shared], target[shared])) shared += 1
-  // A shorter, consistent hypothesis: keep what was signed and wait for more.
+  // result got shorter, keep what is signed and wait
   if (shared === target.length) return { chunk: '', committed: [...committed] }
   return { chunk: target.slice(shared).join(' '), committed: target }
 }
 
-/** Adds a finished recognition session to the visible history, keeping the newest words. */
 export function appendSpeechHistory(history: string, transcript: string, maxWords = 80) {
   const words = `${history} ${transcript}`.trim().split(/\s+/).filter(Boolean)
   return words.slice(-maxWords).join(' ')

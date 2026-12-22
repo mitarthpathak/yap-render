@@ -7,7 +7,7 @@ export type RecordingSnapshot = {
   target: number; reason: string; timedOut: boolean
 }
 
-/** Records actual normalized frames only; no interpolation or generated poses. */
+// saves only real frames, nothing is generated
 export class SampleRecorder {
   readonly samples: SignSample[] = []
   private previous: number[] | null = null

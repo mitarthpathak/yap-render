@@ -2,8 +2,7 @@ export type SentenceRequest = { tokens: string[]; language: 'en-IN' | 'hi-IN'; k
 
 const contains = (text: string, term: string) => new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{M}\\p{N}])`, 'iu').test(text)
 
-/** Only explicit text tokens are accepted; frame/landmark payloads are rejected.
- * `keep` lists fingerspelled terms from that same text, which cleanup must copy exactly. */
+// only text is accepted, no frames or landmarks. `keep` is spelled words which should not change
 export function sentenceRequest(input: unknown): SentenceRequest {
   if (!input || typeof input !== 'object') throw new Error('Send text tokens and an output language.')
   const value = input as Record<string, unknown>
@@ -20,7 +19,6 @@ export function sentenceRequest(input: unknown): SentenceRequest {
   return { tokens, language: value.language, keep: keep as string[] }
 }
 
-/** The subset of `terms` a request accepts: whole words of `raw`, within the size limits. */
 export function protectedTerms(raw: string, terms: readonly string[]) {
   const kept: string[] = []
   let length = 0
@@ -40,9 +38,7 @@ const NEGATION = /(^|[^\p{L}\p{M}])(no|not|never|nothing|none|nobody|neither|nor
 const numbers = (text: string) => text.replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966)).match(/\d+/g) ?? []
 const count = (values: string[], value: string) => values.filter((entry) => entry === value).length
 
-/** A suggested sentence may not change spelled words, quantities or negation.
- * Returns readable problems; an empty list means none of these checks failed.
- * This is a safety net, not proof that the suggestion keeps the signer's meaning. */
+// check that ai sentence didnt change names, numbers or negation. its only safety net, not a proof that meaning is same
 export function reviewSentence(raw: string, suggestion: string, keep: readonly string[] = []): string[] {
   const issues: string[] = []
   for (const term of keep) if (!contains(suggestion, term)) issues.push(`changes or drops the spelled word ${term}`)

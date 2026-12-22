@@ -40,7 +40,7 @@ export function Transcript({ active, transcript, dispatch, wordMode = false, fee
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latestRaw = useRef(raw)
   latestRaw.current = raw
-  // A suggestion belongs to the exact text and language it was made from.
+  // suggestion is only valid for the same text and language
   const visibleCleaned = cleaned?.raw === raw && cleaned.language === language ? cleaned : null
 
   const stop = useCallback(() => { cancelSpeech.current?.(); cancelSpeech.current = null; setSpeaking(null) }, [])
@@ -124,7 +124,7 @@ export function Transcript({ active, transcript, dispatch, wordMode = false, fee
       {lastSign && <span className="sign-last-sign">Last: <strong>{lastSign.sign.text}</strong> · {lastSign.sign.kind} · {commitLabel(lastSign.sign)}{lastSign.intact ? '' : ' · edited'}</span>}
     </div>}
     {wordMode && candidates.length > 0 && onAcceptCandidate && <div className="sign-suggestions" aria-label="Possible sign matches, not added yet"><span>Possible match · not added until you tap it</span>{candidates.map(candidate => <button key={candidate.id ?? candidate.label} type="button" onClick={() => onAcceptCandidate(candidate.id ?? candidate.label)}>{candidate.label}<small>{candidate.kind ?? 'word'}</small></button>)}</div>}
-    {/* Committed changes only: never every inference frame or the whole transcript. */}
+    {/* only read committed changes, not every frame */}
     <span className="sign-sr-only" aria-live="polite" aria-atomic="true"><span key={transcript.announcement.serial}>{transcript.announcement.text}</span></span>
     <div className="sign-text-actions" role="group" aria-label="Transcript controls">
       <button type="button" onClick={() => dispatch({ type: 'space' })} disabled={!raw || tokens.length >= 1200}><Space size={14} /> Space</button>
@@ -168,9 +168,7 @@ export function Transcript({ active, transcript, dispatch, wordMode = false, fee
   </section>
 }
 
-/** The recognized words only, captioned over the camera. Follows the newest text
- * unless the reader has scrolled back to earlier captions. Memoized: the camera stage
- * re-renders several times a second, and each render would re-measure every letter's layout. */
+// memo because camera stage re-render many times in a second
 export const TranscriptCaption = memo(function TranscriptCaption({ tokens, placeholder }: { tokens: TranscriptToken[]; placeholder: string }) {
   const reduced = usePrefersReducedMotion()
   const lineRef = useRef<HTMLDivElement | null>(null)

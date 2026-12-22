@@ -54,7 +54,7 @@ export function ValidationStudio() {
   const planned = session?.plan[0]
   const kind = planned?.intent ?? 'words'
   const live = camera.status === 'live'
-  // Trial events are recorded only while a trial runs; nothing is shown to the signer meanwhile.
+  // only record when trial is running, signer dont see anything in between
   const onCommit = useCallback((token: TranscriptToken) => {
     if (trialRef.current && phaseRef.current === 'running' && token.sign) trialRef.current = addCommit(trialRef.current, token.sign)
   }, [])

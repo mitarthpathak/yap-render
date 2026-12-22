@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: Discourse & Communication
- * - ANSWER, TELL, SHOW, LOOK, SEE, LISTEN, TALK, START, FINISH, AGAIN
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;
@@ -10,12 +5,9 @@ const finish = (ref) => {
     }
 };
 
-/**
- * ANSWER - Right index finger starts at lips/chin, then moves forward towards listener
- */
+// index from lips goes forward
 export const ANSWER = (ref) => {
     let a = [];
-    // Stage 1: Right index at lips
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -28,14 +20,12 @@ export const ANSWER = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]);
     ref.animations.push(a);
 
-    // Stage 2: Move index finger forward pointing towards listener
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3.5, "-"]);
     a.push(["mixamorigRightHand", "rotation", "x", 0, "+"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
@@ -51,12 +41,9 @@ export const ANSWER = (ref) => {
     finish(ref);
 };
 
-/**
- * TELL - Right index finger touches chin and arcs forward
- */
+// index from chin goes forward in arc
 export const TELL = (ref) => {
     let a = [];
-    // Stage 1: Right index touches chin
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -68,13 +55,11 @@ export const TELL = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.3, "+"]);
     ref.animations.push(a);
 
-    // Stage 2: Arc forward
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3.5, "-"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
@@ -90,17 +75,9 @@ export const TELL = (ref) => {
     finish(ref);
 };
 
-/**
- * SHOW (ISL) - two hands. The non-dominant (left) flat hand stands upright in
- * front of the chest, fingers up, palm facing right; the tip of the right
- * index finger (index hand: other fingers closed, thumb across) is placed on
- * the left palm. Both hands then move forward together toward the person being
- * shown, as if presenting something held on the palm.
- */
+// right index on left palm, both move forward together
 export const SHOW = (ref) => {
     let a = [];
-    // Left flat hand upright in front of the chest, palm facing right; the
-    // right index fingertip is placed on the left palm.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", Math.PI/3, "+"]);
@@ -133,7 +110,6 @@ export const SHOW = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Both hands move forward together toward the person (presenting).
     a.push(["mixamorigLeftArm", "rotation", "x", -0.798, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "y", -0.697, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -1.295, "-"]);
@@ -155,7 +131,6 @@ export const SHOW = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", 0, "-"]);
@@ -190,17 +165,9 @@ export const SHOW = (ref) => {
     finish(ref);
 };
 
-/**
- * LOOK (ISL) - one hand. Index handshape (index extended, other fingers closed,
- * thumb across). The index fingertip starts beside the right eye, then the hand
- * travels forward, out from the eye, until the index points straight ahead at
- * eye level - looking in that direction. (SEE uses the V hand held before the
- * eyes instead, so the two signs stay distinct.)
- */
+// index from the eye to front. SEE use V hand
 export const LOOK = (ref) => {
     let a = [];
-    // Index hand (index extended, other fingers closed, thumb across): the
-    // index fingertip comes up beside the right eye.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", Math.PI/3, "+"]);
@@ -223,8 +190,6 @@ export const LOOK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // The index travels out from the eye and points straight forward, at
-    // eye level, in the direction of the gaze.
     a.push(["mixamorigRightArm", "rotation", "x", -0.655, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.593, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.124, "+"]);
@@ -237,7 +202,6 @@ export const LOOK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", 0, "-"]);
@@ -263,16 +227,9 @@ export const LOOK = (ref) => {
     finish(ref);
 };
 
-/**
- * SEE (ISL) - one hand. 'V' handshape (index and middle fingers extended and
- * spread, ring and pinky closed under the thumb), fingers pointing up and palm
- * facing the signer, held just in front of the right eye; the V then moves
- * straight forward, away from the eyes along the line of sight.
- */
+// V hand infront of eye moves forward
 export const SEE = (ref) => {
     let a = [];
-    // 'V' hand (index + middle spread, thumb holds ring/pinky) rises in front
-    // of the face, fingers up, palm facing the signer...
     a.push(["mixamorigRightHandIndex1", "rotation", "y", 0.2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "y", -0.12, "-"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -295,7 +252,6 @@ export const SEE = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // ...and comes in to just in front of the right eye (fingertips at eye height).
     a.push(["mixamorigRightArm", "rotation", "x", -0.518, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.721, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.3, "+"]);
@@ -308,7 +264,6 @@ export const SEE = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // The V moves straight forward, away from the eyes (line of sight).
     a.push(["mixamorigRightArm", "rotation", "x", -0.591, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.599, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", 0.295, "-"]);
@@ -320,7 +275,6 @@ export const SEE = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightHandIndex1", "rotation", "y", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "y", 0, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", 0, "-"]);
@@ -345,16 +299,9 @@ export const SEE = (ref) => {
     finish(ref);
 };
 
-/**
- * LISTEN (ISL) - one hand. Cupped hand (fingers together and curved, thumb
- * slightly out) raised behind the right ear with the palm facing forward, as if
- * catching sound; the head tilts slightly toward it and the cup closes forward
- * once around the ear before the hand returns to rest.
- */
+// cupped hand behind the ear with head tilt
 export const LISTEN = (ref) => {
     let a = [];
-    // Cupped hand (fingers together and curved, thumb out) raised behind the
-    // right ear, palm facing forward; the head tilts slightly toward it.
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0.6, "+"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0.6, "+"]);
     a.push(["mixamorigRightHandIndex3", "rotation", "z", 0.36, "+"]);
@@ -381,17 +328,14 @@ export const LISTEN = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // The cup closes a little forward around the ear (catching the sound)...
     a.push(["mixamorigRightHand", "rotation", "z", 0.15, "+"]);
     ref.animations.push(a);
 
     a = [];
-    // ...and opens again (held listening).
     a.push(["mixamorigRightHand", "rotation", "z", -0.151, "-"]);
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandIndex3", "rotation", "z", 0, "-"]);
@@ -420,19 +364,9 @@ export const LISTEN = (ref) => {
     finish(ref);
 };
 
-/**
- * TALK (ISL) - two-handed, symmetric, alternating.
- * Handshape: both hands index hand (index finger straight and pointing up,
- * other fingers closed, thumb across them).
- * Location: in front of the lips, one hand on each side of the mouth.
- * Orientation: index fingers up, palms facing each other / toward the face.
- * Movement: the two hands move alternately forward and back from the mouth in
- * small repeated strokes, like two people talking to each other.
- */
+// both index fingers near mouth, move front and back one by one
 export const TALK = (ref) => {
     let a = [];
-    // Both hands in the index handshape (index up, other fingers closed, thumb
-    // across), index fingers held up in front of the lips, one each side.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", Math.PI/3, "+"]);
@@ -476,7 +410,6 @@ export const TALK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Alternating movement 1: right index forward from the lips, left back.
     a.push(["mixamorigRightArm", "rotation", "x", -0.586, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 1.046, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.381, "-"]);
@@ -498,7 +431,6 @@ export const TALK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Alternating movement 1: left index forward from the lips, right back.
     a.push(["mixamorigRightArm", "rotation", "x", -0.549, "+"]);
     a.push(["mixamorigRightArm", "rotation", "y", 1.042, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.365, "-"]);
@@ -520,7 +452,6 @@ export const TALK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Alternating movement 2: right index forward from the lips, left back.
     a.push(["mixamorigRightArm", "rotation", "x", -0.586, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 1.046, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.381, "+"]);
@@ -542,7 +473,6 @@ export const TALK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Alternating movement 2: left index forward from the lips, right back.
     a.push(["mixamorigRightArm", "rotation", "x", -0.549, "+"]);
     a.push(["mixamorigRightArm", "rotation", "y", 1.042, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.365, "-"]);
@@ -564,7 +494,7 @@ export const TALK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Hands part outward to the sides (so they do not cross on the way down).
+    // move hands apart first so they dont cross on way down
     a.push(["mixamorigRightArm", "rotation", "x", -0.450, "+"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.450, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.250, "-"]);
@@ -586,7 +516,6 @@ export const TALK = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", 0, "-"]);
@@ -628,24 +557,9 @@ export const TALK = (ref) => {
     finish(ref);
 };
 
-/**
- * START (ISL; same sign as BEGIN in the ISL HamNoSys corpus) - two-handed.
- * Handshape: left (base) flat hand, fingers slightly cupped; right hand
- * bunched (all fingertips closed together on the thumb) opening to a spread
- * hand.
- * Location: in front of the lower chest/stomach; the right hand starts just
- * above the left palm.
- * Orientation: left palm up, fingers forward-right; right fingertips up, palm
- * facing left.
- * Movement: the right hand rises from the left palm and opens its fingers
- * ("sprouting" - something begins).
- */
+// closed fingers rise from left palm and open. BEGIN is same sign in isl corpus
 export const START = (ref) => {
     let a = [];
-    // Left flat hand, fingers slightly cupped, palm up, fingers pointing forward
-    // and to the right, in front of the lower chest. Right hand bunched (all
-    // fingertips closed together on the thumb), fingertips up, palm facing
-    // left, held just above the left palm.
     a.push(["mixamorigLeftHandIndex1", "rotation", "z", -0.250, "-"]);
     a.push(["mixamorigLeftHandIndex2", "rotation", "z", -0.200, "-"]);
     a.push(["mixamorigLeftHandMiddle1", "rotation", "z", -0.250, "-"]);
@@ -688,8 +602,6 @@ export const START = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // The right hand rises straight up from the left palm and opens into a
-    // spread hand (fingers up and fanned), like something sprouting.
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
@@ -717,7 +629,6 @@ export const START = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigLeftHandIndex1", "rotation", "z", 0, "+"]);
     a.push(["mixamorigLeftHandIndex2", "rotation", "z", 0, "+"]);
     a.push(["mixamorigLeftHandMiddle1", "rotation", "z", 0, "+"]);
@@ -754,18 +665,9 @@ export const START = (ref) => {
     finish(ref);
 };
 
-/**
- * FINISH (ISL) - two-handed, symmetric.
- * Handshape: both flat hands (fingers straight and together, thumb out).
- * Location: close in front of the stomach / lower chest, one hand each side.
- * Orientation: palms up, fingers pointing forward.
- * Movement: both hands turn over to palms down (forearms rotate) while
- * moving slightly apart - "done, it is over".
- */
+// both palms up then turn down, like its over
 export const FINISH = (ref) => {
     let a = [];
-    // Both flat hands (fingers together, thumb out), palms up, fingers pointing
-    // forward, held close in front of the stomach.
     a.push(["mixamorigRightArm", "rotation", "x", -0.053, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.389, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.279, "+"]);
@@ -781,7 +683,6 @@ export const FINISH = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Both hands turn over to palms down while moving slightly apart.
     a.push(["mixamorigRightArm", "rotation", "x", -0.100, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.335, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.084, "-"]);
@@ -797,7 +698,6 @@ export const FINISH = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightArm", "rotation", "x", 0, "+"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", Math.PI/3, "-"]);
@@ -815,21 +715,9 @@ export const FINISH = (ref) => {
     finish(ref);
 };
 
-/**
- * AGAIN (ISL) - one-handed (HamNoSys AGAIN of an ISL text-to-sign corpus).
- * Handshape: index hand (index straight, others closed) changing to a bent
- * hand (index/middle bent toward an open thumb, ring/little finger hooked).
- * Location: starts at the right side of the chest, ends in front of the
- * chest.
- * Orientation: index pointing out to the right with the palm up, ending
- * with the fingers up and the palm facing left.
- * Movement: one large upward arc from the right side toward the centre,
- * the hand turning over as it goes ("once more / over again").
- */
+// index from right side goes up in big arc to centre (hamnosys, isl corpus)
 export const AGAIN = (ref) => {
     let a = [];
-    // Index hand (index straight, other fingers closed, thumb across) at the
-    // right side of the chest, index pointing out to the right, palm up.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", Math.PI/3, "+"]);
@@ -853,8 +741,6 @@ export const AGAIN = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Large upward arc toward the centre: the hand rises and turns, the index
-    // swinging up.
     a.push(["mixamorigRightArm", "rotation", "x", -0.561, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.407, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.520, "-"]);
@@ -867,9 +753,6 @@ export const AGAIN = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // End of the arc in front of the chest: fingers up, palm facing left; the
-    // hand changes to a bent hand (index/middle bent toward the thumb, ring and
-    // little finger hooked).
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0.200, "+"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 1.200, "+"]);
     a.push(["mixamorigRightHandIndex3", "rotation", "z", 0.800, "+"]);
@@ -896,7 +779,6 @@ export const AGAIN = (ref) => {
     ref.animations.push(a);
 
     a = [];
-    // Return to the default pose.
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle3", "rotation", "z", 0, "-"]);

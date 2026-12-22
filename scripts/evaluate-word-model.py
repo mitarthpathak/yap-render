@@ -1,7 +1,6 @@
-"""Re-score the exact shipped forest on the cached held-out test signers.
+"""test the shipped word model again on held out signers.
 
-Uses the live recognizer's trailing windows, gates and auto-accept classes, then
-checks the result against the numbers recorded in isl-temporal-model.json.
+uses same windows and gates as the app, then compare with numbers in isl-temporal-model.json
 """
 import importlib.util
 import json

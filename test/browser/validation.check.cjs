@@ -1,5 +1,4 @@
-// Facilitator session lifecycle with Chromium's fake camera. The fake stream has
-// no hands, so this checks recording, storage and export only, never accuracy.
+// fake camera has no hands so this only check recording, saving and export
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -31,7 +30,6 @@ const check = (name, ok, detail) => { checks.push(ok); console.log(`${ok ? 'PASS
   check('session plan is created from the priority words', (await notice()).includes('Session ready with 15 trials'))
 
   await page.locator('.sign-camera-button').click()
-  // The first visit shows the camera privacy primer, which needs its own confirmation.
   await page.getByRole('button', { name: /Got it\. Open the camera/ }).click({ timeout: 5000 }).catch(() => {})
   await page.getByText('Recognition ready.').waitFor({ timeout: 90000 })
   await page.getByRole('button', { name: 'Start trial' }).click()

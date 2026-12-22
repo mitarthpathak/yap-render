@@ -34,7 +34,6 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
   active: boolean; status: CameraStatus; origin: PortalOrigin
   attachVideo: (video: HTMLVideoElement | null) => void
   onAccept: () => void; onRetry: () => void; onPause: () => void; onClose: () => void
-  /** Reports whether the avatar picture-in-picture is showing, so the page can make it clickable. */
   onAvatarPreview?: (visible: boolean) => void
 }) {
   const reduced = usePrefersReducedMotion()
@@ -46,7 +45,7 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
   const [bodyTracking, setBodyTracking] = useState(true)
   const [mirrored, setMirrored] = useState(true)
   const [showAvatar, setShowAvatar] = useState(false)
-  /** The camera's own width / height. Once known, the frame keeps this shape instead of following the viewport. */
+  // camera width / height, frame keep this shape
   const [cameraRatio, setCameraRatio] = useState<number | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -62,7 +61,7 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
   const dataset = recognition.dataset.kind === kind ? recognition.dataset : { ...recognition.dataset, loading: true, labels: 0, samples: 0, readySigns: [], error: '' }
   const words = kind === 'words' || kind === 'auto'
   useEffect(() => {
-    // The stage stays mounted, so Back/Forward must re-read the recognizer too.
+    // stage stay mounted so read the recognizer again on back/forward
     const sync = () => {
       const value = new URLSearchParams(location.search).get('recognizer')
       setKind(value === 'words' || value === 'static' || value === 'numbers' ? value : 'auto')
@@ -80,7 +79,6 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
   }
   useEffect(() => {
     if (!active) return
-    // The stage can arrive after its lazy bundle; establish focus on mount too.
     const frame = requestAnimationFrame(() => stageRef.current?.querySelector<HTMLButtonElement>('.sign-stage-close')?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(frame)
   }, [active])
@@ -111,8 +109,8 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
     }
   }, [active, live, showAvatar, fullscreen.expanded, onAvatarPreview])
   useEffect(() => {
-    // Start from the last camera's shape so the frame does not jump when video arrives.
-    try { const saved = Number(localStorage.getItem(CAMERA_RATIO_KEY)); if (usableRatio(saved)) setCameraRatio(saved) } catch { /* Storage is optional. */ }
+    // use last camera shape so frame dont jump when video starts
+    try { const saved = Number(localStorage.getItem(CAMERA_RATIO_KEY)); if (usableRatio(saved)) setCameraRatio(saved) } catch {}
     const video = videoRef.current
     if (!video) return
     const measure = () => {
@@ -120,10 +118,10 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
       const ratio = Math.round(video.videoWidth / video.videoHeight * 1e4) / 1e4
       if (!usableRatio(ratio)) return
       setCameraRatio(ratio)
-      try { localStorage.setItem(CAMERA_RATIO_KEY, String(ratio)) } catch { /* Storage is optional. */ }
+      try { localStorage.setItem(CAMERA_RATIO_KEY, String(ratio)) } catch {}
     }
     measure()
-    // `resize` fires when the stream's dimensions change, e.g. a phone rotating.
+    // resize also fire when phone rotate
     video.addEventListener('loadedmetadata', measure); video.addEventListener('resize', measure)
     return () => { video.removeEventListener('loadedmetadata', measure); video.removeEventListener('resize', measure) }
   }, [])
@@ -222,7 +220,6 @@ export function SignStage({ active, status, origin, attachVideo, onAccept, onRet
       </div>
     </motion.div>
     <Transcript active={active} transcript={transcript} dispatch={dispatchTranscript} wordMode={words}
-      // Live tracking hints are shown on the camera itself; here only fullscreen notices and start-up guidance.
       feedback={fullscreen.notice || (live ? '' : dataset.loading ? 'Preparing recognition…' : 'Start your camera above to recognize signs.')} feedbackLive={!!fullscreen.notice}
       candidates={live && snapshot.phase !== 'committed' ? snapshot.candidates : []}
       onAcceptCandidate={recognition.confirmCandidate} />

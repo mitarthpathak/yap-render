@@ -1,5 +1,4 @@
-// Transcript correction, sentence review and privacy checks with a fake camera,
-// stubbed speech and a mocked sentence service. Not an ISL accuracy test.
+// fake camera and mocked sentence api, not an accuracy test
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -34,8 +33,7 @@ const check = (name, ok, detail) => { checks.push(ok); console.log(`${ok ? 'PASS
   check('no cross-origin requests while signing', requests.every(request => request.url.startsWith(origin) || /^(data|blob):/.test(request.url)))
 
   const raw = () => page.locator('.sign-raw-line').evaluate(line => line.textContent.replaceAll('\u00a0', ' '))
-  // Removed letters animate out; with live CPU tracking in software-rendered headless
-  // Chromium that took about 4 s (about 1 s without the camera), so allow 8 s.
+  // letters animate out and its slow in headless (around 4s) so wait 8s
   const settled = expected => page.waitForFunction(text => document.querySelector('.sign-raw-line').textContent.replaceAll('\u00a0', ' ') === text, expected, { timeout: 8000 }).then(() => true, () => false)
   await page.getByRole('button', { name: 'Edit text', exact: true }).click()
   await page.getByRole('textbox', { name: 'Edit raw transcript' }).fill('I NEED 2 TICKET')

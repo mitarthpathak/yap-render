@@ -5,7 +5,6 @@ const finite = (p: Landmark | undefined): p is Landmark => !!p && [p.x, p.y, p.z
 const visible = (p: Landmark | undefined): p is Landmark => finite(p) && (p.visibility ?? 1) >= .55
 const distance = (a: Landmark, b: Landmark) => Math.hypot(a.x - b.x, a.y - b.y)
 
-/** Identity is metadata for v2. Never reorder legacy model coordinates. */
 export class HandIdentityTracker {
   private tracks: { id: string; point: Landmark; velocity: Landmark; side: 'left' | 'right' | 'unknown'; time: number }[] = []
   private serial = 0
@@ -72,7 +71,7 @@ export function signerObservation(input: { hands: readonly (readonly Landmark[])
       bodyRelative: origin && scale > .025 ? landmarks.map(p => ({ x: (p.x-origin.x)*aspect/scale, y: (p.y-origin.y)/scale, z: p.z/scale })) : null,
       palmNormal: palmNormal(landmarks, aspect),
     })),
-    // Angles are image-plane estimates, not metric 3D joint measurements.
+    // angles are from 2d image, not real 3d
     elbows: { left: elbowAngle(pose,[11,13,15],aspect), right: elbowAngle(pose,[12,14,16],aspect) },
     faceBlendshapes: Object.fromEntries(Object.entries(input.faceBlendshapes ?? {}).filter(([,score]) => Number.isFinite(score))),
     headTransform: input.headTransform?.length === 16 && input.headTransform.every(Number.isFinite) ? input.headTransform : null,

@@ -3,11 +3,8 @@ import type { SignFrame } from './types'
 
 let task: Promise<GestureRecognizer> | null = null
 
-// MediaPipe's WASM runtime prints its own informational lines, such as "INFO:
-// Created TensorFlow Lite XNNPACK delegate for CPU.", through console.error, and
-// the Next.js dev overlay reports every console.error as an app error. While a
-// MediaPipe call runs, only lines starting with "INFO: " are dropped; real
-// errors still reach the console. A depth count keeps overlapping calls safe.
+// mediapipe print its INFO lines with console.error and next dev overlay show them as errors.
+// so drop only the "INFO: " lines while mediapipe is running, real errors still show
 let quietDepth = 0
 let reportError: ((...args: unknown[]) => void) | null = null
 function quietRuntimeInfo<T>(run: () => T): T {
@@ -29,7 +26,7 @@ function quietRuntimeInfo<T>(run: () => T): T {
   return result
 }
 
-/** Shared, lazy initialization. Warm-up never reads the camera. */
+// load once and share it, this dont open the camera
 export function warmHandTracker(): Promise<GestureRecognizer> {
   if (!task) {
     task = (async () => {
@@ -49,10 +46,9 @@ export function warmHandTracker(): Promise<GestureRecognizer> {
 export async function resetHandTracker() {
   const previous = task
   task = null
-  try { (await previous)?.close() } catch { /* A failed initialization has nothing to dispose. */ }
+  try { (await previous)?.close() } catch {}
 }
 
-/** Decoded video frames only; one synchronous inference at a time, outside React. */
 export async function startHandTracking(video: HTMLVideoElement, options: {
   signal: AbortSignal; onFrame: (frame: SignFrame) => void; onError: (error: unknown) => void
 }) {
@@ -76,7 +72,7 @@ export async function startHandTracking(video: HTMLVideoElement, options: {
     if (video.readyState >= 2 && video.videoWidth && video.currentTime !== lastVideoTime && now - lastFrameAt >= 1000 / 30 - .5) {
       lastFrameAt = now; lastVideoTime = video.currentTime
       try {
-        // The element is mirrored by CSS; inference receives original pixels.
+        // video is mirrored only in css, model gets the original pixels
         const result = quietRuntimeInfo(() => tracker.recognizeForVideo(video, performance.now()))
         options.onFrame({ hands: result.landmarks, timestamp: now,
           gestures: result.gestures.flatMap(categories => categories[0] ? [{ name: categories[0].categoryName, score: categories[0].score }] : []),

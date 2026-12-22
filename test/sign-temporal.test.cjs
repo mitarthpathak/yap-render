@@ -151,7 +151,7 @@ test('only classes with calibration evidence auto-accept; others stay suggestion
 
 test('a short tail window cannot outvote the whole sign with a different word', () => {
   const result = (label, top, confidence) => ({ label, top, confidence, candidates: [{ label: top, confidence }] })
-  // The held-out YES whose 0.6 s ending looked like YOUR (docs/camera-stage-5.md).
+  // real YES clip, its last 0.6s was looking like YOUR
   const fragment = chooseWindow([result('YOUR', 'YOUR', .68), result(null, 'YES', .37), result(null, 'YES', .45)])
   assert.equal(fragment.label, null)
   assert.equal(fragment.candidates[0].label, 'YOUR', 'it can still be offered for confirmation')

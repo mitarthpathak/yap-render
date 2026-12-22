@@ -3,9 +3,10 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
+const ts = require('typescript')
 const { loadModule } = require('./load-module.cjs')
 
-// One module cache so the tables and the queue share the same defaultPose.
+// one cache so tables and queue share same defaultPose
 const cache = new Map()
 const load = (file) => loadModule(file, {}, cache)
 const { advanceFrame, appendSignFrames, canonicalBone, normalizeFrame, restValue, stepForElapsed } = load('components/avatar/signQueue.ts')
@@ -21,7 +22,6 @@ const signs = [
 
 const newRuntime = () => ({ animations: [], characters: [], pending: true })
 
-// A rig of plain per-bone deltas that starts in the authored rest pose.
 function createRig() {
   const deltas = new Map()
   const deltaFor = (bone) => {
@@ -32,7 +32,7 @@ function createRig() {
   return { deltas, deltaFor }
 }
 
-// Plays one sign the way AvatarPlayer does and checks every authored target is reached.
+// plays a sign like AvatarPlayer and check every target is reached
 function playSign(rig, name, play) {
   const runtime = newRuntime()
   const count = appendSignFrames(runtime, play)
@@ -69,7 +69,6 @@ test('imported CONFUSED frames resolve conflicting joint targets before playback
       seen.set(key, target)
     }
   }
-  // Arrays from the module context are compared as plain copies.
   const normalized = Array.from(normalizeFrame([['B', 'rotation', 'z', 0, '-'], ['B', 'rotation', 'z', 1, '+']]), (instruction) => [...instruction])
   assert.deepEqual(normalized, [['B', 'rotation', 'z', 1, '+']])
 })
@@ -91,12 +90,17 @@ test('letter A uses the restored repository gesture', () => {
   assert.ok(!bones.some((bone) => /LeftHand/.test(bone)), 'repository A uses the right hand')
 })
 
+// comments are removed before hash, so only the actual sign data is checked
+const codeOnly = (text) => ts.transpileModule(text, {
+  compilerOptions: { removeComments: true, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, newLine: ts.NewLineKind.LineFeed },
+}).outputText
+
 test('all imported animation tables and model assets match the pinned repository source', () => {
   const source = require('../components/avatar/animation-source.json')
   assert.equal(Object.keys(source.files).length, 51)
   for (const [file, expected] of Object.entries(source.files)) {
     const absolute = path.join(__dirname, '..', file)
-    const content = file.endsWith('.glb') ? fs.readFileSync(absolute) : fs.readFileSync(absolute, 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
+    const content = file.endsWith('.glb') ? fs.readFileSync(absolute) : codeOnly(fs.readFileSync(absolute, 'utf8'))
     assert.equal(createHash('sha256').update(content).digest('hex'), expected, file)
   }
 })

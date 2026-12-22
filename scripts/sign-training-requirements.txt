@@ -1,7 +1,5 @@
-# Offline data preparation and training only; the app never runs Python.
-# Pinned to the environment that produced the shipped data and model
-# (Python 3.13). Upstream source downloads are not frozen by this file; the
-# preparation scripts record source checksums in the provenance files.
+# only for training scripts, app dont need python
+# these are the versions used for the shipped model (python 3.13)
 h5py==3.16.0
 mediapipe==1.1.1
 numpy==2.3.1

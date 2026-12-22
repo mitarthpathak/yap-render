@@ -26,8 +26,7 @@ test('canonical compound words produce readable transcript text', () => {
   assert.equal(result.map(token => token.text).join(''), 'THANK YOU')
 })
 
-// Synthetic geometry tests timing and matching only. These are not real ISL labels
-// and must never be copied to the public data files or the user's browser library.
+// fake motion only for tests, never copy it in the real data files
 const hand = (t = 0, offset = 0) => Array.from({ length: 21 }, (_, i) => ({ x: .2 + .2 * t + offset + (i ? (i % 4 + 1) * .018 : 0), y: .7 + .08 * Math.sin(Math.PI * t) - i * .015, z: i * .001 }))
 function sequence(warp = (t) => t) {
   const encoder = new SequenceEncoder()
@@ -86,7 +85,7 @@ test('different signing styles do not suppress an exact matching real trajectory
   r.replace({ ...emptyWordDataset(), samples: [sample('HELLO', 'normal', original), sample('HELLO', 'wide', wider(3)), sample('HELLO', 'wider', wider(5))] })
   const result = r.predictSequence(original, 1)
   assert.equal(result.label, 'HELLO')
-  // Stored templates are rounded to six decimals, so an exact repeat scores just under 1.
+  // saved values are rounded to 6 decimals so its not exactly 1
   assert.ok(result.confidence > .9999)
 })
 
@@ -134,7 +133,6 @@ test('word recorder captures only thirty real frames after 3–2–1', () => {
 })
 
 test('a motion captured on a slow camera can always be saved and exported', () => {
-  // 5 FPS: every frame gap is inside the recorder's stall limit.
   const r = new WordRecorder('HELLO', 0, { hands: 1, id: 'slow-camera' })
   for (let i = 0; i < 30; i++) r.update({ hands: [hand(i / 29)], timestamp: 3000 + i * 200 })
   assert.equal(r.tick(9000).phase, 'complete')
@@ -150,7 +148,6 @@ test('the largest library the parser accepts exports below the import limit and 
   for (const label of WORD_LABELS) for (let i = 0; i < MAX_WORD_SAMPLES; i++) samples.push({ ...sample(label, `${label}-${i}`, frames) })
   const text = serializeWordDataset({ ...emptyWordDataset(), samples })
   assert.ok(text.length < MAX_WORD_FILE_BYTES, `export is ${text.length} bytes`)
-  // A stored (rounded) library and its exported backup compare equal on re-import.
   const stored = parseWordDataset({ ...emptyWordDataset(), samples: samples.slice(0, 20) })
   const backup = JSON.parse(serializeWordDataset(stored))
   assert.equal(mergeWordDatasets(stored, backup).samples.length, 20, 'Re-importing a backup is idempotent')
@@ -194,7 +191,7 @@ test('live words use vote/hold, survive refresh, and require a hand release befo
   r.replace(dataset())
   for (let i = 0; i < 40; i++, now += 34) feed(1)
   assert.deepEqual(commits, ['HELLO'])
-  // Moving away and back is not a fresh complete gesture.
+  // moving away and back is not a new gesture
   for (let i = 0; i < 12; i++, now += 34) feed(0)
   for (let i = 0; i < 45; i++, now += 34) feed(1)
   assert.deepEqual(commits, ['HELLO'])

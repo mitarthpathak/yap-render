@@ -1,4 +1,3 @@
-// Browser regression check: avatar queue, loading, failure and recovery paths in the real page.
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 
 const fakeSpeech = () => {
@@ -13,7 +12,7 @@ const fakeSpeech = () => {
   window.SpeechRecognition = FakeRecognition
 }
 
-// Reads the player's internal refs through the React fiber of its canvas mount.
+// read player refs from react fiber
 const readPlayer = () => {
   const mount = document.querySelector('.avatar-canvas')
   if (!mount) return null
@@ -43,7 +42,6 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
 ;(async () => {
   const browser = await chromium.launch(launchOptions())
 
-  // ---------- main context ----------
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   await context.addInitScript(fakeSpeech)
   const page = await context.newPage()
@@ -51,7 +49,6 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text()) })
 
-  // The GLB can be held, failed or served normally per test.
   let glbMode = 'pass'
   let releaseHeld = []
   await page.route('**/models/ybot.glb', async (route) => {
@@ -72,14 +69,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const play = async (text) => { await input.fill(text); await page.click('.translator-controls .translate-submit') }
   const chooseModel = (name) => page.click(`.avatar-selector button:has-text("${name}")`)
 
-  // E028/E029/E030: signs that froze, skipped or leaked before play through.
+  // these signs were freezing or skipping before
   await play('confused hello')
   check('CONFUSED HELLO starts signing', await waitBadge(/signing/, 3000))
   check('CONFUSED HELLO finishes', await waitBadge(/ready/, 30000))
   await play('time room walk make')
   check('TIME ROOM WALK MAKE finishes', await waitBadge(/signing/, 3000) && await waitBadge(/ready/, 45000))
 
-  // E032: live fragments that arrive while the avatar loads all play, in order.
+  // live words which come while avatar is loading should play in order
   glbMode = 'hold'
   await chooseModel('Human')
   check('model switch shows loading', await waitBadge(/loading/, 3000))
@@ -93,7 +90,6 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await emit([['hello', true], [' sorry', true], [' water', true]])
   await page.waitForTimeout(150)
   const whileLoading = await page.evaluate(readPlayer)
-  // The switch first replays the finished phrase, then the three fragments queue behind it.
   const liveWaiting = whileLoading ? whileLoading.pending.filter((entry) => entry.append).map((entry) => entry.tokens.join(' ')) : []
   check('three live fragments wait while loading', liveWaiting.join('|') === 'HELLO|SORRY|WATER', whileLoading)
   release()
@@ -103,14 +99,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await page.click('.translator-controls button.live-translation:not(.speech-language)')
   check('live run finishes to ready', await waitBadge(/ready/, 30000))
 
-  // Model switch mid-sign resumes the unfinished signs on the new avatar.
+  // switch in middle of sign continue on new avatar
   await play('hello thank you sorry please')
   await waitBadge(/signing/, 3000)
   await page.waitForTimeout(400)
   await chooseModel('Default')
   check('switch mid-sign resumes signing on new avatar', await waitBadge(/signing/, 15000) && await waitBadge(/ready/, 45000))
 
-  // E033: Reset while loading cancels the waiting phrase.
+  // reset while loading cancel the waiting phrase
   glbMode = 'hold'
   await chooseModel('Human')
   await waitBadge(/loading/, 3000)
@@ -125,7 +121,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   check('reset during loading clears the waiting phrase', afterReset && afterReset.pending.length === 0, afterReset)
   check('after load nothing plays', await waitBadge(/ready/, 15000) && (await page.evaluate(readPlayer)).segments.length === 0)
 
-  // E034: load failure shows an error with a working Retry.
+  // load failed should show error with retry
   glbMode = 'fail'
   await chooseModel('Default')
   check('load failure reports error', await waitBadge(/error/, 15000), await badge())
@@ -141,11 +137,10 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   check('retry loads avatar and plays waiting phrase', await waitBadge(/signing/, 15000) && await waitBadge(/ready/, 30000))
   check('retry removes notice', !(await alert.isVisible()))
 
-  // E037: repeated switches keep a single canvas.
+  // only one canvas after many switches
   for (const name of ['Human', 'Default', 'Human', 'Default']) { await chooseModel(name); await waitBadge(/ready/, 15000) }
   check('one canvas after repeated switches', (await page.locator('.avatar-canvas canvas').count()) === 1)
 
-  // Reset reloads the whole avatar and does not replay what was playing.
   await play('hello thank you sorry please')
   await waitBadge(/signing/, 3000)
   await page.evaluate(() => { document.querySelector('.avatar-canvas canvas').dataset.marker = 'old' })
@@ -156,7 +151,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   check('no page errors', errors.length === 0, errors)
   await context.close()
 
-  // ---------- E035: no WebGL ----------
+  // no webgl
   const noGl = await browser.newContext({ viewport: { width: 390, height: 844 } })
   await noGl.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext

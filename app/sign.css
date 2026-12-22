@@ -1,4 +1,3 @@
-/* The existing cream, ink, coral and lime system, carried into camera mode. */
 .site-shell { padding-bottom: 90px; }
 .sign-dialog-root { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 .sign-dialog-root .mode-dock, .sign-dialog-root .sign-pip-open, .sign-dialog-root .sign-pip-confirm { pointer-events: auto; }
@@ -29,7 +28,7 @@
 .sign-stage { position: fixed; z-index: 40; inset: 0; height: 100dvh; padding: max(clamp(22px, 4.5vh, 44px), env(safe-area-inset-top)) 24px calc(90px + env(safe-area-inset-bottom)); overflow: auto; color: var(--foreground); background: var(--background); scroll-padding-block: 16px 100px; }
 .sign-stage-header { display: flex; align-items: center; gap: 18px; max-width: 1080px; margin: auto; min-height: 44px; }
 .sign-stage-header h2 { margin: 0 0 3px; font: 400 clamp(1.35rem, 3vw, 1.85rem) var(--font-dm-serif), Georgia, serif; letter-spacing: -.035em; }
-/* Below 24px the global heading coral (3.6:1) is under the 4.5:1 text minimum. */
+/* normal coral has low contrast on small text */
 .sign-stage-header h2 em { color: var(--coral-ink); }
 .sign-beta { color: var(--ink-soft); font-size: .72rem; }
 .sign-stage-close { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%; background: transparent; cursor: pointer; }
@@ -37,8 +36,7 @@
 .sign-stage-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1080px; margin: 10px auto; }
 .sign-framing-note { color: var(--ink-soft); font-size: .75rem; }
 .sign-camera-workspace {
-  /* The frame takes the camera's own shape (--sign-camera-ratio, set once the stream reports
-     its size) and only scales with the window; captions or suggestions never resize it. */
+  /* frame use camera own ratio, captions should not resize it */
   --sign-camera-ratio: 1.7778;
   --sign-camera-max-h: clamp(210px, calc(100svh - 362px), 640px); --sign-workspace-max-w: 1080px;
   width: min(100%, var(--sign-workspace-max-w), max(320px, calc(var(--sign-camera-max-h) * var(--sign-camera-ratio)))); margin: auto;
@@ -63,7 +61,6 @@
 .sign-scan-line { position: absolute; left: 5%; right: 5%; height: 1px; background: var(--lime); box-shadow: 0 0 18px var(--lime); pointer-events: none; }
 .sign-scan-sweep { position: absolute; inset: 0; pointer-events: none; }
 .sign-scan-line { top: 90%; }
-/* Room for the camera prompt until the camera's shape is known; after that the frame keeps it. */
 .sign-stage:not(.is-live) .sign-camera-workspace:not(.has-camera-ratio) .sign-viewfinder { min-height: 16rem; }
 .sign-camera-message { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 0; padding: 65px 24px 22px; text-align: center; overflow: auto; }
 .sign-message-icon { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; margin-bottom: 10px; border: 1px solid #d9ed6140; border-radius: 12px; color: var(--lime); background: #d9ed610a; }
@@ -72,12 +69,10 @@
 .sign-camera-button { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 13px 19px; border: 0; border-radius: 999px; background: var(--lime); color: var(--foreground); font-size: .74rem; font-weight: 700; cursor: pointer; }
 .sign-camera-button:hover { background: var(--background); }
 .sign-permission-note { display: flex; align-items: center; gap: 5px; margin-top: 13px; color: #f5f1e980; font-size: .59rem; }
-/* Hint and live caption share one stack at the bottom of the frame; while the camera is off
-   it sits below the message instead of covering it. */
 .sign-camera-bottom { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; padding: 0 16px 14px; pointer-events: none; }
 .sign-camera-bottom > * { pointer-events: auto; }
 .sign-stage.is-live .sign-camera-bottom { position: absolute; left: 0; right: 0; bottom: 0; }
-.sign-camera-caption { align-self: stretch; max-height: calc(3 * 1.45em + 14px); padding: 7px 14px; border-radius: 12px; background: #172020d6; /* No backdrop blur: over live video it re-renders every frame. */ font-size: clamp(1rem, 2.4cqi, 1.4rem); text-align: center; }
+.sign-camera-caption { align-self: stretch; max-height: calc(3 * 1.45em + 14px); padding: 7px 14px; border-radius: 12px; background: #172020d6; /* no blur here, its slow on live video */ font-size: clamp(1rem, 2.4cqi, 1.4rem); text-align: center; }
 .sign-camera-caption[data-empty="true"] { display: none; }
 .sign-camera-caption .sign-letter { color: var(--background); font: 600 1em/1.45 var(--font-dm-sans), Arial, sans-serif; }
 .sign-camera-caption .sign-letter[data-latest="true"] { color: var(--lime); }
@@ -86,8 +81,7 @@
 .sign-preview-hint > span:last-child { color: #f5f1e9a0; }
 .sign-stage-footer { display: flex; flex-wrap: wrap; gap: 8px 20px; max-width: 1080px; margin: 12px auto; color: var(--ink-soft); font-size: .7rem; }
 .sign-stage-footer > span { display: inline-flex; align-items: center; gap: 6px; }
-/* The original wrapper and its canvas stay in the same React tree. Motion
-   projects between these boxes using transforms; the GLB is never reloaded. */
+/* same avatar element moves here, glb is not loaded again */
 .site-shell.sign-mode-active .avatar-stage.sign-avatar-pip { position: fixed; z-index: 44; right: var(--sign-pip-right, 24px); top: var(--sign-pip-top, auto); bottom: var(--sign-pip-bottom, 105px); width: 170px; height: 210px; min-height: 0; padding: 0; margin: 0; border: 1px solid var(--border); border-radius: 15px; overflow: hidden; box-shadow: 0 10px 36px #17202028; opacity: var(--sign-pip-visible, 0); filter: none; transition: none; background: var(--surface); pointer-events: none; }
 .sign-avatar-pip .sign-pip-label { position: absolute; z-index: 3; top: 12px; left: 12px; font-size: .67rem; font-weight: 700; }
 .sign-pip-label span { display: block; margin-top: 3px; color: var(--ink-soft); font-size: .51rem; font-weight: 400; }
@@ -95,8 +89,7 @@
 .site-shell.sign-mode-active .hero .sign-avatar-pip .avatar-workspace { flex: 1 1 auto; }
 .site-shell.sign-mode-active .hero .sign-avatar-pip .avatar-workspace .avatar-canvas-shell { width: 100%; height: 100%; min-height: 0; border: 0; }
 .sign-avatar-pip .terminal-chrome, .sign-avatar-pip .translator-controls, .sign-avatar-pip .quick-phrases, .sign-avatar-pip .terminal-footer, .sign-avatar-pip .avatar-command-panel, .sign-avatar-pip .canvas-badge, .sign-avatar-pip .engine-selector, .sign-avatar-pip .avatar-selector, .sign-avatar-pip .terminal-footer-live { display: none !important; }
-/* The picture-in-picture opens the 3D avatar after one confirmation. It sits in
-   the inert page, so a button over it (same box) takes the click. */
+/* pip is in inert page so button on top take the click */
 .sign-pip-open { position: fixed; z-index: 45; right: 24px; bottom: 105px; width: 170px; height: 210px; padding: 0; border: 0; border-radius: 15px; background: transparent; cursor: pointer; transition: box-shadow .3s var(--ease-out-expo, ease); }
 .sign-pip-open:hover, .sign-pip-open[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--foreground); }
 .sign-pip-open:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
@@ -141,7 +134,6 @@
   .dock-live-dot, .sign-spinner, .sign-model-chip.is-loading span { animation: none; }
 }
 
-/* Phase 2: tracking data is painted directly into this visual-only canvas. */
 .sign-hand-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sign-model-chip button { display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 1px solid #d9ed6150; border-radius: 50%; background: transparent; color: var(--lime); cursor: pointer; }
 .sign-brackets { transition: transform .25s, opacity .25s; opacity: .55; }
@@ -152,7 +144,6 @@
 .sign-corner-3 { bottom: 0; left: 0; transform: rotate(270deg); }
 .has-hand-lock .sign-brackets { transform: scale(.98); opacity: 1; filter: drop-shadow(0 0 5px #d9ed6150); }
 .sign-preview-hint { max-width: 100%; padding: 5px 10px; border-radius: 999px; background: #172020a8; font-size: .67rem; line-height: 1.5; }
-/* Top right, under the camera controls, so the bottom stays free for captions. */
 .sign-hold-indicator { position: absolute; z-index: 2; right: 18px; top: 66px; width: 64px; height: 64px; opacity: 0; transition: opacity .15s; }
 .sign-hold-indicator.is-holding { opacity: 1; }
 .sign-hold-indicator > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 2.5px; }
@@ -177,7 +168,7 @@
 .sign-transcript-heading .eyebrow { margin-bottom: 7px; font-size: .51rem; }
 .sign-transcript h3 { margin: 0; font: 400 1.55rem var(--font-dm-serif), Georgia, serif; letter-spacing: -.04em; }
 .sign-token-count { color: var(--ink-faint); font: .6rem ui-monospace, monospace; }
-/* Scroll anchoring would move the newest caption out of view when earlier letters finish animating out. */
+/* or newest caption scroll out of view */
 .sign-raw-line { overflow-y: auto; overflow-anchor: none; overflow-wrap: anywhere; overscroll-behavior: contain; }
 .sign-letter { display: inline; white-space: pre-wrap; color: var(--foreground); font: 600 1.25rem ui-monospace, monospace; line-height: 1.5; }
 .sign-transcript-placeholder { color: var(--ink-faint); font-size: .78rem; }
@@ -262,7 +253,6 @@
 .sign-coverage-list > div { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .sign-coverage-list span { color: var(--ink-soft); }
 .sign-stage.is-expanded, .sign-stage:fullscreen { z-index: 60; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); scroll-padding-bottom: 16px; background: var(--background); }
-/* Fullscreen is for signing: drop the title header and framing note, keep the mode switcher. */
 .sign-stage.is-expanded .sign-stage-header, .sign-stage.is-expanded .sign-framing-note { display: none; }
 .sign-stage.is-expanded .sign-stage-heading { margin-top: 0; }
 .sign-stage.is-expanded .sign-camera-workspace { --sign-camera-max-h: clamp(250px, calc(100svh - 215px), 900px); --sign-workspace-max-w: 1600px; }
@@ -296,7 +286,6 @@ body:has(.sign-stage.is-expanded) .mode-dock, body:has(.sign-stage.is-expanded) 
 @media (pointer: coarse), (max-width: 760px) {
   .sign-event-list button, .sign-cleaned-actions button { min-height: 44px; }
 }
-/* A frame narrowed by a portrait camera gets the compact controls a phone gets. */
 @container (max-width: 640px) {
   .sign-model-chip { max-width: calc(100% - 172px); font-size: .6rem; }
   .sign-camera-controls button { padding: 9px; }

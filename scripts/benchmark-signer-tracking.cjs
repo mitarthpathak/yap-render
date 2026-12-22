@@ -1,5 +1,4 @@
-// Genuine public pose image, no camera or private recordings. Compare combined
-// holistic+gesture with separate pose+face+gesture using the installed JS API.
+// compare one holistic model with separate pose+face+gesture models, uses a public image
 const { chromium } = require('playwright')
 const fs = require('node:fs'), path = require('node:path')
 const root = path.join(__dirname,'..'), base = process.argv[2] || 'http://127.0.0.1:3200'

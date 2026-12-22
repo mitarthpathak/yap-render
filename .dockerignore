@@ -3,7 +3,7 @@ node_modules
 .git
 .env*
 
-# Not needed to build or run the app: keeps ~30 MB out of the build context.
+# not needed in the image
 .github
 .playwright-mcp
 docs

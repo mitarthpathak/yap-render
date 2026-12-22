@@ -1,19 +1,10 @@
-/**
- * Offline Hindi (Devanagari) to ISL gloss.
- *
- * Hindi is already subject-object-verb, so word order is kept except that
- * question words move to the end and negation moves after the verb, matching
- * the English engine. Known words map to the avatar's supported signs; any
- * other Devanagari word is transliterated to Latin letters and fingerspelled
- * rather than dropped. The lexicon is deliberately small and literal: it
- * covers the avatar vocabulary, not general Hindi.
- */
+// offline hindi to isl gloss. hindi is already SOV so order stay same, only question word and negation goes to end.
+// unknown words are converted to english letters and spelled. only covers avatar words, not full hindi
 
 const NUKTA = /़/g;
 const CHANDRABINDU = /ँ/g;
 
-// Lookup form: NFC, nukta removed, chandrabindu folded into anusvara, so
-// "ज़रूरी"/"जरूरी" and "हाँ"/"हां" share an entry.
+// so ज़रूरी/जरूरी and हाँ/हां are same
 export function normalizeHindi(word) {
   return String(word).normalize("NFC").replace(NUKTA, "").replace(CHANDRABINDU, "ं");
 }
@@ -178,13 +169,13 @@ for (const [token, words] of Object.entries(LEXICON_SOURCE)) {
   for (const word of words.split(" ")) LEXICON.set(normalizeHindi(word), token);
 }
 
-// Copulas, postpositions and particles with no sign of their own.
+// these have no sign
 const STOPWORDS = new Set(
   "है हैं हूँ हूं हो था थी थे का की के को से में पर और भी तो ही ने यह ये वह वो रहा रही रहे जी कि लिए एक"
     .split(" ").map(normalizeHindi),
 );
 
-// Inflection endings tried only when the remaining stem is a known word.
+// remove ending only if remaining word is known
 const SUFFIXES = ["ियों", "ाओं", "ाएं", "ों", "ें", "ीं", "ने", "ना", "ता", "ती", "ते", "ो", "े", "ी", "ा"];
 
 const QUESTION_TOKENS = new Set(["WHAT", "WHY", "WHEN", "WHERE", "WHO", "HOW", "WHICH", "HOW_MUCH", "HOW_MANY"]);
@@ -212,7 +203,6 @@ const CONSONANTS = {
 const NUKTA_CONSONANTS = { "क": "Q", "ख": "KH", "ग": "G", "ज": "Z", "ड": "R", "ढ": "RH", "फ": "F", "य": "Y" };
 const VIRAMA = "्";
 
-/** Romanize one Devanagari word for fingerspelling, e.g. "अमित" -> "AMIT". */
 export function transliterateHindi(word) {
   const chars = Array.from(String(word).normalize("NFC"));
   let out = "";
@@ -223,7 +213,7 @@ export function transliterateHindi(word) {
       if (hasNukta) index += 1;
       out += hasNukta ? NUKTA_CONSONANTS[char] ?? CONSONANTS[char] : CONSONANTS[char];
       const next = chars[index + 1];
-      // Inherent "a" unless a vowel sign or virama follows; dropped at word end.
+      // add "a" if no matra or halant after it, not at word end
       if (!MATRAS[next] && next !== VIRAMA && index + 1 < chars.length) out += "A";
     } else if (MATRAS[char]) out += MATRAS[char];
     else if (VOWELS[char]) out += VOWELS[char];
@@ -238,10 +228,6 @@ export function transliterateHindi(word) {
 const DEVANAGARI = /[ऀ-ॿ]/;
 const DEVANAGARI_DIGITS = /[०-९]/g;
 
-/**
- * Converts one Hindi (optionally mixed with English) sentence to gloss tokens.
- * `englishWord` resolves a Latin-script word with the English engine.
- */
 export function hindiSentenceToGloss(sentence, englishWord) {
   const words = sentence
     .replace(DEVANAGARI_DIGITS, (digit) => String(digit.charCodeAt(0) - 0x0966))
@@ -260,7 +246,7 @@ export function hindiSentenceToGloss(sentence, englishWord) {
     const token = lookup(normalizeHindi(raw));
     if (token === "") continue;
     if (token === null) {
-      // Hyphenated so a romanization such as "GO" is spelled, never signed.
+      // hyphen so its spelled and not played as sign (like GO)
       const spelled = transliterateHindi(raw);
       if (spelled) body.push(Array.from(spelled).join("-"));
       continue;

@@ -5,8 +5,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 const ts = require('typescript')
 
-// Exercise the real hook's media lifecycle without a camera, browser, or network.
-// This small hook host runs state/effect updates; visual QA remains a browser check.
+// runs the real hook with a small fake react host, no camera or browser
 const source = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/sign/use-sign-mode.ts'), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText

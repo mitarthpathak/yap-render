@@ -1,5 +1,3 @@
-// Reproducible coverage, derived from the shared vocabulary and shipped assets.
-// No private samples, network calls, or fabricated recognition observations.
 const fs = require('node:fs')
 const path = require('node:path')
 const { loadModule } = require('../test/load-module.cjs')
@@ -17,7 +15,7 @@ const poses = read('public/models/isl-samples.json')
 const provenance = read('public/models/temporal-provenance.json')
 const evaluation = read('public/models/word-evaluation.json')
 if (evaluation.model !== model.sha256 || evaluation.datasetSha256 !== model.datasetSha256) throw new Error('word-evaluation.json does not describe the shipped model')
-// Targets from docs/sign-data-collection.md; shortfalls become the collection manifest.
+// targets are from docs/sign-data-collection.md
 const NEED = { trainSigners: 10, testSigners: 3, testClips: 15 }
 const PROMOTION = { testSigners: 3, testClips: 15, precision: .95 }
 const autoAccept = new Set(model.autoAccept)
@@ -28,7 +26,7 @@ function wordEvidence(target, observations) {
   const partitions = { train: count('train'), calibration: count('calibration'), test: count('test') }
   const row = evaluation.test.perClass[target]
   const test = row && row.observations ? { ...row, recall: ratio(row.acceptedCorrect, row.observations), precision: ratio(row.acceptedCorrect, row.acceptedCorrect + row.falseAccepts) } : null
-  // The promotion rule: auto-accept chosen on calibration must also hold on the untouched test signers.
+  // auto accept has to pass on test signers also, not only calibration
   const promoted = test && test.signers >= PROMOTION.testSigners && test.observations >= PROMOTION.testClips && test.precision !== null && test.precision >= PROMOTION.precision
   const status = !observations.length ? 'no-real-data' : !test ? 'trained-unevaluated' : !autoAccept.has(target) ? 'evaluated-suggestion-only'
     : promoted ? 'evaluated-auto-accept' : 'auto-accept-below-test-target'

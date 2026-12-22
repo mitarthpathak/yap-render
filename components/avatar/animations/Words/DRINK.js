@@ -1,20 +1,5 @@
-/**
- * Indian Sign Language (ISL) Sign Animation: DRINK / DRINKING
- *
- * ISL DRINK is a mimetic "drink from a glass" sign:
- * - Handshape: right C-hand (all four fingers curved, thumb opposed with a
- *   gap), as if holding a glass/tumbler.
- * - Location: in front of the mouth; the thumb side comes to the lower lip.
- * - Orientation: palm facing left (toward the mouth's centre line).
- * - Movement: the hand is raised to just in front of the mouth, moves in to
- *   the lips while tipping the glass toward the mouth (fingers rotate up,
- *   head tilts back a little), eases back and tips again (two sips), then
- *   returns to rest.
- * Distinct from WATER (thumb-extended fist pointing into the mouth).
- */
+// C hand like holding a glass, tip it at mouth 2 times
 export const DRINK = (ref) => {
-    // Stage 1: curved C-hand (fingers bent, thumb opposed with a gap, as if
-    // holding a glass), palm facing left, raised to just in front of the mouth.
     let animations = [];
     animations.push(["mixamorigRightHandIndex1", "rotation", "z", 0.35, "+"]);
     animations.push(["mixamorigRightHandIndex2", "rotation", "z", 0.65, "+"]);
@@ -37,9 +22,6 @@ export const DRINK = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", -0.7, "-"]);
     ref.animations.push(animations);
 
-    // Stage 2: tip the glass to the lips - thumb side at the lower lip, the
-    // hand rotates so the fingers point up (bottom of the glass lifts) and the
-    // head tilts back slightly.
     animations = [];
     animations.push(["mixamorigRightArm", "rotation", "x", -0.296, "-"]);
     animations.push(["mixamorigRightArm", "rotation", "z", 1.018, "+"]);
@@ -49,7 +31,6 @@ export const DRINK = (ref) => {
     animations.push(["mixamorigNeck", "rotation", "x", 0.17, "-"]);
     ref.animations.push(animations);
 
-    // Stage 3: lower the glass a little (upright again).
     animations = [];
     animations.push(["mixamorigRightArm", "rotation", "x", -0.116, "+"]);
     animations.push(["mixamorigRightArm", "rotation", "z", 0.775, "-"]);
@@ -59,7 +40,6 @@ export const DRINK = (ref) => {
     animations.push(["mixamorigNeck", "rotation", "x", Math.PI / 12, "+"]);
     ref.animations.push(animations);
 
-    // Stage 4: second sip - tip to the lips again.
     animations = [];
     animations.push(["mixamorigRightArm", "rotation", "x", -0.296, "-"]);
     animations.push(["mixamorigRightArm", "rotation", "z", 1.018, "+"]);
@@ -69,7 +49,6 @@ export const DRINK = (ref) => {
     animations.push(["mixamorigNeck", "rotation", "x", 0.17, "-"]);
     ref.animations.push(animations);
 
-    // Stage 5: return every touched axis to the default resting pose.
     animations = [];
     animations.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     animations.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);

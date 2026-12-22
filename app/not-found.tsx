@@ -3,7 +3,6 @@ import Link from 'next/link'
 
 export const metadata: Metadata = { title: 'Page not found — Yap & Render' }
 
-// Replaces Next.js's default 404, which had no main landmark or way back.
 export default function NotFound() {
   return (
     <main className="avatar-load-placeholder" style={{ position: 'fixed' }}>

@@ -1,19 +1,5 @@
-/**
- * Indian Sign Language (ISL) Sign Animation: EAT / EATING / FOOD
- *
- * ISL EAT/FOOD ("khana") mimes putting food into the mouth by hand:
- * - Handshape: right bunched hand - all fingertips gathered onto the thumb
- *   tip (flat-O / "morsel" hand).
- * - Location: mouth; the bunched fingertips touch the lips.
- * - Orientation: palm turned back toward the signer (and to the left),
- *   fingertips pointing at the mouth.
- * - Movement: the hand is raised in front of the mouth and the fingertips
- *   tap the lips twice with a small back-and-forth, then return to rest.
- */
+// all fingertips together, tap the lips 2 times. also used for food
 export const EAT = (ref) => {
-    // Stage 1: bunch all fingertips onto the thumb tip (a morsel of food held
-    // in the fingers), palm turned back toward the signer, and raise the hand
-    // in front of the mouth from the right.
     let animations = [];
     animations.push(["mixamorigRightHandIndex1", "rotation", "z", 0.714, "+"]);
     animations.push(["mixamorigRightHandIndex2", "rotation", "z", 0.862, "+"]);
@@ -45,7 +31,6 @@ export const EAT = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", 0.095, "+"]);
     ref.animations.push(animations);
 
-    // Stage 2: bring the bunched fingertips to the lips (tap 1).
     animations = [];
     animations.push(["mixamorigRightArm", "rotation", "x", -0.469, "+"]);
     animations.push(["mixamorigRightArm", "rotation", "y", 0.369, "+"]);
@@ -56,7 +41,6 @@ export const EAT = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", -0.221, "-"]);
     ref.animations.push(animations);
 
-    // Stage 3: pull back slightly.
     animations = [];
     animations.push(["mixamorigRightArm", "rotation", "x", -0.49, "-"]);
     animations.push(["mixamorigRightArm", "rotation", "y", 0.325, "-"]);
@@ -67,7 +51,6 @@ export const EAT = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", -0.035, "+"]);
     ref.animations.push(animations);
 
-    // Stage 4: fingertips to the lips again (tap 2).
     animations = [];
     animations.push(["mixamorigRightArm", "rotation", "x", -0.469, "+"]);
     animations.push(["mixamorigRightArm", "rotation", "y", 0.369, "+"]);
@@ -78,7 +61,6 @@ export const EAT = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", -0.221, "-"]);
     ref.animations.push(animations);
 
-    // Stage 5: return every touched axis to the default resting pose.
     animations = [];
     animations.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     animations.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);

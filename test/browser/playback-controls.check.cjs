@@ -1,4 +1,3 @@
-// Regression checks for restored compound signs and fullscreen playback controls.
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 
 const results = []

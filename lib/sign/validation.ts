@@ -1,10 +1,9 @@
 import type { SignEvent, TokenKind } from './types'
 
-/** Facilitated sessions with consented signers who are not in the training data.
- * Sessions store recognized outputs and timings only: no video, images or landmarks. */
+// sessions with signers who are not in training data. only results and timing are saved, no video or landmarks
 export const VALIDATION_SCHEMA = 'isl-signer-validation-v1'
 export const PRIORITY_WORDS = ['HELLO', 'YES', 'NO', 'GOOD', 'BAD', 'THANK_YOU', 'GO', 'WANT', 'PLEASE', 'HELP', 'SORRY', 'COME', 'WATER', 'EAT', 'DRINK']
-/** Gloss sequences of bundled words, signed in the order shown. They are not natural ISL sentences. */
+// just gloss words in order, not real isl sentences
 export const VALIDATION_PHRASES = [['I', 'WANT', 'WATER'], ['THANK_YOU', 'GOOD'], ['PLEASE', 'HELP', 'I'], ['NO', 'WANT', 'FOOD']]
 export const SIGNER_TYPES = ['deaf-isl-signer', 'hard-of-hearing-isl-signer', 'interpreter', 'coda', 'learner'] as const
 export const LIGHTING = ['bright', 'dim', 'backlit', 'mixed'] as const
@@ -19,7 +18,6 @@ export type ValidationCommit = { canonical: string; kind: TokenKind; source: Sig
 export type ValidationCandidate = { id: string; kind: TokenKind; firstSeenAt: number; bestScore: number }
 export type ValidationTrial = PlannedTrial & {
   id: string; startedAt: number; endedAt: number
-  /** Times both hands left the picture; latency is measured from the last one before a commit. */
   releases: number[]
   commits: ValidationCommit[]; candidates: ValidationCandidate[]; outcome: TrialOutcome; note: string
 }
@@ -55,8 +53,7 @@ function shuffle<T>(items: T[], next: () => number) {
 
 export type PlanOptions = { words: string[]; repeats: number; phrases: boolean; letters: boolean; digits: boolean; names: string[]; nonSignSeconds: number }
 
-/** Blocks are grouped by intent, so recognition switches modes only between blocks.
- * Order inside a block is shuffled with the session seed and can be reproduced. */
+// grouped by intent so mode change only between blocks. shuffle use the session seed so it can be repeated
 export function buildPlan(options: PlanOptions, seed: number): PlannedTrial[] {
   const next = random(seed), repeats = Math.max(1, Math.min(10, Math.round(options.repeats)))
   const repeat = (targets: string[][]) => targets.flatMap(target => Array.from({ length: repeats }, () => target))
@@ -103,7 +100,7 @@ function plannedValid(value: Record<string, unknown>) {
     && (value.block === 'non-sign' ? value.target.length === 0 && time(value.seconds) : value.target.length > 0)
 }
 
-/** Rejects anything that is not a session export, including frames or landmarks. */
+// reject anything which is not a session export, also frames and landmarks
 export function parseValidationSession(input: unknown): ValidationSession {
   const fail = (reason: string): never => { throw new Error(`Not a ${VALIDATION_SCHEMA} session: ${reason}.`) }
   const session = input as ValidationSession
@@ -128,7 +125,7 @@ export function parseValidationSession(input: unknown): ValidationSession {
 }
 
 export type Rate = { k: number; n: number; value: number | null; low: number | null; high: number | null }
-/** Wilson 95% interval; small samples get honest, wide intervals. */
+// wilson 95% interval
 export function rate(k: number, n: number): Rate {
   if (!n) return { k, n, value: null, low: null, high: null }
   const z = 1.96, p = k / n, denominator = 1 + z * z / n
@@ -140,7 +137,6 @@ export function percentile(values: number[], p: number) {
   const sorted = [...values].sort((a, b) => a - b)
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]
 }
-/** Minimum-edit alignment of recognized tokens against the target sequence. */
 export function alignTokens(reference: readonly string[], hypothesis: readonly string[]) {
   const rows = reference.length + 1, columns = hypothesis.length + 1
   const cost = Array.from({ length: rows }, (_, i) => Array.from({ length: columns }, (_, j) => i ? (j ? 0 : i) : j))
@@ -189,7 +185,7 @@ function intentReport(result: IntentTally) {
       rejection: rate(isolated.rejected, isolated.trials), top1: rate(isolated.top1, isolated.trials), candidateRecall: rate(isolated.candidateHits, isolated.trials) },
     perClass,
     weakClasses: perClass.filter(entry => below(entry.precision, .95) || below(entry.recall, .8)),
-    // The collection manifest's promotion rule: 3+ unseen signers, 15+ trials and precision of at least 0.95.
+    // needs 3+ new signers, 15+ trials and 0.95 precision
     promotable: perClass.filter(entry => entry.independentSigners >= 3 && entry.trials >= 15 && entry.precision.value !== null && entry.precision.value >= .95).map(entry => entry.id),
     sequence: { ...sequence, errorRate: sequence.referenceTokens ? (sequence.substitutions + sequence.insertions + sequence.deletions) / sequence.referenceTokens : null },
     latency: { measured: result.latencies.length, duringSign: result.duringSign, p50: percentile(result.latencies, .5), p95: percentile(result.latencies, .95) },
@@ -197,8 +193,7 @@ function intentReport(result: IntentTally) {
   }
 }
 
-/** Stage 7 measurements over facilitated sessions. Nothing is averaged away:
- * weak classes, sample counts and per-signer, device and lighting results are reported. */
+// results per signer, device and lighting also, so weak words are not hidden in average
 export function evaluateValidation(sessions: ValidationSession[]) {
   const independent = (session: ValidationSession) => ISL_SIGNERS.includes(session.signer.type) && session.signer.inTrainingData === 'no'
   const unseen = new Set(sessions.filter(independent).map(session => session.signer.id))
@@ -227,7 +222,6 @@ export function evaluateValidation(sessions: ValidationSession[]) {
     if (first) result.predicted.set(first.canonical, (result.predicted.get(first.canonical) ?? 0) + 1)
     isolated.extraCommits += Math.max(0, trial.commits.length - 1)
     if (new Set(hypothesis).size < hypothesis.length) isolated.duplicates++
-    // The model's top choice: its commit, otherwise its best offered candidate (same source, so comparable).
     if ((first?.canonical ?? [...trial.candidates].sort((a, b) => b.bestScore - a.bestScore)[0]?.id) === target) isolated.top1++
     if (outcome === 'correct' || trial.candidates.some(candidate => candidate.id === target)) isolated.candidateHits++
     if (outcome === 'correct') {
@@ -255,7 +249,7 @@ export function evaluateValidation(sessions: ValidationSession[]) {
     byIntent,
     breakdowns: Object.fromEntries(Object.entries(breakdowns).map(([name, map]) => [name, [...map].sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => ({
       key, trials: entry.trials, signers: entry.signers.size, precision: rate(entry.correct, entry.correct + entry.wrong), coverage: rate(entry.correct, entry.trials) }))])),
-    // Provisional engineering goals from the brief; "met" is a point estimate, never certification.
+    // these are our own targets, passing them is not a certification
     targets: [
       { name: 'Word automatic-commit precision >= 95% with coverage >= 80%', status: status(eligible && words.trials >= 50, (words.precision.value ?? 0) >= .95 && (words.coverage.value ?? 0) >= .8),
         detail: `precision ${pct(words.precision)}; coverage ${pct(words.coverage)}` },

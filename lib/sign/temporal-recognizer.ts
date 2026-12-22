@@ -7,8 +7,6 @@ import { parseWordDataset } from './word-data'
 type Timed = { vector: number[]; timestamp: number }
 const empty = (): SignPrediction => ({ label: null, confidence: 0, wordEvent: 'ready', candidates: [], progress: 0 })
 
-/** Variable-duration signing with a completed-word event, independent of the
- * letters' 700ms hold gate. No single best-guess label is automatically added. */
 export class TemporalWordRecognizer implements SignRecognizer {
   readonly usesTrainedModel = true
   labels: string[] = []
@@ -56,7 +54,7 @@ export class TemporalWordRecognizer implements SignRecognizer {
     this.committed = null; this.commitPending = false; this.released = false
     this.thumbsUpSince = null; this.thumbsUpLast = -Infinity
   }
-  /** Words the user trained themselves are matched only by their own templates. */
+  // words trained by user are matched only with user own recordings
   private personalOverride(result: ForestResult): ForestResult {
     const own = new Set(this.personal.labels)
     if (!own.size) return result
@@ -93,7 +91,6 @@ export class TemporalWordRecognizer implements SignRecognizer {
     if (this.commitPending && this.committed) { this.commitPending = false; return { ...this.committed, completed: true } }
     const now = frame.timestamp, present = frame.hands.length > 0
     if (!present) {
-      // A thumbs-up must be held continuously; leaving the frame restarts it.
       this.thumbsUpSince = null
       if (now-this.lastPresent >= 220 && (this.frames.length || this.committed) && !this.released) {
         this.released = true
@@ -104,13 +101,10 @@ export class TemporalWordRecognizer implements SignRecognizer {
     if (this.released || now-this.lastPresent > 1200 && (this.frames.length || this.committed)) { this.reset(); this.lastTick = now }
     this.lastPresent = now
     if (this.committed) return { ...this.committed, completed: false }
-    // The avatar's YES is a thumbs-up. Use the separately trained MediaPipe
-    // gesture classifier for that explicit shape rather than requiring motion.
-    // No other canned hand shape is silently relabelled as an ISL word.
-    // A personally trained YES replaces this pretrained shortcut too.
+    // YES is thumbs up so use mediapipe gesture for it, no motion needed. if user trained own YES then use that
     const thumbsUp = frame.gestures?.find(gesture => gesture.name === 'Thumb_Up' && gesture.score >= .7)
     if (thumbsUp && this.labels.includes('YES') && !this.personal.labels.includes('YES')) {
-      // A gap in tracking (stalled camera, dropped frames) restarts the hold.
+      // gap in tracking, start the hold again
       if (now-this.thumbsUpLast > 200) this.thumbsUpSince = null
       this.thumbsUpLast = now
       if (this.thumbsUpSince === null) { this.thumbsUpSince = now; this.generation++; this.pending = false; this.pendingFinal = false }
@@ -125,7 +119,6 @@ export class TemporalWordRecognizer implements SignRecognizer {
     }
     this.thumbsUpSince = null
     const personal = this.personal.predict(frame)
-    // A personal template still gets its own completed-motion behavior.
     if (personal.label && personal.confidence >= .8) {
       this.committed = { ...personal, wordEvent: 'committed', progress: 1, source: 'personal-words' }
       return { ...this.committed, completed: true }

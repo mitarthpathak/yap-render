@@ -21,7 +21,7 @@ function compile(name) {
 const { extractFeatures } = load('features')
 const sameDeps = (a, b) => a && b && a.length === b.length && a.every((value, index) => Object.is(value, b[index]))
 
-// Geometric pipeline fixtures only; these are not ISL annotations or shipped samples.
+// fake hands only for tests, not real isl samples
 const hands = [Array.from({ length: 21 }, (_, index) => ({
   x: .2 + (index ? (index % 4 + 1) * .018 : 0), y: .7 - index * .015, z: index * .001,
 }))]
@@ -30,8 +30,7 @@ const dataset = (label) => ({
   samples: label ? Array.from({ length: 3 }, (_, i) => ({ id: `${label}-${i}`, label, features: extractFeatures(hands) })) : [],
 })
 
-// Exercise the actual recognition hook, classifier and stabilizer while controlling
-// camera frames and async storage. No browser, network, or saved user data is used.
+// runs the real hook with fake camera frames and storage
 function host({ initialKind = 'static', wordRecognizer, failWordModel = false, bodyTracking = false, personal = true } = {}) {
   const slots = [], effects = [], reads = [], commits = []
   let cursor = 0, dirty = true, hook, notify, loop, starts = 0, bundledReads = 0
@@ -219,7 +218,6 @@ test('repeating the same word gives each transcript entry its own id', async () 
     labels: ['YES'], sampleCount: 2000, usesTrainedModel: true,
     replace() {}, reset() {},
     predict(frame) {
-      // The committed label stays on screen while the hands are lowered.
       const commit = frame.hands.length > 0 && !holding
       holding = frame.hands.length > 0
       return { label: 'YES', confidence: .9, completed: commit, wordEvent: 'committed', progress: 1 }

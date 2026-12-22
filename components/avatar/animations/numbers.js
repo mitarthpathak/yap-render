@@ -1,12 +1,6 @@
-// One-hand ISL number handshapes. The extended fingers for 1-9 follow the
-// bundled static recognition samples (public/models/isl-samples.json, all
-// one-handed): 1 index; 2 index+middle; 3 index+middle+ring; 4 four fingers;
-// 5 open hand; 6 little finger; 7 thumb+index; 8 thumb+index+middle; 9 thumb.
-// 0 bends every finger and the thumb halfway into a ring. (The avatar's
-// letter O is the two-handed vowel form, so it is not reused.) Arm, wrist and
-// curl targets reuse the proven V and A letter poses, and the second frame
-// returns each joint to rest. These still need review by fluent ISL signers,
-// like every other procedural sign.
+// one hand number signs, fingers are same as our sample data (public/models/isl-samples.json)
+// thumb is used in 7, 8 and 9. 0 is half closed ring because letter O is two handed
+// still need to be checked by a real isl signer
 
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 

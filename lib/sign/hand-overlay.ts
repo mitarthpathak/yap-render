@@ -8,22 +8,16 @@ const faceChains = [[70,63,105,66,107],[336,296,334,293,300],[61,40,37,0,267,270
 const faceIndices = [...new Set(faceChains.flat())]
 const faceChainSlots = faceChains.map(chain => chain.map(index => faceIndices.indexOf(index)))
 const RING_LENGTH = 2 * Math.PI * 26
-/** Time constant of the drawing glide. Small enough to stay on the hands, large enough to hide the step between tracker results. */
 const GLIDE_MS = 45
 
 type Point = { x: number; y: number; visibility?: number }
 
-/**
- * Tracker results arrive a few times per second; the drawing runs at display rate and glides
- * each landmark toward its latest position, so the lines move smoothly instead of in steps.
- * This smoothing affects drawing only. The recognizer always sees raw landmarks.
- */
+// tracker is slow so points glide to new position and lines look smooth. only for drawing, recognizer gets raw points
 export function createHandOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, ring: SVGCircleElement | null) {
   const ctx = canvas.getContext('2d')
   const tokens = getComputedStyle(document.documentElement)
   const colors = ['--coral', '--lime', '--background', '--ink-faint', '--ink-soft'].map((name) => tokens.getPropertyValue(name).trim())
   let width = 0, height = 0, dpr = 1, fit: 'contain' | 'cover' = 'contain'
-  // Targets are the latest tracker result; shown points glide toward them. Both are in video coordinates (0-1).
   let target: { hands: Point[][]; pose: Point[]; face: Point[] } = { hands: [], pose: [], face: [] }
   let shown: typeof target = { hands: [], pose: [], face: [] }
   let frame = 0, last = 0
@@ -31,7 +25,7 @@ export function createHandOverlay(canvas: HTMLCanvasElement, video: HTMLVideoEle
     const rect = canvas.getBoundingClientRect()
     width = rect.width; height = rect.height; dpr = Math.min(devicePixelRatio || 1, 1.5)
     canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr)
-    // Read once per resize: getComputedStyle on every frame forces a style recalculation.
+    // read it only on resize, doing it every frame is slow
     fit = getComputedStyle(video).objectFit === 'cover' ? 'cover' : 'contain'
     render()
   }
@@ -61,7 +55,7 @@ export function createHandOverlay(canvas: HTMLCanvasElement, video: HTMLVideoEle
     for (const hand of hands.map(points => points.map(project))) {
       fingers.forEach((chain, finger) => {
         const path = () => { ctx.beginPath(); chain.forEach((joint, i) => { const p = hand[joint]; if (!i) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y) }) }
-        // A wide translucent stroke under the line gives the glow; canvas shadowBlur is far more expensive.
+        // wide light stroke for glow, shadowBlur is too heavy
         ctx.strokeStyle = colors[finger]; ctx.fillStyle = colors[finger]
         ctx.globalAlpha = .28; ctx.lineWidth = 6; path(); ctx.stroke()
         ctx.globalAlpha = 1; ctx.lineWidth = 2; path(); ctx.stroke()
@@ -79,7 +73,7 @@ export function createHandOverlay(canvas: HTMLCanvasElement, video: HTMLVideoEle
     shown = { hands, pose: glide(shown.pose, target.pose, k), face: glide(shown.face, target.face, k) }
     render()
     const done = settled(shown.pose, target.pose) && settled(shown.face, target.face) && shown.hands.every((hand, i) => settled(hand, target.hands[i]))
-    // Idle when every point has arrived; the next tracker result restarts the loop.
+    // stop the loop when all points reached
     frame = done ? 0 : requestAnimationFrame(step)
     if (done) last = 0
   }
@@ -97,7 +91,6 @@ export function createHandOverlay(canvas: HTMLCanvasElement, video: HTMLVideoEle
       target = {
         hands: orderedHands(next.hands).map(hand => hand.map(({ x, y }) => ({ x, y }))),
         pose: next.signer?.pose ?? [],
-        // Only the eyebrow and lip points that are drawn, not the full 478-point mesh.
         face: faceIndices.every(index => face[index]) ? faceIndices.map(index => face[index]) : [],
       }
       if (!frame) frame = requestAnimationFrame(step)

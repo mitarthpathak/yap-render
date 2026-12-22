@@ -1,6 +1,6 @@
 import { parseValidationSession, type ValidationSession } from './validation'
 
-// One key per session, so a damaged entry cannot hide the others.
+// one key per session so one broken entry dont hide others
 const PREFIX = 'yap-render-validation-v1:'
 
 export function listValidationSessions(): { sessions: ValidationSession[]; warning: string } {
@@ -16,13 +16,13 @@ export function listValidationSessions(): { sessions: ValidationSession[]; warni
   return { sessions: sessions.sort((a, b) => b.createdAt - a.createdAt), warning: damaged ? `${damaged} stored session${damaged === 1 ? ' is' : 's are'} unreadable and ${damaged === 1 ? 'was' : 'were'} skipped.` : '' }
 }
 
-/** Throws when storage is full or blocked; the caller keeps the session in memory and offers export. */
+// throws if storage is full, caller keep it in memory and offer export
 export function saveValidationSession(session: ValidationSession) {
   localStorage.setItem(PREFIX + session.id, JSON.stringify(parseValidationSession(session)))
 }
 
 export function deleteValidationSession(id: string) {
-  try { localStorage.removeItem(PREFIX + id) } catch { /* Nothing stored to remove. */ }
+  try { localStorage.removeItem(PREFIX + id) } catch {}
 }
 
 export function downloadValidationSession(session: ValidationSession) {

@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: Education & Academics
- * - SCHOOL, CLASS, TEACHER, STUDENT, BOOK, READ, WRITE, STUDY, LEARN, EXAM
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;
@@ -10,21 +5,9 @@ const finish = (ref) => {
     }
 };
 
-/**
- * SCHOOL (ISL) - both flat hands clap together twice, palms meeting like
- * hands joined in prayer / namaste (the school-prayer clap).
- * - Handshape: both hands flat ("B"), fingers together and straight, thumbs
- *   held in against the side of the index finger.
- * - Location / orientation: in front of the chest, palms facing each other,
- *   fingers pointing up and slightly forward, forearms angled up toward the
- *   midline with the elbows relaxed at the sides.
- * - Movement: the hands start ~15 cm apart, close until the palms (thumb
- *   pads and fingers) meet, open again and meet a second time, then return
- *   to rest. Two crisp contacts distinguish it from a held namaste.
- */
+// palms clap 2 times like prayer
 export const SCHOOL = (ref) => {
-    // Track the current delta of every axis used so each instruction gets the
-    // correct '+'/'-' direction (a wrong flag silently drops the instruction).
+    // keep current value of each axis to pick + or - direction
     const cur = {
         "RightArm.z": Math.PI/3, "RightForeArm.y": Math.PI/1.5,
         "LeftArm.z": -Math.PI/3, "LeftForeArm.y": -Math.PI/1.5,
@@ -40,25 +23,19 @@ export const SCHOOL = (ref) => {
         }
         ref.animations.push(a);
     };
-    // Both arms mirror each other: right-side values, left = y/z negated.
     const both = (arm, foreY, hand) => ({
         "RightArm.x": arm[0], "RightArm.y": arm[1], "RightArm.z": arm[2], "RightForeArm.y": foreY,
         "RightHand.x": hand[0], "RightHand.y": hand[1], "RightHand.z": hand[2],
         "LeftArm.x": arm[0], "LeftArm.y": -arm[1], "LeftArm.z": -arm[2], "LeftForeArm.y": -foreY,
         "LeftHand.x": hand[0], "LeftHand.y": -hand[1], "LeftHand.z": -hand[2],
     });
-    const OPEN = both([-0.39, 0.886, 1.08], 1.31, [0.345, 0.775, -1.14]);   // palms ~15 cm apart
-    const CLAP = both([-0.30, 1.088, 0.913], 1.356, [0.135, 0.584, -1.153]); // palms meet
+    const OPEN = both([-0.39, 0.886, 1.08], 1.31, [0.345, 0.775, -1.14]);
+    const CLAP = both([-0.30, 1.088, 0.913], 1.356, [0.135, 0.584, -1.153]);
 
-    // 1. Raise both flat hands in front of the chest, palms facing, thumbs in.
     key({ ...OPEN, "RightHandThumb1.z": -0.75, "LeftHandThumb1.z": 0.75 });
-    // 2. Clap 1.
     key(CLAP);
-    // 3. Open.
     key(OPEN);
-    // 4. Clap 2.
     key(CLAP);
-    // 5. Back to the rest pose.
     key({
         ...both([0, 0, Math.PI/3], Math.PI/1.5, [0, 0, 0]),
         "RightHandThumb1.z": 0, "LeftHandThumb1.z": 0,
@@ -67,18 +44,9 @@ export const SCHOOL = (ref) => {
     finish(ref);
 };
 
-/**
- * CLASS (ISL) - two-handed, symmetric.
- * Handshape: both hands in a 'C' (fingers together and curved, thumb opposed).
- * Location / orientation: the hands start side by side in front of the chest,
- * palms facing each other.
- * Movement: the hands sweep apart and forward around a horizontal circle and
- * meet again in front, palms now turned toward the body - outlining a group
- * of people (the class); then they return to rest.
- */
+// C hands go around in a circle, means group of people
 export const CLASS = (ref) => {
     let a = [];
-    // Both 'C' hands side by side in front of the chest, palms facing each other
     a.push(["mixamorigRightArm", "rotation", "x", -0.373, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.52, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.139, "+"]);
@@ -133,7 +101,6 @@ export const CLASS = (ref) => {
     a.push(["mixamorigLeftHandThumb2", "rotation", "z", 0.402, "+"]);
     ref.animations.push(a);
 
-    // Hands sweep apart and forward around the sides of a horizontal circle
     a = [];
     a.push(["mixamorigRightArm", "rotation", "y", 0.173, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.092, "-"]);
@@ -151,7 +118,6 @@ export const CLASS = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", 0.297, "-"]);
     ref.animations.push(a);
 
-    // Hands close the circle in front, palms turned toward the body (the group)
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -0.955, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.596, "+"]);
@@ -173,7 +139,6 @@ export const CLASS = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", -0.7, "-"]);
     ref.animations.push(a);
 
-    // Return to the default rest pose
     a = [];
     a.push(["mixamorigLeftHandIndex1", "rotation", "z", 0, "+"]);
     a.push(["mixamorigLeftHandIndex2", "rotation", "z", 0, "+"]);
@@ -232,19 +197,9 @@ export const CLASS = (ref) => {
     finish(ref);
 };
 
-/**
- * TEACHER (ISL) - compound TEACH + PERSON.
- * TEACH: both hands in a flat 'O' (fingertips bunched on the thumb) at the
- * sides of the forehead, fingertips toward the head; both move forward and
- * out from the head (knowledge given out).
- * PERSON: the right hand in an 'I' (little finger up, other fingers closed,
- * thumb across them), palm facing left, in front of the chest, moves straight
- * down; the left hand returns to rest.
- * (Distinct from STUDENT = LEARN + PERSON: one hand from the palm to the head.)
- */
+// TEACH + PERSON, both hands from head go outside
 export const TEACHER = (ref) => {
     let a = [];
-    // TEACH: both flat-O hands at the sides of the forehead, fingertips toward the head
     a.push(["mixamorigRightArm", "rotation", "x", -0.858, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.313, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.368, "+"]);
@@ -305,7 +260,6 @@ export const TEACHER = (ref) => {
     a.push(["mixamorigLeftHandThumb2", "rotation", "z", -0.04, "-"]);
     ref.animations.push(a);
 
-    // TEACH: both hands move forward and out from the head (giving out knowledge)
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -1.176, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", -0.14, "-"]);
@@ -327,7 +281,6 @@ export const TEACHER = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", -0.432, "-"]);
     ref.animations.push(a);
 
-    // PERSON: right 'I' hand (little finger up) in front of the chest; left hand returns to rest
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 1.571, "+"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 1.571, "+"]);
@@ -392,13 +345,11 @@ export const TEACHER = (ref) => {
     a.push(["mixamorigLeftHandThumb2", "rotation", "z", 0, "+"]);
     ref.animations.push(a);
 
-    // PERSON: the 'I' hand moves straight down, little finger kept pointing up
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "y", 1.45, "-"]);
     a.push(["mixamorigRightHand", "rotation", "y", 1.1, "+"]);
     ref.animations.push(a);
 
-    // Return to the default rest pose
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);
@@ -428,20 +379,9 @@ export const TEACHER = (ref) => {
     finish(ref);
 };
 
-/**
- * STUDENT (ISL) - compound LEARN + PERSON.
- * LEARN: the left hand is flat, palm up, in front of the body; the right open
- * hand touches the centre of the left palm with its fingertips, closes into a
- * flat 'O' as if picking something up, and carries it up until the bunched
- * fingertips touch the forehead; the left hand drops back to rest meanwhile.
- * PERSON: the right hand in an 'I' (little finger up, other fingers closed,
- * thumb across them), palm facing left, in front of the chest, moves straight
- * down.
- * (Distinct from TEACHER = TEACH + PERSON: both hands from the head outward.)
- */
+// LEARN + PERSON, one hand from palm to the head
 export const STUDENT = (ref) => {
     let a = [];
-    // LEARN: left flat palm up in front of the body; right open hand, fingers down, touches the left palm
     a.push(["mixamorigLeftArm", "rotation", "x", -0.178, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "y", -0.57, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -1.309, "-"]);
@@ -461,7 +401,6 @@ export const STUDENT = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "z", 0.6, "+"]);
     ref.animations.push(a);
 
-    // LEARN: right fingers close to a flat 'O', picking up from the left palm
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 1, "+"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0.35, "+"]);
@@ -493,7 +432,6 @@ export const STUDENT = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "x", -0.09, "+"]);
     ref.animations.push(a);
 
-    // LEARN: the flat 'O' rises and its fingertips touch the forehead; the left hand starts returning to rest
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -0.823, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.8, "-"]);
@@ -514,7 +452,6 @@ export const STUDENT = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", 0, "-"]);
     ref.animations.push(a);
 
-    // PERSON: right 'I' hand (little finger up) in front of the chest; left hand finishes returning to rest
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 1.571, "+"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 1.571, "+"]);
@@ -550,13 +487,11 @@ export const STUDENT = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "x", 0, "+"]);
     ref.animations.push(a);
 
-    // PERSON: the 'I' hand moves straight down, little finger kept pointing up
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "y", 1.45, "-"]);
     a.push(["mixamorigRightHand", "rotation", "y", 1.1, "+"]);
     ref.animations.push(a);
 
-    // Return to the default rest pose
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);
@@ -586,19 +521,9 @@ export const STUDENT = (ref) => {
     finish(ref);
 };
 
-/**
- * BOOK (ISL) - two-handed, symmetric.
- * Handshape: both hands flat 'B' (fingers together, thumbs tucked alongside).
- * Location / orientation: in front of the lower chest, fingers pointing forward,
- * palms pressed together (right palm facing left, left palm facing right) -
- * the closed book.
- * Movement: the hands hinge open at their little-finger edges, which stay
- * together, until both palms face up like the pages of an open book; then
- * the hands return to rest.
- */
+// palms together then open like a book
 export const BOOK = (ref) => {
     let a = [];
-    // Both flat hands (thumbs tucked) palm to palm in front of the chest, fingers forward: the closed book
     a.push(["mixamorigRightArm", "rotation", "x", -0.447, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.434, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 1.207, "+"]);
@@ -629,7 +554,6 @@ export const BOOK = (ref) => {
     a.push(["mixamorigLeftHandThumb2", "rotation", "z", 0.5, "+"]);
     ref.animations.push(a);
 
-    // Hinge open at the little-finger edges: palms turn up, like the two covers of an open book
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -0.505, "-"]);
     a.push(["mixamorigRightArm", "rotation", "y", 0.42, "-"]);
@@ -651,7 +575,6 @@ export const BOOK = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", 0.541, "-"]);
     ref.animations.push(a);
 
-    // Return to the default rest pose
     a = [];
     a.push(["mixamorigLeftHandThumb1", "rotation", "x", 0, "-"]);
     a.push(["mixamorigLeftHandThumb1", "rotation", "y", 0, "+"]);
@@ -686,12 +609,9 @@ export const BOOK = (ref) => {
     finish(ref);
 };
 
-/**
- * READ - Left hand flat like open book, right 'V' scanning down left palm
- */
+// V fingers scan on left palm
 export const READ = (ref) => {
     let a = [];
-    // Stage 1: Left palm flat, right 'V' eyes hovering at top of left palm
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/3.5, "+"]);
@@ -708,22 +628,18 @@ export const READ = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.5, "+"]);
     ref.animations.push(a);
 
-    // Scan down
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3.5, "-"]);
     ref.animations.push(a);
 
-    // Scan back up
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.5, "+"]);
     ref.animations.push(a);
 
-    // Scan down again
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3.5, "-"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", 0, "-"]);
@@ -744,12 +660,9 @@ export const READ = (ref) => {
     finish(ref);
 };
 
-/**
- * WRITE - Left hand flat, right pinched hand scribbles across left palm
- */
+// pinched hand write on left palm
 export const WRITE = (ref) => {
     let a = [];
-    // Stage 1: Left palm flat horizontal, right pinched hand (pen) on it
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/3.5, "+"]);
@@ -769,25 +682,21 @@ export const WRITE = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/8, "+"]);
     ref.animations.push(a);
 
-    // Scribble stroke 1 (across)
     a = [];
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/6, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/5, "+"]);
     ref.animations.push(a);
 
-    // Scribble stroke 2
     a = [];
     a.push(["mixamorigRightHand", "rotation", "y", -Math.PI/6, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/8, "-"]);
     ref.animations.push(a);
 
-    // Scribble stroke 3
     a = [];
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/6, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/5, "+"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
@@ -812,12 +721,9 @@ export const WRITE = (ref) => {
     finish(ref);
 };
 
-/**
- * STUDY - Left hand flat, right fingers fluttering over it and rising towards eyes
- */
+// fingers move over left palm and go up to the eyes
 export const STUDY = (ref) => {
     let a = [];
-    // Stage 1: Left palm flat, right hand fingers over left palm
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/3.5, "+"]);
@@ -830,7 +736,6 @@ export const STUDY = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
     ref.animations.push(a);
 
-    // Flutter 1 & rise towards eyes
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/4, "+"]);
@@ -838,13 +743,11 @@ export const STUDY = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.3, "+"]);
     ref.animations.push(a);
 
-    // Flutter 2
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
@@ -864,12 +767,9 @@ export const STUDY = (ref) => {
     finish(ref);
 };
 
-/**
- * LEARN - Right hand grasps knowledge from left flat palm, brings to forehead
- */
+// grab from left palm and take to forehead
 export const LEARN = (ref) => {
     let a = [];
-    // Stage 1: Left palm flat, right hand takes from left palm
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/3.5, "+"]);
@@ -882,7 +782,6 @@ export const LEARN = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3.5, "+"]);
     ref.animations.push(a);
 
-    // Stage 2: Grasp & lift up to forehead
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/3, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/3, "+"]);
@@ -892,7 +791,6 @@ export const LEARN = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.1, "+"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
@@ -913,12 +811,9 @@ export const LEARN = (ref) => {
     finish(ref);
 };
 
-/**
- * EXAM - Write gesture on left palm, followed by right index ticking/checking in air
- */
+// write on palm then tick in air
 export const EXAM = (ref) => {
     let a = [];
-    // Stage 1: Left palm flat, right hand writes
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/3.5, "+"]);
@@ -931,7 +826,6 @@ export const EXAM = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3.2, "+"]);
     ref.animations.push(a);
 
-    // Stage 2: Right index extends to checkmark/tick in air
     a = [];
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -943,12 +837,10 @@ export const EXAM = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    // Tick downward and up
     a = [];
     a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]);
     ref.animations.push(a);
 
-    // Reset
     a = [];
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);

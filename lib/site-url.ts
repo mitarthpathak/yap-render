@@ -1,6 +1,2 @@
-/**
- * The site's public origin, for URLs that must be absolute (link-preview
- * images, robots.txt, sitemap.xml). SITE_URL wins (self-hosted builds such as
- * the Docker image), then Vercel's production URL. Read at build time.
- */
+// full site url for og image, robots and sitemap. SITE_URL first then vercel url, its read on build
 export const SITE_URL = new URL(process.env.SITE_URL || `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'yap-render.vercel.app'}`)

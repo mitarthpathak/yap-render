@@ -10,7 +10,7 @@ function subscribe(callback: () => void) {
 }
 const getSnapshot = () => matchMedia(query).matches
 
-/** The first client render matches SSR; CSS enforces the preference before hydration. */
+// first render should match ssr, css handle it before hydration
 export function usePrefersReducedMotion() {
   return useSyncExternalStore(subscribe, getSnapshot, () => false)
 }

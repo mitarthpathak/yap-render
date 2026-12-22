@@ -9,7 +9,7 @@ export function validHand(hand: readonly Landmark[]) {
   return hand.length === LANDMARKS_PER_HAND && hand.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z))
 }
 
-/** Raw camera coordinates: never use handedness labels or mirrored preview pixels. */
+// use raw camera coords here, not the mirrored preview
 export function orderedHands(hands: readonly (readonly Landmark[])[]) {
   return hands.filter(validHand).slice(0, 2).sort((a, b) => a[0].x - b[0].x)
 }
@@ -32,12 +32,8 @@ export function extractFeatures(hands: readonly (readonly Landmark[])[]): number
 
 export const RELATION_LENGTH = 3
 
-/**
- * The second hand's wrist relative to the first (ordered by camera x), in units
- * of the two hands' mean size. Hand shapes are wrist-centred, so this is what
- * keeps two-hand signs that differ only in placement apart. Null unless there
- * are exactly two valid hands. Matches relation() in scripts/prepare-sign-data.py.
- */
+// second hand position from first hand, in hand size units. needed for two hand signs which differ only in placement.
+// null if there is not exactly two hands. keep same as relation() in scripts/prepare-sign-data.py
 export function extractRelation(hands: readonly (readonly Landmark[])[]): number[] | null {
   const ordered = orderedHands(hands)
   if (ordered.length !== 2) return null
@@ -52,7 +48,7 @@ export function featureHandCount(vector: readonly number[]) {
   return [0, FEATURES_PER_HAND].filter((offset) => vector.slice(offset, offset + FEATURES_PER_HAND).some((n) => Math.abs(n) > 1e-6)).length
 }
 
-/** Match object-fit: cover and the CSS-only mirrored video, including portrait crops. */
+// match object-fit cover and the css mirror
 export function previewPoint(p: Landmark, width: number, height: number, videoWidth: number, videoHeight: number, fit: 'cover' | 'contain' = 'cover', mirrored = true) {
   const scale = (fit === 'contain' ? Math.min : Math.max)(width / videoWidth, height / videoHeight)
   const x = p.x * videoWidth * scale + (width - videoWidth * scale) / 2

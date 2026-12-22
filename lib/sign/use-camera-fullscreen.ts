@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
-/** Expand the entire signing surface so captions and controls stay with video. */
 export function useCameraFullscreen(active: boolean, surface: RefObject<HTMLElement | null>) {
   const [expanded, setExpanded] = useState(false)
   const [pending, setPending] = useState(false)
@@ -18,7 +17,7 @@ export function useCameraFullscreen(active: boolean, surface: RefObject<HTMLElem
     setExpanded(false); setNotice(''); setPending(false)
     lastExit.current = Date.now()
     if (surface.current && document.fullscreenElement === surface.current) {
-      try { await document.exitFullscreen() } catch { /* The browser may have already exited. */ }
+      try { await document.exitFullscreen() } catch {}
     }
     restoreFocus()
   }, [restoreFocus, surface])
@@ -31,8 +30,7 @@ export function useCameraFullscreen(active: boolean, surface: RefObject<HTMLElem
       if (!full && expandedRef.current) { lastExit.current = Date.now(); restoreFocus() }
       expandedRef.current = full; setExpanded(full); setNotice('')
     }
-    // Capture Escape before the camera dialog's close handler. Some browsers
-    // exit native fullscreen before dispatching keydown; guard that exit too.
+    // catch esc before the camera dialog does. some browsers exit fullscreen before keydown so check that also
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       if (expandedRef.current || document.fullscreenElement === surface.current || Date.now() - lastExit.current < 350) {

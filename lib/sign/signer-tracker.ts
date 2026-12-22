@@ -4,7 +4,6 @@ import { startHandTracking } from './hand-tracker'
 export type TrackingStatus = { mode: 'loading' | 'signer' | 'hands'; pose: boolean; face: boolean; message: string; fps: number; p50Ms: number; p95Ms: number }
 export const initialTracking: TrackingStatus = { mode: 'loading', pose: false, face: false, message: 'Preparing body and face tracking', fps: 0, p50Ms: 0, p95Ms: 0 }
 
-/** One transferred image, common timestamps, one query in flight, no frame queue. */
 export async function startSignerTracking(video: HTMLVideoElement, options: {
   signal: AbortSignal; onFrame: (frame: SignFrame) => void; onError: (error: unknown) => void; onStatus: (status: TrackingStatus) => void
 }) {
@@ -29,7 +28,7 @@ export async function startSignerTracking(video: HTMLVideoElement, options: {
       cpuAttempt = true; ready = false; pending = false
       if (videoCallbacks) video.cancelVideoFrameCallback(callback); else cancelAnimationFrame(callback)
       publish({ mode: 'loading', message: 'Retrying body and face tracking on CPU' })
-      try { launch('CPU'); return } catch { /* Use the legacy hands-only loop. */ }
+      try { launch('CPU'); return } catch {}
     }
     publish({ mode: 'hands', pose: false, face: false, message: 'Hands-only fallback · body/face tracking unavailable' })
     try { stopHands = await startHandTracking(video, options); if (stopped) stopHands() }
@@ -43,12 +42,12 @@ export async function startSignerTracking(video: HTMLVideoElement, options: {
   }
   const tick = (now: number) => {
     if (stopped || options.signal.aborted || document.hidden) { stop(); return }
-    // A slow inference lowers capture cadence; decoded frames are dropped.
+    // if model is slow then capture slow also and drop frames
     const interval = samples.length ? Math.max(45, Math.min(200, samples.at(-1)! * 1.15)) : 66
     if (ready && !pending && video.readyState >= 2 && video.videoWidth && video.currentTime !== lastVideoTime && now-lastSent >= interval) {
       pending = true; lastSent = now; lastVideoTime = video.currentTime
       const captureEpoch = epoch
-      // The models work on 192-256 px crops; 640 px keeps detail while cutting copy and upload cost.
+      // models use 192-256px crops so 640 is enough and faster to copy
       const width = Math.min(640,video.videoWidth), height = Math.round(width*video.videoHeight/video.videoWidth)
       void createImageBitmap(video,{ resizeWidth: width, resizeHeight: height }).then(image => {
         if (stopped || !worker || captureEpoch !== epoch) { image.close(); return }

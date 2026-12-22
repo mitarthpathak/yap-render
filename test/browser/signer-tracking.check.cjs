@@ -1,4 +1,4 @@
-// Real MediaPipe inference on a public fixture; not an ISL accuracy evaluation.
+// real mediapipe on a public image, not an accuracy test
 const {chromium,launchOptions,BASE,OUT}=require('./browser.cjs')
 const fs=require('node:fs'),path=require('node:path')
 const results=[],check=(name,ok,detail)=>{results.push(ok);console.log(`${ok?'PASS':'FAIL'} ${name}${detail?' '+JSON.stringify(detail):''}`)}
@@ -79,7 +79,7 @@ const results=[],check=(name,ok,detail)=>{results.push(ok);console.log(`${ok?'PA
   await fallback.addInitScript(()=>{window.Worker=class{constructor(){throw new Error('Workers blocked in test')}}})
   const second=await fallback.newPage()
   await second.goto(`${BASE}/?mode=sign`,{waitUntil:'networkidle'})
-  // Do not request a real device: inject a blank local stream for this context.
+  // use blank stream, dont ask for real camera
   await second.evaluate(()=>navigator.mediaDevices.getUserMedia=async()=>{const canvas=document.createElement('canvas');canvas.width=640;canvas.height=480;const stream=canvas.captureStream(15);canvas.getContext('2d').fillRect(0,0,640,480);return stream})
   await second.locator('.sign-camera-button').click()
   await second.waitForFunction(()=>document.querySelector('.sign-model-chip')?.textContent.includes('Hands only'),null,{timeout:45000})

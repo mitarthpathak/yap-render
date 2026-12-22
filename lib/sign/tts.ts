@@ -1,6 +1,6 @@
 export type SpeechLanguage = 'en-IN' | 'hi-IN'
 
-// Some engines (notably Android) report tags as "en_IN" or in lower case.
+// android gives en_IN or lowercase sometimes
 const languageTag = (lang: string) => lang.replace(/_/g, '-').toLowerCase()
 
 export function speechVoices(language: SpeechLanguage) {

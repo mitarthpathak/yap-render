@@ -170,8 +170,7 @@ export function TrainingStudio() {
       setNotice(skipped ? 'Exported your saved samples. The unsaved round conflicts with them, so export it separately.' : 'Exported isl-samples.json. Keep this file as a backup of your landmark samples.')
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not export the sample file.') }
   }
-  // Exports only the unsaved round, so it can be recovered even when it
-  // conflicts with the stored library.
+  // only the unsaved round, so user can still get it back if save failed
   const exportPending = () => {
     try { downloadDataset({ ...emptyDataset(), samples: pending }, 'isl-samples-unsaved.json'); setNotice('Exported the unsaved round as isl-samples-unsaved.json. Import it later to add these poses.') }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Could not export the unsaved round.') }

@@ -1,7 +1,6 @@
-// Runs every browser regression check against a running app:
-//   npm run build && npm start   (in another terminal; start it with an empty
-//   GEMINI_API_KEY so no paid AI requests are made)
-//   npm run test:browser -- http://localhost:3000
+// runs all browser checks on a running app
+// npm run build && npm start (in other terminal, keep GEMINI_API_KEY empty so no paid calls)
+// npm run test:browser -- http://localhost:3000
 const { spawnSync } = require('node:child_process')
 const path = require('node:path')
 

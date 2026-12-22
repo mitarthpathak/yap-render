@@ -37,13 +37,12 @@ async function transaction(mutate?: (current: WordDataset) => WordDataset): Prom
     })
     if (mutate) {
       window.dispatchEvent(new Event(CHANGE))
-      try { const channel = new BroadcastChannel(CHANGE); channel.postMessage('changed'); channel.close() } catch { /* Focus also refreshes. */ }
+      try { const channel = new BroadcastChannel(CHANGE); channel.postMessage('changed'); channel.close() } catch {}
     }
     return result
   } finally { database.close() }
 }
 export function readStoredWords() { return transaction() }
-/** Takes new recordings, or a whole imported file so its provenance stays with its samples. */
 export function addStoredWords(input: WordSample[] | WordDataset) {
   const incoming = parseWordDataset(Array.isArray(input) ? { ...emptyWordDataset(), samples: input } : input)
   return transaction((current) => mergeWordDatasets(current, incoming))
@@ -55,7 +54,7 @@ export function removeStoredWords(ids: string[]) {
 export function subscribeWordChanges(onChange: () => void) {
   window.addEventListener(CHANGE, onChange); window.addEventListener('focus', onChange)
   let channel: BroadcastChannel | undefined
-  try { channel = new BroadcastChannel(CHANGE); channel.onmessage = onChange } catch { /* Same-tab and focus updates still work. */ }
+  try { channel = new BroadcastChannel(CHANGE); channel.onmessage = onChange } catch {}
   return () => { window.removeEventListener(CHANGE, onChange); window.removeEventListener('focus', onChange); channel?.close() }
 }
 export async function readWordRecognitionDataset({ personalOnly = false } = {}) {

@@ -1,6 +1,5 @@
-// Playwright is a development dependency. After npm ci, install its browser
-// with npx playwright install chromium. PLAYWRIGHT_MODULE can select another
-// installed package; PLAYWRIGHT_CHROMIUM can name an existing browser executable.
+// run npx playwright install chromium first
+// PLAYWRIGHT_MODULE / PLAYWRIGHT_CHROMIUM can be set to use other install
 const os = require('node:os')
 
 function loadPlaywright() {

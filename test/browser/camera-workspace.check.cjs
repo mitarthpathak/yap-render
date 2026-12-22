@@ -1,4 +1,4 @@
-// Isolated fake-camera UI tests; these do not measure ISL or webcam accuracy.
+// ui test with fake camera, dont check isl accuracy
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -30,7 +30,6 @@ const check = (name, ok, detail) => { checks.push(ok); console.log(`${ok ? 'PASS
     await page.screenshot({ path: path.join(OUT, `camera-${width}x${height}.png`) })
   }
   await page.setViewportSize({ width: 1366, height: 768 })
-  // Text zoom/short viewport: content may scroll but may not clip horizontally.
   await page.evaluate(() => document.documentElement.style.fontSize = '200%')
   check('200% text zoom allows accessible scrolling without horizontal overflow', await page.evaluate(() => {
     const stage = document.querySelector('.sign-stage')

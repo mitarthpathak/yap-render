@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: Places & Transport
- * - ROAD, CAR, BUS, TRAIN, MARKET, SHOP, CITY, VILLAGE, PARK, OFFICE
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;
@@ -62,17 +57,17 @@ export const CAR = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/3, "+"]);
     ref.animations.push(a);
 
-    a = []; // Steer left
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/2.5, "-"]);
     ref.animations.push(a);
 
-    a = []; // Steer right
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Reset
+    a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
@@ -112,7 +107,7 @@ export const BUS = (ref) => {
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Steer large wheel
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "+"]);
     ref.animations.push(a);
@@ -155,21 +150,21 @@ export const TRAIN = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/2.5, "+"]);
     ref.animations.push(a);
 
-    a = []; // Chug forward
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "-"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Chug back
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.5, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/2.5, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "-"]);
     ref.animations.push(a);
 
-    a = []; // Reset
+    a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
@@ -291,7 +286,6 @@ export const CITY = (ref) => {
 
 export const VILLAGE = (ref) => {
     let a = [];
-    // Forming roof shape with both hands
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", Math.PI/6, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "-"]);
@@ -326,11 +320,11 @@ export const PARK = (ref) => {
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]); // Trees
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]);
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/6, "+"]);
     ref.animations.push(a);
 
-    a = []; // Swing arms flat to show area
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "z", Math.PI/6, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "+"]);
     a.push(["mixamorigRightHand", "rotation", "x", 0, "-"]);

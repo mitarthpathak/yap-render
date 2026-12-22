@@ -13,19 +13,18 @@ import { readableSignLabel } from '../islVocabulary'
 type Snapshot = StableSign & { handCount: number; tokenId: string; activity?: string; routing?: string; candidates?: SignCandidate[]; quality?: string[]; at?: number }
 type ActiveRecognizer = SignRecognizer & { labels: string[]; sampleCount: number; replace(input: unknown): void; dispose?: () => void; reset?: () => void; error?: string; warning?: string; usesTrainedModel?: boolean; confirmCandidate?: (label: string) => boolean }
 const initial: Snapshot = { phase: 'no-hand', label: null, confidence: 0, progress: 0, commit: null, handCount: 0, tokenId: '', activity: 'ready', candidates: [] }
-// Names what each source's score measures; none of them is a probability of being right.
+// what each score means, none of them is probability of being right
 const SCORE_BASIS: Record<SignSource, string> = {
   'word-model': 'word model vote share', 'personal-words': 'personal recording similarity',
   'thumbs-up-shortcut': 'gesture classifier score', 'letters-numbers': 'handshape reference score',
 }
-/** Frame timestamps share the performance clock; events store wall-clock milliseconds. */
 function signEvent(id: string, label: string, kind: TokenKind, source: SignSource, commit: SignEvent['commit'], start: number, end: number, confidence: number): SignEvent {
   const text = readableSignLabel(label), clock = (time: number) => Math.round(performance.timeOrigin + time)
   return { id, kind, canonical: `${kind}:${text.replaceAll(' ', '_')}`, text, source, commit, startedAt: clock(Math.min(start, end)), endedAt: clock(end),
     ...(confidence > 0 && Number.isFinite(confidence) ? { score: { value: Math.round(confidence * 100) / 100, basis: SCORE_BASIS[source] } } : {}) }
 }
 
-/** `personal: false` measures the shipped models alone, ignoring recordings saved in this browser. */
+// `personal: false` = only shipped models, ignore user recordings
 export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef, onCommit, kind = 'static', bodyTracking = false, personal = true }: {
   active: boolean; live: boolean; videoRef: RefObject<HTMLVideoElement | null>
   canvasRef: RefObject<HTMLCanvasElement | null>; ringRef: RefObject<SVGCircleElement | null>
@@ -43,7 +42,6 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
   const onCommitRef = useRef(onCommit)
   onCommitRef.current = onCommit
   const nextId = useRef(0)
-  // Hands-visible segment behind the next sign; brief tracking gaps do not restart it.
   const segment = useRef<{ start: number | null; lastHand: number; last: number }>({ start: null, lastHand: -Infinity, last: 0 })
   const offered = useRef<SignCandidate[]>([])
   const loopKind = bodyTracking ? 'signer' : kind
@@ -66,8 +64,7 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
     let cancelled = false
     if (kindRef.current !== kind) recognizerRef.current = null
     kindRef.current = kind
-    // Keep the current classifier through a refresh. Window focus and library
-    // updates must not look like a hand release or restart the held-letter lock.
+    // keep old classifier while refreshing, or it looks like hand was released
     setDataset((d) => ({ ...d, kind, labels: d.kind === kind ? d.labels : 0, samples: d.kind === kind ? d.samples : 0, readySigns: d.kind === kind ? d.readySigns : [], loading: true, error: '' }))
     const readStatic = () => personal ? readRecognitionDataset() : readBundledRecognitionDataset()
     const readWords = async () => {
@@ -85,11 +82,11 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
         if (!current) {
           let word: ActiveRecognizer | null = null
           try { word = await wordRecognizers.createTrainedWordRecognizer() }
-          catch { /* Personal words and static proposals can still work. */ }
+          catch {}
           current = new UnifiedSignRecognizer(word,new KnnSignRecognizer(undefined,spellingLabel))
         }
         if (!current.hasWordBackend) {
-          try { if (trainedWordLabels((own ?? words).samples).length) current.setWordBackend(wordRecognizers.createWordRecognizer()) } catch { /* Keep static recognition available. */ }
+          try { if (trainedWordLabels((own ?? words).samples).length) current.setWordBackend(wordRecognizers.createWordRecognizer()) } catch {}
           warning = [warning,current.hasWordBackend ? 'Built-in word model unavailable. Your personal words, letters and numbers still work.' : 'Word model unavailable. Auto preview can still suggest letters and numbers.'].filter(Boolean).join(' ')
         }
         return { saved: { letters, words: own ?? words }, warning, recognizer: current }
@@ -103,7 +100,7 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
           try {
             recognizer = await wordRecognizers.createTrainedWordRecognizer()
           } catch (error) {
-            // Saved personal words still work without the pretrained model.
+            // user words still work without the trained model
             if (!trainedWordLabels(own.samples).length) throw error
             recognizer = wordRecognizers.createWordRecognizer()
             fallback = `${error instanceof Error ? error.message : 'The word model could not load.'} Your saved words still work.`
@@ -112,7 +109,7 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
         return { saved: recognizer.usesTrainedModel ? own : saved, warning: [warning, fallback].filter(Boolean).join(' '), recognizer }
       }
       const { dataset: saved, warning } = await readStatic()
-      // Numbers intent compares only digit references, so a digit cannot lose to a letter with the same handshape.
+      // in numbers mode compare only digits so letters with same shape cant win
       return { saved, warning, recognizer: new KnnSignRecognizer(undefined, kind === 'numbers' ? numberLabel : spellingLabel) }
     }
     void load().then((result) => {
@@ -209,8 +206,7 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
           if (candidate) tokenId = String(++nextId.current)
         }
         if (stable.commit) {
-          // Every committed sign gets its own transcript id, even when the same
-          // label repeats without the candidate changing in between.
+          // every sign gets own id even if same label repeat
           if (tokenId === committedId) tokenId = String(++nextId.current)
           committedId = tokenId
           const commitKind = prediction.kind ?? (frameKind === 'words' ? 'word' : /^[0-9]$/.test(stable.commit) ? 'number' : 'letter')
@@ -218,9 +214,9 @@ export function useSignRecognition({ active, live, videoRef, canvasRef, ringRef,
           onCommitRef.current({ id: tokenId, text: stable.commit, kind: commitKind,
             sign: signEvent(tokenId, stable.commit, commitKind, source, 'automatic', span.start ?? frame.timestamp, frame.timestamp, stable.confidence) })
           span.start = null
-          try { navigator.vibrate?.(10) } catch { /* Optional haptics. */ }
+          try { navigator.vibrate?.(10) } catch {}
         }
-        // Raw landmark arrays and per-frame ring updates never enter React state.
+        // dont put landmarks in react state, too many updates
         offered.current = prediction.candidates ?? []
         if (stable.commit || stable.phase !== lastPhase || frame.timestamp - lastPublish >= 120) {
           lastPublish = frame.timestamp; lastPhase = stable.phase

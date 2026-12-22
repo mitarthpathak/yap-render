@@ -7,7 +7,6 @@ const { translateOffline } = loadModule('lib/islTranslator.ts', { navigator: { o
 const { NUMBER_ANIMATIONS } = loadModule('components/avatar/animations/numbers.js')
 const { transliterateHindi } = loadModule('components/avatar/hindiToGloss.js')
 
-// Arrays from the module context are compared as plain copies.
 const gloss = (text) => [...translateOffline(text).tokens]
 
 test('numbers are kept as playable digit tokens', () => {

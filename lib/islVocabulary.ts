@@ -1,16 +1,5 @@
-/**
- * The exact set of canonical ISL gloss tokens the 3D avatar knows how to play.
- *
- * This is the single source of truth shared by:
- *  - the Gemini system prompt in `app/api/translate-isl/route.ts`
- *  - the client-side hybrid bridge in `lib/islTranslator.ts`
- *  - the direct-playback fast path in `components/avatar/AvatarPlayer.tsx`
- *
- * Keep it aligned with the exported animation names in
- * `components/avatar/animations/words.js`. Multi-word signs use an underscore
- * (THANK_YOU, HOW_MUCH, COME_IN, …) exactly as the animation module exports them.
- */
-/** Longest text the online (Gemini) route accepts; longer text uses the offline engine whole. */
+// all gloss words the avatar can play. gemini prompt, translator and avatar player all use this list,
+// so keep it same as exports in components/avatar/animations/words.js
 export const MAX_ONLINE_TEXT_LENGTH = 600
 
 export const SUPPORTED_TOKENS: readonly string[] = [
@@ -33,7 +22,7 @@ export const SUPPORTED_TOKENS: readonly string[] = [
 
 export const SUPPORTED_TOKEN_SET: ReadonlySet<string> = new Set(SUPPORTED_TOKENS)
 
-/** Text aliases only: these do not assert equivalence of regional sign variants. */
+// only text aliases, it dont mean regional signs are same
 export const SIGN_TEXT_ALIASES: Readonly<Record<string, readonly string[]>> = {
   HELLO: ['hi', 'hey'], THANK_YOU: ['thanks', 'thankyou'], I: ['me', 'myself'],
   MY: ['mine'], YOUR: ['yours'], WAIT_MINUTE: ['wait a minute'],
@@ -52,7 +41,6 @@ export const WORD_SIGNS: readonly VocabularySign[] = SUPPORTED_TOKENS.map(token 
   aliases: { en: SIGN_TEXT_ALIASES[token] ?? [], hi: [] },
   animation: { module: 'components/avatar/animations/words.js', exportName: token },
   variant: { reference: `Authored avatar:${token}; compare with ISLRTC and Deaf signer`, review: 'needs-ISL-review' },
-  // Full linguistic requirements cannot be established from an English label.
   requiredModalities: ['hands', 'movement', 'body-location-review-pending', 'non-manual-review-pending'],
 }))
 
@@ -70,32 +58,21 @@ export const SIGN_VOCABULARY: readonly VocabularySign[] = [...WORD_SIGNS, ...STA
 
 export function readableSignLabel(token: string): string { return token.replaceAll('_', ' ') }
 
-/**
- * A fingerspelling/number instruction: one letter or digit ("B", "7"), or a
- * hyphenated run spelled character by character ("A-M-I-T", "1-1-2"). The
- * hyphen form keeps a spelled I distinct from the pronoun sign I, and keeps a
- * spelled word such as G-O distinct from the GO sign.
- */
+// one letter/digit or hyphen word like A-M-I-T. hyphen keep spelled I different from the sign I
 export function isFingerspellToken(token: string): boolean {
   return /^[A-Z0-9](-[A-Z0-9])*$/.test(token)
 }
 
-/** True when `AvatarPlayer` can play this token directly without translating. */
 export function isPlayableToken(token: string): boolean {
   return SUPPORTED_TOKEN_SET.has(token) || isFingerspellToken(token)
 }
 
-/** Spell a word or number character by character, e.g. "Amit" -> "A-M-I-T". Empty when nothing is spellable. */
+// Amit -> A-M-I-T, empty if nothing can be spelled
 export function spellToken(text: string): string {
   return Array.from(text.toUpperCase().replace(/[^A-Z0-9]/g, '')).join('-')
 }
 
-/**
- * Coerce an arbitrary token list (from Gemini or the offline engine) into tokens
- * the avatar can always play: supported signs and spelling tokens are kept
- * as-is; anything else is spelled with its letters and digits. Tokens with
- * nothing playable (punctuation, "_") are dropped. Never throws.
- */
+// keep the playable tokens, spell the others and drop empty ones
 export function sanitizeTokens(input: unknown): string[] {
   if (!Array.isArray(input)) return []
   const output: string[] = []
@@ -112,7 +89,6 @@ export function sanitizeTokens(input: unknown): string[] {
   return output
 }
 
-/** True when every whitespace-separated token is already avatar-playable. */
 export function looksPreTranslated(text: string): boolean {
   const tokens = text.trim().toUpperCase().split(/\s+/).filter(Boolean)
   return tokens.length > 0 && tokens.every(isPlayableToken)

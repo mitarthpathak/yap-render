@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: People & Relations
- * - MAN, WOMAN, CHILD, BOY, GIRL, PARENT, FAMILY, FRIEND, NEIGHBOR, MOTHER, FATHER, BROTHER, SISTER, NAME, AGE
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;
@@ -18,7 +13,7 @@ export const MAN = (ref) => {
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Thumb to forehead
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
     a = [];
@@ -46,7 +41,7 @@ export const WOMAN = (ref) => {
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Thumb to chin
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
     a = [];
@@ -70,7 +65,7 @@ export const CHILD = (ref) => {
     let a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]); // Patting small head
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
     a = [];
@@ -90,17 +85,17 @@ export const CHILD = (ref) => {
 };
 
 export const BOY = (ref) => {
-    let a = []; // Cap peak sign + CHILD
+    let a = []; // cap peak sign + CHILD
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]); 
     ref.animations.push(a);
 
     a = []; 
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]); // Squeeze cap
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]);
     ref.animations.push(a);
     
-    a = []; // CHILD
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "-"]);
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]);
@@ -115,18 +110,18 @@ export const BOY = (ref) => {
 };
 
 export const GIRL = (ref) => {
-    let a = []; // Stroke cheek sign + CHILD
+    let a = []; // stroke cheek sign + CHILD
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Slide down cheek
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "-"]);
     ref.animations.push(a);
     
-    a = []; // CHILD
+    a = [];
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHand", "rotation", "y", 0, "-"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
@@ -146,12 +141,12 @@ export const PARENT = (ref) => {
     let a = []; // FATHER + MOTHER (MAN + WOMAN basically or forehead to chin)
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Forehead
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
     a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "+"]);
-    a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "-"]); // Chin
+    a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "-"]);
     ref.animations.push(a);
 
     a = [];
@@ -163,11 +158,10 @@ export const PARENT = (ref) => {
 };
 
 export const MOTHER = (ref) => {
-    // Similar to WOMAN but tapping twice
     let a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Chin
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
     a = [];
@@ -187,11 +181,10 @@ export const MOTHER = (ref) => {
 };
 
 export const FATHER = (ref) => {
-    // Similar to MAN but tapping twice
     let a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Forehead
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
     a = [];
@@ -214,10 +207,10 @@ export const BROTHER = (ref) => {
     let a = []; // BOY + SAME (fingers together)
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]); // BOY
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]);
     ref.animations.push(a);
     
-    a = []; // Bring hands together pointing forward
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "x", 0, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
@@ -243,10 +236,10 @@ export const SISTER = (ref) => {
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // GIRL
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
     
-    a = []; // Bring hands together pointing forward
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "y", 0, "-"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
@@ -267,7 +260,7 @@ export const SISTER = (ref) => {
 };
 
 export const FRIEND = (ref) => {
-    let a = []; // Clasping hands
+    let a = []; // clasping hands
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
@@ -275,11 +268,11 @@ export const FRIEND = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/2, "+"]); // hook
-    a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/2, "+"]); // hook
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/2, "+"]);
+    a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/2, "+"]);
     ref.animations.push(a);
 
-    a = []; // Reverse hook
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/2, "-"]);
     a.push(["mixamorigLeftHand", "rotation", "x", -Math.PI/2, "-"]);
     ref.animations.push(a);
@@ -300,20 +293,20 @@ export const FRIEND = (ref) => {
 
 export const FAMILY = (ref) => {
     let a = []; // 'F' handshapes forming a circle
-    a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]); // F shape
+    a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigLeftHandIndex1", "rotation", "z", Math.PI/2, "+"]); // F shape
+    a.push(["mixamorigLeftHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Circle out
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Circle in
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "z", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", Math.PI/4, "+"]);
     ref.animations.push(a);
@@ -331,16 +324,15 @@ export const FAMILY = (ref) => {
 
 export const NEIGHBOR = (ref) => {
     let a = []; // NEAR + PERSON
-    // NEAR
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/8, "+"]); // Pull right hand close
-    a.push(["mixamorigLeftHand", "rotation", "z", Math.PI/4, "+"]); // Left hand steady
+    a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/8, "+"]);
+    a.push(["mixamorigLeftHand", "rotation", "z", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // PERSON (straight down)
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "z", -Math.PI/8, "-"]);
     a.push(["mixamorigLeftHand", "rotation", "z", -Math.PI/4, "-"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
@@ -356,15 +348,8 @@ export const NEIGHBOR = (ref) => {
     finish(ref);
 };
 
-/**
- * NAME (ISL) - "H"/"U" handshape: index and middle fingers extended together,
- * ring and pinky curled, thumb folded over them. The fingertips touch the
- * centre of the forehead with the fingers pointing across it (palm down), then
- * the hand moves forward away from the head while the wrist turns so the two
- * fingers end up pointing out toward the viewer, palm down.
- */
+// 2 fingers touch the forehead then move forward, palm down
 export const NAME = (ref) => {
-    // H-hand, index and middle fingertips on the forehead.
     let a = [];
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing2", "rotation", "z", Math.PI/2, "+"]);
@@ -384,7 +369,6 @@ export const NAME = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "z", 0.85, "+"]);
     ref.animations.push(a);
 
-    // Move forward off the forehead, turning the fingers to point outward.
     a = [];
     a.push(["mixamorigRightArm", "rotation", "y", 0.29, "+"]);
     a.push(["mixamorigRightArm", "rotation", "z", 0.82, "-"]);
@@ -396,7 +380,6 @@ export const NAME = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "z", 0.10, "-"]);
     ref.animations.push(a);
 
-    // Reset to the shared rest pose.
     a = [];
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing2", "rotation", "z", 0, "-"]);
@@ -420,20 +403,20 @@ export const NAME = (ref) => {
 };
 
 export const AGE = (ref) => {
-    let a = []; // Pulling down from chin
+    let a = []; // pulling down from chin
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.8, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Chin
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Pull down (like beard)
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
-    a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]); // Close fist
+    a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     ref.animations.push(a);
 
     a = [];

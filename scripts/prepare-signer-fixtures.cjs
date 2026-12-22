@@ -1,4 +1,4 @@
-// Download public diagnostic fixtures into the ignored cache, never training data.
+// download public test images in cache, never used for training
 const fs=require('node:fs'),path=require('node:path')
 const root=path.join(__dirname,'..'),dir=path.join(root,'.sign-data-cache/camera-stage34')
 async function prepare({holistic=false}={}) {

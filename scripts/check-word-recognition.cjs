@@ -1,5 +1,4 @@
-// Replay genuine held-out hand tracks through the actual temporal recognizer
-// and transcript token writer. No webcam, network or user storage is modified.
+// replay the held out hand tracks in real recognizer, no camera needed
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript')
 const cache = new Map()
 function load(name) {
@@ -11,14 +10,14 @@ function load(name) {
   return exports
 }
 const read=file=>JSON.parse(fs.readFileSync(path.join(__dirname,'..',file),'utf8'))
-// The replay tracks come from scripts/train-word-model.py in the git-ignored cache.
+// made by scripts/train-word-model.py, its in gitignore
 if(!fs.existsSync(path.join(__dirname,'../.sign-data-cache/temporal-replay.json'))){
   console.error('Replay data missing: .sign-data-cache/temporal-replay.json. Run scripts/train-word-model.py first; no replay was performed.')
   process.exit(1)
 }
 const { TemporalForest, chooseWindow }=load('temporal-forest'), { TemporalWordRecognizer }=load('temporal-recognizer')
 const { emptyWordDataset }=load('word-data'), { appendRecognizedToken }=load('transcript-tokens')
-// Optional arguments compare another model: check-word-recognition.cjs [model.json weights.bin]
+// to test other model: check-word-recognition.cjs [model.json weights.bin]
 const [modelFile='public/models/isl-temporal-model.json',weightsFile='public/models/isl-temporal-forest.bin']=process.argv.slice(2)
 const model=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..',modelFile),'utf8'))
 const bytes=fs.readFileSync(path.resolve(__dirname,'..',weightsFile))

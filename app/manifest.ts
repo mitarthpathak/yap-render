@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next'
 
-// Lets "Add to Home screen" use the app's name, colours and logo.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Yap & Render',

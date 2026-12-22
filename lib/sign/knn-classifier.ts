@@ -4,19 +4,13 @@ import type { SignDataset, SignFrame, SignPrediction, SignRecognizer, SignSample
 
 export const MIN_SAMPLES_PER_LABEL = 3
 export const STATIC_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('')
-/** Limit for one file or device library. */
 export const MAX_IMPORT_SAMPLES = 5000
-/** A full device library plus the whole bundled library. */
 export const MAX_RECOGNITION_SAMPLES = MAX_IMPORT_SAMPLES * 2
-/** How much a one-hand-size difference in hand placement adds to the squared
- * distance. On held-out source poses .01–.08 kept every result (334 correct,
- * 0 wrong) and rejected all 180 poses whose second hand was moved 1.5 hand
- * sizes; the low end leaves room for natural placement differences on webcams. */
+// weight of hand placement in distance. on held out poses .01 to .08 kept all results (334 correct, 0 wrong)
+// and rejected all 180 moved ones, low value leave some space for webcam difference
 export const RELATION_WEIGHT = .02
-/** Labels offered only with Numbers intent. The bundled digit-0 photographs are
- * byte-identical to that source's letter-O photographs, so the handshape alone
- * cannot tell 0 from O; adding 0 to spelling turned 12 of 19 cross-source O
- * photographs into 0. */
+// 0 only works in numbers mode. dataset has same photos for 0 and letter O so hand shape cant tell them apart,
+// with 0 in spelling 12 of 19 O photos became 0
 export const NUMBERS_INTENT_ONLY: ReadonlySet<string> = new Set(['0'])
 export const spellingLabel = (label: string) => !NUMBERS_INTENT_ONLY.has(label)
 export const numberLabel = (label: string) => /^[0-9]$/.test(label)
@@ -41,13 +35,12 @@ export function parseDataset(input: unknown, maxSamples = MAX_IMPORT_SAMPLES): S
   return { ...readProvenance(value), version: 1, normalization: NORMALIZATION, samples }
 }
 
-/** Distance/vote scores are heuristic similarity scores, not calibrated probabilities. */
+// score is similarity not probability
 export class KnnSignRecognizer implements SignRecognizer {
   private samples: (SignSample & { handCount: number })[] = []
   labels: string[] = []
   sampleCount = 0
 
-  /** `include` limits which labels this recognizer may report, e.g. digits for Numbers intent. */
   constructor(private dataset?: SignDataset, private include: (label: string) => boolean = () => true) {}
 
   async init() {
@@ -62,8 +55,7 @@ export class KnnSignRecognizer implements SignRecognizer {
 
   replace(input: unknown) {
     const dataset = parseDataset(input, MAX_RECOGNITION_SAMPLES)
-    // Prediction only compares samples with the same hand count, so each
-    // label/hand-count group needs its own minimum number of references.
+    // only compares samples with same hand count so each group needs its own minimum
     const counts = new Map<string, number>()
     const withHands = dataset.samples.filter((sample) => this.include(sample.label)).map((sample) => ({ ...sample, handCount: featureHandCount(sample.features) }))
     const group = (sample: { label: string; handCount: number }) => `${sample.label}:${sample.handCount}`
@@ -77,11 +69,10 @@ export class KnnSignRecognizer implements SignRecognizer {
     return this.predictFeatures(extractFeatures(frame.hands), extractRelation(frame.hands))
   }
 
-  /** `relation` adds hand placement for two-hand poses when the reference has it too. */
   predictFeatures(vector: number[], relation?: readonly number[] | null): SignPrediction {
     const hands = featureHandCount(vector)
     if (!hands || vector.length !== FEATURE_LENGTH || !vector.every(Number.isFinite) || !this.samples.length) return { label: null, confidence: 0 }
-    // Keep only k neighbours; avoid allocating/sorting every stored sample per frame.
+    // keep only k nearest, sorting all samples every frame is slow
     const neighbours: { label: string; distance: number }[] = []
     const dimensions = hands * 63
     for (const sample of this.samples) {

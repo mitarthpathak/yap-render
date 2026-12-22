@@ -65,12 +65,11 @@ type SpeechRecognitionConstructor = new () => {
 }
 
 type SpeechState = 'idle' | 'starting' | 'listening' | 'stopping'
-// What actually produced the avatar's current phrase, shown in the engine badge.
 type EngineUsed = 'online' | 'offline' | 'fallback' | 'live'
 
 const ENGINE_STATUS: Record<EngineUsed, string> = { online: 'online', offline: 'offline', fallback: 'AI unavailable', live: 'live · offline' }
 
-// Errors after which retrying cannot help, so live mode stops and explains why.
+// retry will not help for these errors so live mode stop and tell why
 const SPEECH_ERROR_MESSAGES: Record<string, string> = {
   'not-allowed': 'Microphone access is blocked. Allow it in your browser settings to use voice input.',
   'service-not-allowed': 'Microphone access is blocked. Allow it in your browser settings to use voice input.',
@@ -97,7 +96,6 @@ const team = [
 
 type AboutOrigin = { x: number; y: number }
 
-// One marquee group repeats the promise enough times to outrun the widest screens.
 const promiseWords = ['VOICE', 'SIGN', 'UNDERSTANDING', 'BELONGING']
 const marqueeGroup = Array.from({ length: 5 }, () => promiseWords).flat()
 
@@ -111,19 +109,15 @@ const quickPhrases = ['YOU', 'HOME', 'TIME', 'PERSON', 'HELLO', 'HELP', 'THANK Y
 
 const SignStage = lazy(() => import('@/components/sign/sign-stage').then((module) => ({ default: module.SignStage })))
 const AvatarPlayer = lazy(() => import('@/components/avatar/AvatarPlayer').then((module) => ({ default: module.AvatarPlayer })))
-// The avatar keeps its own sign queue; this list only has to hold the requests
-// that arrive before it renders (several live fragments can share one render).
+// avatar has its own queue, this one only hold requests which come before it render
 const AVATAR_REQUEST_HISTORY = 24
 
 export default function Page() {
   const sign = useSignMode()
   const [hasOpenedSign, setHasOpenedSign] = useState(false)
   const [avatarVisited, setAvatarVisited] = useState(false)
-  // React re-renders the avatar stage className (it toggles the sign-mode PiP),
-  // which drops a class added from outside React, so its reveal is state.
+  // has to be state, react re-render the className and remove any class added from outside
   const [avatarRevealed, setAvatarRevealed] = useState(false)
-  // The workspace window plays its opening sequence once, on that reveal.
-  // Afterwards panels hidden by maximize or sign mode come back without it.
   const [avatarOpening, setAvatarOpening] = useState(true)
   const avatarRegionRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
@@ -160,8 +154,6 @@ export default function Page() {
   const [isMaximized, setIsMaximized] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [aboutOrigin, setAboutOrigin] = useState<AboutOrigin>({ x: 0, y: 0 })
-  // Camera mode's avatar picture-in-picture: whether it shows, and whether its
-  // "leave camera mode for the 3D avatar?" confirmation is open.
   const [pipVisible, setPipVisible] = useState(false)
   const [pipConfirm, setPipConfirm] = useState(false)
   const pipOpenRef = useRef<HTMLButtonElement>(null)
@@ -172,8 +164,7 @@ export default function Page() {
   const speechStateRef = useRef<SpeechState>('idle')
   const restartTimerRef = useRef<number | null>(null)
   const restartFailuresRef = useRef(0)
-  // Text heard by earlier sessions of one auto-restarted live run, and the
-  // current session's latest results, so a service restart keeps the history.
+  // old text from last sessions, so it dont get lost when speech service restart
   const speechHistoryRef = useRef('')
   const lastHeardRef = useRef<HeardSpeech | null>(null)
   const liveModeRef = useRef(false)
@@ -182,9 +173,7 @@ export default function Page() {
   const lastMaximizedRef = useRef(false)
   const translateAbortRef = useRef<AbortController | null>(null)
   const translationEngineRef = useRef<TranslationMode>('online')
-  // Live streaming state: the words of the current recognition session already
-  // handed to the avatar, and a promise chain that keeps chunk translations in
-  // spoken order.
+  // words already sent to avatar + promise chain so chunks play in spoken order
   const liveCommittedRef = useRef<string[]>([])
   const liveChainRef = useRef<Promise<void>>(Promise.resolve())
   const landingDialogOpen = authOpen || (dashboardOpen && !!account) || aboutOpen
@@ -192,8 +181,6 @@ export default function Page() {
   const closeAuth = useCallback(() => setAuthOpen(false), [])
   const closeDashboard = useCallback(() => setDashboardOpen(false), [])
   const closeAbout = useCallback(() => setAboutOpen(false), [])
-  // The About card grows out of whatever opened it (the dock item or the CTA),
-  // so its origin is kept as an offset from the viewport centre.
   const openAbout = useCallback((from?: Element | null) => {
     const rect = from?.getBoundingClientRect()
     setAboutOrigin(rect ? { x: rect.left + rect.width / 2 - innerWidth / 2, y: rect.top + rect.height / 2 - innerHeight / 2 } : { x: 0, y: innerHeight / 2 - 48 })
@@ -220,10 +207,7 @@ export default function Page() {
     return () => window.clearTimeout(timer)
   }, [avatarRevealed])
 
-  // Maximizing swaps the whole hero layout in one step. Morphing the old box
-  // into the new one stretched the canvas and controls, so the new layout
-  // settles in with a short fade and lift instead (the hero copy replays its
-  // own entrance when it is shown again).
+  // layout morph was stretching the canvas so just do small fade and lift here
   useLayoutEffect(() => {
     if (lastMaximizedRef.current === isMaximized) return
     lastMaximizedRef.current = isMaximized
@@ -233,8 +217,6 @@ export default function Page() {
     return () => controls.complete()
   }, [isMaximized, reducedMotion])
 
-  // The marquee runs as a CSS animation on the compositor; scrolling only
-  // nudges its playback rate (backwards when scrolling up), then it eases back.
   useEffect(() => {
     const marquee = marqueeTrackRef.current?.getAnimations()[0]
     if (!marquee || reducedMotion) return
@@ -277,8 +259,7 @@ export default function Page() {
     restartTimerRef.current = null
   }, [])
 
-  // Ends voice capture of either kind. Live mode is cleared first so neither
-  // onend nor an already scheduled restart can bring the microphone back.
+  // clear live mode first, otherwise onend or old timer will start the mic again
   const endSpeech = useCallback((how: 'stop' | 'abort' = 'stop') => {
     liveModeRef.current = false
     setLiveMode(false)
@@ -289,7 +270,7 @@ export default function Page() {
     try {
       if (how === 'abort') recognition.abort()
       else recognition.stop()
-    } catch { /* Already ended. */ }
+    } catch {}
   }, [clearSpeechRestart])
 
   const startSpeech = (live: boolean) => {
@@ -326,8 +307,6 @@ export default function Page() {
     endSpeech('abort')
   }, [sign.active, cancelPendingTranslation, endSpeech])
 
-  // Leaving camera mode from its picture-in-picture: the avatar flies back into
-  // the hero, which then scrolls into view (as the dock's Speak → Sign does).
   const openAvatarFromSign = () => {
     setPipConfirm(false)
     sign.close()
@@ -337,8 +316,7 @@ export default function Page() {
   useEffect(() => {
     const region = avatarRegionRef.current
     if (!region) return
-    // On phones the preview starts below the hero. Load it when enough is in
-    // view to use, then retain the same instance across scrolling/mode changes.
+    // on phone the preview is below hero, load it when its enough in view and then keep same instance
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && entry.intersectionRatio >= .2) {
         setAvatarVisited(true)
@@ -349,31 +327,23 @@ export default function Page() {
     return () => observer.disconnect()
   }, [])
 
-  // Hands a resolved gloss to the avatar and reports anything that could not
-  // be signed, instead of passing unplayable raw text through.
+  // send gloss to avatar and tell user which words cant be signed
   const showTranslation = useCallback((result: TranslationResult, used: EngineUsed) => {
     setEngineUsed(used)
     const skipped = result.skipped ?? []
     if (skipped.length) setTranslationNotice(`Could not sign: ${skipped.slice(0, 3).join(' ')}${skipped.length > 3 ? '…' : ''}`)
     else setTranslationNotice(result.glossText ? null : 'Nothing in that message can be signed yet.')
     if (!result.glossText) return
-    // Live mode queues each phrase behind the signs already playing.
     const request = { id: ++avatarRequestIdRef.current, phrase: result.glossText, append: liveModeRef.current }
     setAvatarRequests((list) => [...list.slice(1 - AVATAR_REQUEST_HISTORY), request])
   }, [])
 
-  // Hybrid translation trigger: resolve raw input to ISL gloss (Gemini when
-  // the engine toggle is "online", rule-based engine otherwise / on failure)
-  // and only then hand the clean gloss string to the avatar. A newer call
-  // aborts the previous fetch so fast typing and live speech never race.
+  // online = gemini, else rule based one. new call abort the old fetch so they dont race
   const dispatchTranslation = useCallback(async (rawText: string, options?: { append?: boolean }) => {
     const text = rawText.trim()
     if (!text) return
 
-    // Live streaming path: each word-chunk is queued behind the previous one so
-    // signs play in spoken order. This always uses the instant offline engine
-    // — a Gemini round trip per word is exactly the multi-second stall live
-    // mode exists to avoid. The AI engine still applies to typed/Enter runs.
+    // live mode always use offline engine, api call for every word is too slow
     if (options?.append) {
       liveChainRef.current = liveChainRef.current.catch(() => {}).then(() => {
         if (!liveModeRef.current) return
@@ -385,7 +355,6 @@ export default function Page() {
     translateAbortRef.current?.abort()
     translateAbortRef.current = null
 
-    // Forced offline: skip the network entirely, resolve synchronously.
     if (translationEngineRef.current === 'offline') {
       showTranslation(translateOffline(text), 'offline')
       return
@@ -415,7 +384,6 @@ export default function Page() {
     translationEngineRef.current = engine
     setTranslationEngine(engine)
     if (engine === 'offline') cancelPendingTranslation()
-    // Show the selected engine until the next translation reports what it used.
     setEngineUsed(engine)
   }
 
@@ -449,7 +417,6 @@ export default function Page() {
     recognition.continuous = true
     recognition.interimResults = true
     recognition.lang = 'en-IN'
-    // Sends whatever the stable-word rules decided is new for the avatar.
     const commitLive = (heard: HeardSpeech) => {
       const plan = planLiveCommit(liveCommittedRef.current, heard, trailingPhrasePrefixLength)
       liveCommittedRef.current = plan.committed
@@ -458,7 +425,6 @@ export default function Page() {
     recognition.onstart = () => {
       speechStateRef.current = 'listening'
       setIsListening(true)
-      // A fresh recognition session restarts `event.results` from index 0.
       liveCommittedRef.current = []
       lastHeardRef.current = null
       restartFailuresRef.current = 0
@@ -469,7 +435,6 @@ export default function Page() {
       const heard = lastHeardRef.current
       lastHeardRef.current = null
       if (heard) {
-        // Words still held back when the service ended the session are final now.
         if (liveModeRef.current) commitLive({ ...heard, allFinal: true, finalWordCount: heard.words.length })
         speechHistoryRef.current = appendSpeechHistory(speechHistoryRef.current, heard.transcript)
       }
@@ -477,7 +442,7 @@ export default function Page() {
       if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current)
       restartTimerRef.current = window.setTimeout(() => {
         restartTimerRef.current = null
-        // Re-check: Stop, camera mode or unmount may have happened in the gap.
+        // check again, user can press stop or open camera in this gap
         if (!liveModeRef.current || speechStateRef.current !== 'idle') return
         speechStateRef.current = 'starting'
         try {
@@ -489,7 +454,7 @@ export default function Page() {
     }
     recognition.onerror = (event) => {
       const code = event.error ?? 'unknown'
-      // Silence and our own abort() are normal; live mode simply restarts.
+      // silence and our own abort are normal, live mode just restart
       if (code === 'no-speech' || code === 'aborted') return
       if (!TERMINAL_SPEECH_ERRORS.has(code)) {
         restartFailuresRef.current += 1
@@ -508,8 +473,7 @@ export default function Page() {
       lastHeardRef.current = heard
       if (heard.words.length) restartFailuresRef.current = 0
       setTranslation(appendSpeechHistory(speechHistoryRef.current, heard.transcript))
-      // Don't wait for the speaker to stop: each word becomes signable as soon
-      // as the recognizer moves past it, so the avatar starts almost at once.
+      // dont wait for full sentence, send word as soon as its stable
       if (liveModeRef.current) commitLive(heard)
     }
     recognitionRef.current = recognition
@@ -534,16 +498,13 @@ export default function Page() {
     void dispatchTranslation(translation)
   }
 
-  // Quick-phrase chips are already canonical vocabulary, so translate them with
-  // the instant offline engine — no API round trip or loader needed.
   const playQuickPhrase = (word: string) => {
     cancelPendingTranslation()
     setTranslation(word)
     showTranslation(translateOffline(word), 'offline')
   }
 
-  // The recognizer reads its language when it starts, so switching ends any
-  // capture in progress; the next Voice or Live press uses the new language.
+  // recognizer read language only on start so stop the current one here
   const toggleSpeechLanguage = () => {
     const next: SpeechLang = speechLangRef.current === 'en-IN' ? 'hi-IN' : 'en-IN'
     speechLangRef.current = next
@@ -666,10 +627,8 @@ export default function Page() {
           <motion.p variants={heroCopyItem} className="hero-note"><Sparkles size={14} /> Built with and for the Indian Deaf community</motion.p>
         </motion.div>
 
-        {/* The layout animation belongs to the sign-mode picture-in-picture move only; maximizing has its own settle-in. */}
         <motion.div layout={!reducedMotion} layoutDependency={sign.active} className={`avatar-stage reveal ${avatarRevealed ? 'is-visible' : ''} ${avatarOpening ? 'is-opening' : ''} ${sign.active ? 'sign-avatar-pip' : ''}`} id="try-it" transition={{ type: 'spring', stiffness: 170, damping: 25 }}>
           {sign.active && <span className="sign-pip-label">Render <span>Still here with you</span></span>}
-          {/* Painted inside the picture-in-picture, which sits above the button that takes its clicks. */}
           {sign.active && <span className={pipConfirm ? 'sign-pip-hint is-active' : 'sign-pip-hint'} aria-hidden="true">Open avatar <ArrowUpRight size={12} /></span>}
           <div className="terminal-window" aria-label="Yap and Render live translation workspace">
             <div className="terminal-chrome"><span className="chrome-dot red" /><span className="chrome-dot yellow" /><span className="chrome-dot green" /><span className="terminal-title">yap / render</span><button
@@ -738,7 +697,7 @@ export default function Page() {
 
       <section className="marquee-band" aria-label="Product promise">
         <p className="sr-only">Voice, sign, understanding, belonging.</p>
-        {/* Two identical groups: sliding by exactly one group loops without a seam. */}
+        {/* two same groups so the loop has no seam */}
         <div ref={marqueeTrackRef} className="marquee-track" aria-hidden="true">{[0, 1].map((group) => <div className="marquee-group" key={group}>
           {marqueeGroup.map((word, index) => <span className="marquee-item" key={index}>{word}<span className="marquee-arrow">→</span></span>)}
         </div>)}</div>
@@ -791,7 +750,7 @@ export default function Page() {
       {(sign.active || hasOpenedSign) && <Suspense fallback={<section id="sign-stage" className="sign-stage sign-stage-loading" aria-hidden={!sign.active} inert={!sign.active} style={{ opacity: sign.active ? 1 : 0, pointerEvents: sign.active ? 'auto' : 'none' }}>
         <div className="sign-loading-card"><h2 id="sign-stage-title" className="sign-sr-only">You Sign. We Speak.</h2><p role="status">Opening your signing space…</p><button type="button" autoFocus className="sign-stage-close" aria-label="Close Sign to Text" onClick={() => sign.close()}><X size={20} /></button></div>
       </section>}><SignStage active={sign.active} status={sign.status} origin={sign.origin} attachVideo={sign.attachVideo} onAccept={sign.acceptPrivacy} onRetry={sign.requestCamera} onPause={sign.pauseCamera} onClose={sign.close} onAvatarPreview={setPipVisible} /></Suspense>}
-      {/* The picture-in-picture itself sits in the inert page, so this button covers it to make it clickable. */}
+      {/* pip is inside inert page so this button sit on top of it to take the click */}
       {sign.active && pipVisible && <button ref={pipOpenRef} type="button" className="sign-pip-open" aria-label="Open the 3D avatar" aria-expanded={pipConfirm} aria-controls="sign-pip-confirm" onClick={() => setPipConfirm((open) => !open)} />}
       <AnimatePresence>{sign.active && pipVisible && pipConfirm && <PipConfirm key="pip-confirm" reduced={reducedMotion} onOpen={openAvatarFromSign} onStay={() => { setPipConfirm(false); pipOpenRef.current?.focus({ preventScroll: true }) }} />}</AnimatePresence>
       <Dock signActive={sign.active} cameraLive={sign.status === 'live'} onSign={sign.open} onExit={sign.close} onAbout={openAbout} />
@@ -803,15 +762,9 @@ export default function Page() {
 const aboutEaseOut = [.16, 1, .3, 1] as const
 const aboutEaseIn = [.7, 0, .84, 0] as const
 
-/**
- * The About card opens in two beats: a small tile flies out of its opener and
- * stretches into a bar, then unfolds to full height. Only once the card has
- * landed do its contents arrive, one after another. Closing plays it back.
- */
 function AboutDialog({ dialogRef, origin, reduced, onClose }: {
   dialogRef: RefObject<HTMLElement | null>; origin: AboutOrigin; reduced: boolean; onClose: () => void
 }) {
-  // While the exit plays the page is live again, so the leaving card takes no input.
   const isPresent = useIsPresent()
   const fadeOut = { opacity: 0, transition: { duration: .12 } }
   const backdrop: Variants = {
@@ -862,7 +815,6 @@ function AboutDialog({ dialogRef, origin, reduced, onClose }: {
     visible: { opacity: 1, x: 0, filter: 'blur(0px)', transition: reduced ? { duration: .15 } : { type: 'spring', stiffness: 200, damping: 22, opacity: { duration: .3 }, filter: { duration: .35 } } },
   }
   const group = (stagger: number): Variants => ({ hidden: {}, visible: { transition: { staggerChildren: reduced ? 0 : stagger } } })
-  // The member cells arrive with the grid; each one's contents then pop in turn.
   const teamGrid: Variants = {
     hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 24 },
     visible: { opacity: 1, y: 0, transition: reduced ? { duration: .15 } : { type: 'spring', stiffness: 200, damping: 24, opacity: { duration: .3 }, delayChildren: .12, staggerChildren: .08 } },
@@ -895,11 +847,6 @@ function AboutDialog({ dialogRef, origin, reduced, onClose }: {
   </motion.div>
 }
 
-/**
- * Backdrop and card motion for the account and dashboard dialogs: the card
- * springs up into place and drops away on close. The leaving dialog is inert,
- * since the page behind it is live again while it fades.
- */
 function LandingDialog({ dialogRef, backdropClassName, cardClassName, labelledBy, reduced, onClose, children }: {
   dialogRef: RefObject<HTMLElement | null>; backdropClassName?: string; cardClassName: string; labelledBy: string
   reduced: boolean; onClose: () => void; children: ReactNode
@@ -916,7 +863,6 @@ function LandingDialog({ dialogRef, backdropClassName, cardClassName, labelledBy
   </motion.div>
 }
 
-/** Counts up to `to` the first time it scrolls into view. */
 function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true, amount: .6 })
@@ -932,12 +878,11 @@ function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
   return <motion.span ref={ref} aria-hidden="true">{text}</motion.span>
 }
 
-/** Asks once before camera mode gives way to the 3D avatar. Escape keeps the camera open. */
 function PipConfirm({ reduced, onOpen, onStay }: { reduced: boolean; onOpen: () => void; onStay: () => void }) {
   const openRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { openRef.current?.focus({ preventScroll: true }) }, [])
   return <motion.div id="sign-pip-confirm" className="sign-pip-confirm" role="alertdialog" aria-labelledby="sign-pip-confirm-title" aria-describedby="sign-pip-confirm-text"
-    // Handled here first, so the camera stage's own Escape (close) skips it.
+    // handle esc here first or camera stage will also close
     onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onStay() } }}
     initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: .92 }} animate={{ opacity: 1, y: 0, scale: 1 }}
     exit={reduced ? { opacity: 0, transition: { duration: .12 } } : { opacity: 0, y: 8, scale: .96, transition: { duration: .16, ease: [.7, 0, .84, 0] } }}
@@ -949,11 +894,6 @@ function PipConfirm({ reduced, onOpen, onStay }: { reduced: boolean; onOpen: () 
   </motion.div>
 }
 
-/**
- * Landing shortcut into camera mode: a small viewfinder tile in the corner, the
- * counterpart of the avatar picture-in-picture shown inside camera mode. It
- * steps aside while it would cover the avatar demo.
- */
 function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: PortalOrigin) => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [covering, setCovering] = useState(false)
@@ -981,7 +921,6 @@ function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: 
   return <button ref={ref} type="button" className={away ? 'camera-mode-tile is-away' : 'camera-mode-tile'} inert={away} aria-controls="sign-stage"
     onPointerEnter={warmSignModel} onFocus={warmSignModel} onTouchStart={warmSignModel}
     onClick={(event) => {
-      // The camera stage opens out of the tile.
       const rect = event.currentTarget.getBoundingClientRect()
       onOpen({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
     }}>

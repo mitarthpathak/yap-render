@@ -1,6 +1,4 @@
-// Evaluate observations excluded by the data preparation scripts, at the live
-// stabilizer's confidence threshold. This is source-domain validation, not a
-// claim about new signers or webcam accuracy.
+// test on samples which are not used in the bundled data. its same dataset so dont take it as webcam accuracy
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript')
 const cache = new Map()
 function load(name) {
@@ -12,9 +10,7 @@ function load(name) {
   return exports
 }
 const read = file => JSON.parse(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'))
-// The held-out files are produced by scripts/prepare-sign-data.py and
-// scripts/prepare-word-data.py into the git-ignored cache. Without them there is
-// nothing to evaluate, which must never look like a passing run.
+// made by prepare-sign-data.py and prepare-word-data.py. if missing then fail, it should not look like a pass
 const missing = ['static', 'word'].map(kind => `.sign-data-cache/${kind}-heldout.json`).filter(file => !fs.existsSync(path.join(__dirname, '..', file)))
 if (missing.length) {
   console.error(`Held-out data missing: ${missing.join(', ')}. Run the preparation scripts first; no evaluation was performed.`)
@@ -34,11 +30,8 @@ for (const kind of ['static', 'word']) {
     acceptedWrong: cases.filter(x => x.predicted && x.expected !== x.predicted).length,
     rejected: cases.filter(x => !x.predicted).length, cases })
 }
-// Photographs from a second source (other participants and camera). Digit 0 is
-// trained from that source, so only its other classes are a cross-source test.
+// photos from second dataset. digit 0 is trained from it so only other labels are real cross test
 const crossFile = path.join(__dirname, '../.sign-data-cache/static-cross-source.json')
-// Each photograph is scored as the app would: Spell for every class, and Numbers
-// (digit references only) for digits.
 if (fs.existsSync(crossFile)) for (const context of ['spell', 'numbers']) {
   const { KnnSignRecognizer, spellingLabel, numberLabel } = load('knn-classifier')
   const recognizer = new KnnSignRecognizer(undefined, context === 'spell' ? spellingLabel : numberLabel)

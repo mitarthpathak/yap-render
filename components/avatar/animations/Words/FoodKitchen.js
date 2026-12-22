@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: Food & Kitchen
- * - MILK, TEA, COFFEE, FRUIT, VEGETABLE, RICE, BREAD, BREAKFAST, LUNCH, DINNER
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;
@@ -22,14 +17,14 @@ export const MILK = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
     ref.animations.push(a);
 
-    a = []; // Squeeze
+    a = [];
     a.push(["mixamorigRightHandIndex2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing2", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky2", "rotation", "z", Math.PI/2, "+"]);
     ref.animations.push(a);
 
-    a = []; // Release
+    a = [];
     a.push(["mixamorigRightHandIndex2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle2", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing2", "rotation", "z", 0, "-"]);
@@ -56,14 +51,14 @@ export const TEA = (ref) => {
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "y", -Math.PI/4, "-"]); // Pinching shape
+    a.push(["mixamorigRightHand", "rotation", "y", -Math.PI/4, "-"]);
 
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/3, "+"]);
     ref.animations.push(a);
 
-    a = []; // Stir
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/8, "+"]);
     ref.animations.push(a);
     
@@ -105,7 +100,7 @@ export const COFFEE = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Grind coffee
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/6, "+"]);
     ref.animations.push(a);
@@ -146,7 +141,7 @@ export const FRUIT = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
     ref.animations.push(a);
 
-    a = []; // Twist at cheek
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
     
@@ -169,7 +164,6 @@ export const FRUIT = (ref) => {
 
 export const VEGETABLE = (ref) => {
     let a = [];
-    // V handshape
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
@@ -177,7 +171,7 @@ export const VEGETABLE = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/1.5, "+"]);
     ref.animations.push(a);
 
-    a = []; // Twist at cheek
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
     
@@ -207,10 +201,10 @@ export const RICE = (ref) => {
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigLeftHand", "rotation", "z", -Math.PI/4, "-"]); // Bowl
+    a.push(["mixamorigLeftHand", "rotation", "z", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Eat from bowl
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
@@ -256,7 +250,7 @@ export const BREAD = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Slice
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/8, "+"]);
     ref.animations.push(a);
@@ -288,9 +282,7 @@ export const BREAD = (ref) => {
 };
 
 export const BREAKFAST = (ref) => {
-    // EAT + MORNING
     let a = [];
-    // EAT
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -308,7 +300,7 @@ export const BREAKFAST = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "y", 0, "+"]);
     ref.animations.push(a);
     
-    a = []; // MORNING: Left arm flat, Right hand raises like sun
+    a = [];
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3.5, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/4, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "-"]);
@@ -330,9 +322,7 @@ export const BREAKFAST = (ref) => {
 };
 
 export const LUNCH = (ref) => {
-    // EAT + NOON
     let a = [];
-    // EAT
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -350,7 +340,7 @@ export const LUNCH = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "y", 0, "+"]);
     ref.animations.push(a);
     
-    a = []; // NOON: Right arm straight up
+    a = [];
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3.5, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/4, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2, "-"]);
@@ -367,9 +357,7 @@ export const LUNCH = (ref) => {
 };
 
 export const DINNER = (ref) => {
-    // EAT + NIGHT
     let a = [];
-    // EAT
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -387,7 +375,7 @@ export const DINNER = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "y", 0, "+"]);
     ref.animations.push(a);
     
-    a = []; // NIGHT: Hands cross down
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);

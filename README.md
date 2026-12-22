@@ -1,69 +1,83 @@
+# Yap & Render
 
+Speech and text to Indian Sign Language, signed by a 3D avatar in the browser. It also works the other way: sign in front of your camera and it turns into text.
 
-# Yap & Render — Speech/Text to Indian Sign Language (ISL) Translator
+We made this for SIH 2026.
 
-Yap converts spoken or typed English/Hindi into Indian Sign Language, signed live by a 3D avatar in the browser. Built for SIH 2026.
+[![demo](docs/demo/yap-render-demo.gif)](docs/demo/yap-render-demo.mp4)
 
-## Demo
-
-[![Yap & Render demo: typed English is translated to ISL gloss and signed by the 3D avatar](docs/demo/yap-render-demo.gif)](docs/demo/yap-render-demo.mp4)
-
-▶ **[Watch the full demo video (MP4, 2 min)](docs/demo/yap-render-demo.mp4)** — typing sentences, quick signs, A–Z fingerspelling for unknown words, switching to the Human avatar, and the full-canvas view. Recorded with the built-in offline translator (no Gemini key).
+[Full demo video (2 min)](docs/demo/yap-render-demo.mp4)
 
 ## How it works
 
-- **Input**: live speech (Web Speech API streaming) or typed text.
-- **Translation**: `app/api/translate-isl` calls Gemini to convert text into ISL gloss. If no `GEMINI_API_KEY` is set (or the API is unreachable), the app falls back to an offline rule-based gloss engine (`lib/islTranslator.ts`, `components/avatar/textToGloss.js`).
-- **Signing**: the gloss sequence drives a 3D avatar (`components/avatar/AvatarPlayer.tsx`) built with `react-three-fiber` / `three.js`, playing per-word/per-letter sign animations (including first-person signs and fingerspelling for unknown words).
+**Speak to sign**
 
-## Architecture
+1. You type or speak in English or Hindi. Voice uses the browser's Web Speech API.
+2. The text is converted to ISL gloss. `app/api/translate-isl` uses Gemini for this. If there is no API key, or Gemini is slow or down, the offline rule based translator is used instead (`components/avatar/textToGloss.js`).
+3. The avatar plays the sign for each word. Words without a sign are spelled letter by letter.
 
-<a href="docs/architecture/yap-render-architecture-walkthrough.mp4">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/yap-render-architecture-trace-dark.gif" />
-    <img src="docs/architecture/yap-render-architecture-trace-light.gif" alt="Yap & Render runtime architecture: browser input and translation, the Next.js API route, and the Gemini fallback path" width="900" />
-  </picture>
-</a>
+**Sign to text**
 
-Generated with [Archify](https://github.com/tt-a1i/archify) from this repository's source (commit `52fe61f`). Every component and arrow cites the file and line range it comes from, and the diagram passed Archify's validation and real-browser checks.
+Open the camera from the dock. MediaPipe tracks your hands and our models match them to letters, numbers and words. Video stays in your browser. This part is still in beta, so expect some wrong or missed signs.
 
-- ▶ **[Watch the walkthrough (MP4, 51 s)](docs/architecture/yap-render-architecture-walkthrough.mp4)**: source passports, downstream reach, the Translator UI → Gemini path, lenses and themes.
-- **[Interactive diagram](docs/architecture/yap-render.html)**: download it and open it in a browser to click components, trace paths and export PNG/SVG.
-- Static exports: [light PNG](docs/architecture/yap-render-architecture-light.png) · [dark PNG](docs/architecture/yap-render-architecture-dark.png) · typed source: [`yap-render.architecture.json`](docs/architecture/yap-render.architecture.json)
+You can also record your own signs at `/sign/train`.
 
-## Getting Started
+![architecture](docs/architecture/yap-render-architecture-light.png)
 
-Requires Node.js 20.9 or later (the minimum for Next.js 16).
+## Run it locally
+
+You need Node 20.9 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Then open http://localhost:3000
 
-Optional: copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (get one at https://aistudio.google.com/apikey) to enable the online translator. Without it, the app still works via the offline fallback.
+If you want the Gemini translator, copy `.env.example` to `.env.local` and add your `GEMINI_API_KEY` ([get one here](https://aistudio.google.com/apikey)). The app works without it too.
 
 ### Docker
-
-Every merge to `main` publishes an image to Docker Hub as `mitarthpathak/yap-render:latest` and `mitarthpathak/yap-render:<commit sha>`.
 
 ```bash
 docker run --rm -p 3000:3000 -e GEMINI_API_KEY=your-key mitarthpathak/yap-render:latest
 ```
 
-Leave out `-e GEMINI_API_KEY=…` to use only the offline translator. To build the image yourself: `docker build -t yap-render .`, adding `--build-arg SITE_URL=https://your-domain` so link previews, `robots.txt` and the sitemap use your address.
+To build it yourself:
 
-## Tech stack
+```bash
+docker build -t yap-render --build-arg SITE_URL=https://your-domain .
+```
 
-Next.js 16 · React 19 · TypeScript · react-three-fiber / three.js · Tailwind CSS · Google Gemini API
+`SITE_URL` is optional, it is used for link previews and the sitemap.
 
-## Project structure
+## Tests
 
-- `app/` — Next.js app router pages and API routes
-- `components/avatar/` — 3D avatar, sign animations, gloss/text conversion
-- `lib/` — ISL translation logic and vocabulary
+```bash
+npm test
+npm run typecheck
+```
+
+Browser tests need the app running in another terminal:
+
+```bash
+npm run test:browser -- http://localhost:3000
+```
+
+## Folders
+
+- `app/` pages and API routes
+- `components/avatar/` avatar, sign animations and text to gloss
+- `components/sign/` camera mode and training pages
+- `lib/` translator, vocabulary and sign recognition
+- `scripts/` data preparation and model training (Python)
+
+Built with Next.js, React, TypeScript, three.js, MediaPipe, Tailwind and Gemini.
+
+## Credits
+
+The sign data comes from public ISL datasets and some of them are only for research/academic use. Sources and licenses are in [SIGN-DATA.md](public/models/SIGN-DATA.md). Avatar credits are in [ATTRIBUTION.md](public/models/ATTRIBUTION.md).
 
 ## Team
 
-Built by Mitarth Pathak, Navneet Singh, Gaurav Soni, Deep Panchal, and Nooren Qureshi.
+Mitarth Pathak, Navneet Singh, Gaurav Soni, Deep Panchal and Nooren Qureshi

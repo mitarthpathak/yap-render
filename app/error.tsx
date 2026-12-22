@@ -1,9 +1,8 @@
-'use client' // Error boundaries must be Client Components
+'use client'
 
 import { useEffect } from 'react'
 
-// Last-resort boundary for the app: a render failure shows a way back instead
-// of a blank page.
+// if something crash then show this insted of blank page
 export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error)

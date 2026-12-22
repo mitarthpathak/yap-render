@@ -5,9 +5,7 @@ type Request = { type: 'init'; origin: string; delegate?: 'GPU' | 'CPU' } | { ty
 const scope = self as unknown as { onmessage: (event: MessageEvent<Request>) => void; postMessage: (message: unknown) => void }
 let hands: GestureRecognizer | null = null, pose: PoseLandmarker | null = null, face: FaceLandmarker | null = null
 const identity = new HandIdentityTracker()
-// Hands run on every frame. Body and face move more slowly and only assist framing and
-// hand identity, so they share the remaining budget: pose every 2nd frame, face every 3rd.
-// A recent result is reused in between; a stale one is dropped.
+// hands run on every frame. pose every 2nd and face every 3rd because they move slow, old result is reused for 400ms
 const POSE_EVERY = 2, FACE_EVERY = 3, REUSE_MS = 400
 let frameCount = 0
 let lastPose: { result: ReturnType<PoseLandmarker['detectForVideo']>; at: number } | null = null

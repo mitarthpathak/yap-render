@@ -18,7 +18,7 @@ const { SampleRecorder } = load('recorder')
 const { extractFeatures } = load('features')
 const { mergeDatasets, emptyDataset } = load('sample-store')
 const { parseDataset } = load('knn-classifier')
-// Synthetic geometry exercises capture gates only; it is not shipped as sign data.
+// fake hand only for tests
 const hand = (x = .2, variant = 1) => Array.from({ length: 21 }, (_, i) => ({ x: x + i * .01, y: .7 - i * .015 * variant, z: i * .001 }))
 const frame = (timestamp, hands = [hand(), hand(.7)]) => ({ timestamp, hands })
 const recorder = (options = {}) => new SampleRecorder('A', 0, { hands: 2, batchId: 'record-test', recordedAt: () => 1234, ...options })

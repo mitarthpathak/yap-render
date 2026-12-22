@@ -2,7 +2,6 @@ import type { Provenance } from './provenance'
 
 export type Landmark = { x: number; y: number; z: number; visibility?: number }
 export type TokenKind = 'word' | 'letter' | 'number'
-/** Which recogniser produced a sign. Scores from different sources are not comparable. */
 export type SignSource = 'word-model' | 'personal-words' | 'thumbs-up-shortcut' | 'letters-numbers'
 export type SignCandidate = { label: string; confidence: number; id?: string; kind?: TokenKind; source?: SignSource }
 export type SignerObservation = {
@@ -23,16 +22,12 @@ export interface SignRecognizer {
   predict(frame: SignFrame): SignPrediction
 }
 
-/** `relation`: two-hand samples only, see extractRelation(). Older samples may lack it. */
 export type SignSample = { id: string; label: string; features: number[]; relation?: number[]; recordedAt?: number } & Provenance
 export type SignDataset = { version: 1; normalization: 'wrist-maxdist-v1'; samples: SignSample[] } & Provenance
-/** One committed recognition. `score` is the source model's own score, named by
- * `basis`; it is not a calibrated probability that the sign is correct.
- * The time span runs from the start of the hands-visible segment to the commit. */
+// one committed sign. score is from its own model (see `basis`), its not a probability
 export type SignEvent = {
   id: string; kind: TokenKind; canonical: string; text: string; source: SignSource
   commit: 'automatic' | 'confirmed'; startedAt: number; endedAt: number
   score?: { value: number; basis: string }
 }
-/** Every character of one sign shares its `sign`; typed characters have none. */
 export type TranscriptToken = { id: string; text: string; kind?: TokenKind; sign?: SignEvent }

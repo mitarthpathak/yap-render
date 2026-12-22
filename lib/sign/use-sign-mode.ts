@@ -11,7 +11,7 @@ function hasConsent() {
 }
 
 export function warmSignModel() {
-  // Neither importing nor initialising the model requests camera access.
+  // only load the model here, dont ask for camera
   void import('./hand-tracker').then(({ warmHandTracker }) => warmHandTracker()).catch(() => {})
 }
 
@@ -40,14 +40,12 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
     if (videoRef.current) videoRef.current.srcObject = null
   }, [])
 
-  // Both the immediate and the late (lazy stage) attachment use this, so a
-  // preview that cannot play always releases the camera and asks for a retry.
+  // if preview cant play then release the camera and ask to retry
   const playPreview = useCallback(async (video: HTMLVideoElement, stream: MediaStream, ticket: number) => {
     if (video.srcObject !== stream) video.srcObject = stream
     try {
       await video.play()
     } catch (error) {
-      // A newer load of the same element replaced this play() call.
       if (error instanceof Error && error.name === 'AbortError') return
       if (ticket !== generation.current) return
       stopCamera()
@@ -73,15 +71,13 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
         video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       })
-      // A permission prompt can resolve after exit, a retry, or backgrounding.
+      // permission can come after user already left, check again
       if (ticket !== generation.current || !activeRef.current || document.hidden) {
         stream.getTracks().forEach((track) => track.stop())
         return
       }
       streamRef.current = stream
-      // Listen before play(): camera loss can happen while playback is pending.
-      // Muted tracks have stopped delivering usable frames; require a fresh tap
-      // rather than leaving a frozen preview and recognition marked as live.
+      // add these before play(), camera can stop while its starting. muted track gives no frames so ask to start again
       const pause = () => {
         if (ticket !== generation.current) return
         stopCamera()
@@ -90,7 +86,6 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
       const tracks = stream.getVideoTracks()
       if (!tracks.length || tracks.some((track) => track.readyState === 'ended')) { pause(); return }
       tracks.forEach((track) => { track.onended = pause; track.onmute = pause })
-      // Without a video yet, the lazily loaded stage attaches and plays it.
       if (videoRef.current) await playPreview(videoRef.current, stream, ticket)
       if (ticket !== generation.current) return
       setStatus('live')
@@ -112,7 +107,7 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
   }, [pageMode])
 
   const close = useCallback((writeUrl = true) => {
-    stopCamera() // The camera light goes off before the reverse animation starts.
+    stopCamera() // turn off camera light before the close animation
     activeRef.current = false
     setActive(false)
     setStatus('idle')
@@ -134,13 +129,13 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
     setActive(true)
     warmSignModel()
     setStatus(consent ? 'idle' : 'primer')
-    // Deep links select the mode; only a deliberate user action starts video.
+    // link only select the mode, camera start only when user click
     if (explicit && consent) void requestCamera()
   }, [requestCamera, updateUrl])
 
   const acceptPrivacy = useCallback(() => {
     privacyAcceptedRef.current = true
-    try { localStorage.setItem(PRIVACY_KEY, 'accepted') } catch { /* Session still works without storage. */ }
+    try { localStorage.setItem(PRIVACY_KEY, 'accepted') } catch {}
     void requestCamera()
   }, [requestCamera])
 
@@ -169,7 +164,7 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
     }
     const visibility = () => { if (document.hidden) suspend() }
     document.addEventListener('visibilitychange', visibility)
-    // A page may enter the back/forward cache without React unmounting.
+    // page can go in back/forward cache without unmount
     window.addEventListener('pagehide', suspend)
     return () => {
       activeRef.current = false
@@ -191,8 +186,7 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
         const controls = Array.from(document.querySelectorAll<HTMLElement>('.sign-stage a[href], .sign-stage button:not(:disabled), .sign-stage input:not(:disabled), .sign-stage select:not(:disabled), .sign-stage textarea:not(:disabled), .sign-stage summary, .sign-stage [tabindex]:not([tabindex="-1"]), .sign-pip-open, .sign-pip-confirm button, .mode-dock button')).filter((element) => element.getClientRects().length > 0 && !(element.closest('.mode-dock') && document.querySelector('.sign-stage.is-expanded')))
         const index = controls.indexOf(document.activeElement as HTMLElement)
         if (!controls.length) return
-        // Focus on another control inside the stage or dock keeps normal tab order;
-        // only focus that escaped the dialog is pulled back in.
+        // only pull focus back if it went outside the dialog
         if (index === -1 && document.activeElement?.closest('.sign-stage, .sign-pip-open, .sign-pip-confirm, .mode-dock')) return
         if (event.shiftKey && index <= 0) { event.preventDefault(); controls[controls.length - 1].focus() }
         else if (!event.shiftKey && (index === controls.length - 1 || index === -1)) { event.preventDefault(); controls[0].focus() }
@@ -204,7 +198,6 @@ export function useSignMode({ surface = 'stage' }: { surface?: 'stage' | 'traini
 
   useEffect(() => {
     if (!pageMode) return
-    // Let the hero paint before idle work; avoid contending with page startup.
     let idle: number | undefined
     const timer = window.setTimeout(() => {
       if ('requestIdleCallback' in window) idle = window.requestIdleCallback(warmSignModel)

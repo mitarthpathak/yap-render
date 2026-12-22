@@ -1,7 +1,4 @@
-/**
- * Fetches a resource and reads its body under one deadline, so a download that
- * stalls fails with `timeoutMessage` instead of leaving recognition loading forever.
- */
+// fetch with timeout for body also, otherwise a stuck download keep loading forever
 export async function fetchWithDeadline<T>(url: string, read: (response: Response) => Promise<T>, timeoutMessage: string, timeoutMs = 30000): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)

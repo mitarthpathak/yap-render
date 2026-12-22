@@ -1,6 +1,5 @@
 import { STORY_JOINTS, STORY_OUTLINE, STORY_SEGMENTS, STORY_SENTENCE } from '@/lib/sign/story-data'
 
-/** Native SVG for mobile and reduced motion: no animation subscriptions or frame work. */
 export function StaticStoryScene({ beat }: { beat: number }) {
   return <svg className="sign-story-scene" viewBox="0 0 640 480" fill="none" aria-hidden="true">
     <circle cx="317" cy="240" r="177" className="sign-story-orbit" /><circle cx="317" cy="240" r="204" className="sign-story-orbit is-outer" />

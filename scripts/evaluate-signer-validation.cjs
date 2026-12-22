@@ -1,7 +1,6 @@
-// Reports Stage 7 metrics from facilitated signer sessions exported by /sign/validate.
-//   node scripts/evaluate-signer-validation.cjs <session.json | folder>... [--json report.json]
-// Sessions hold recognized outputs and timings only. Results describe these
-// signers, devices and conditions; they are not ISL certification.
+// report for sessions exported from /sign/validate
+// node scripts/evaluate-signer-validation.cjs <session.json | folder>... [--json report.json]
+// results are only for these signers and devices, not a certification
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript')
 const validation = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/sign/validation.ts'), 'utf8'), {
@@ -22,7 +21,7 @@ const sessions = new Map(), invalid = []
 for (const file of files) {
   try {
     const session = parseValidationSession(JSON.parse(fs.readFileSync(file, 'utf8')))
-    // The same session exported twice counts once: keep the export with more trials.
+    // if same session is exported 2 times keep the one with more trials
     const known = sessions.get(session.id)
     if (!known || known.trials.length < session.trials.length) sessions.set(session.id, session)
   } catch (error) { invalid.push(`${file}: ${error.message}`) }

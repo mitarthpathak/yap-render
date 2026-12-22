@@ -38,7 +38,6 @@ test('request bodies are refused before an oversized body is buffered', async ()
   await assert.rejects(guard.readBodyText(body('x'.repeat(101)), 100), (error) => error.name === 'BodyTooLargeError')
   const declared = new Request('http://local/api', { method: 'POST', body: 'x', headers: { 'content-length': '5000' } })
   await assert.rejects(guard.readBodyText(declared, 100), (error) => error.name === 'BodyTooLargeError')
-  // A streamed body without a length header stops at the limit.
   let pulled = 0
   const stream = new ReadableStream({ pull(controller) { pulled++; controller.enqueue(new Uint8Array(64)); if (pulled > 1000) controller.close() } })
   await assert.rejects(guard.readBodyText(new Request('http://local/api', { method: 'POST', body: stream, duplex: 'half' }), 256), (error) => error.name === 'BodyTooLargeError')

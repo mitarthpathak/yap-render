@@ -1,4 +1,3 @@
-// Browser regression check: offline translation path end to end in the real page.
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 
 const fakeSpeech = () => {
@@ -28,7 +27,6 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await page.locator('#try-it').scrollIntoViewIfNeeded()
   await page.waitForFunction(() => /ready/.test(document.querySelector('.canvas-badge')?.textContent || ''), null, { timeout: 20000 })
 
-  // Offline engine so no network/AI is involved.
   await page.click('.engine-selector button:has-text("Offline")')
   const input = page.locator('.translator-controls input')
   const status = () => page.textContent('.terminal-footer-live > span[aria-live]')
@@ -53,7 +51,6 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const unsupported = await play('வணக்கம்')
   check('unsupported script is reported', /Could not sign/.test(unsupported.status) && !unsupported.started, unsupported.status)
 
-  // Voice language toggle reaches the recognizer.
   const lang = page.locator('.translator-controls .speech-language')
   check('language toggle defaults to EN', (await lang.textContent()).trim() === 'EN')
   await lang.click()

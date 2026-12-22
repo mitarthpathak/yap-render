@@ -4,11 +4,7 @@ import { useCallback, useEffect } from 'react'
 
 const LEAVE_MESSAGE = 'You have recordings that are not saved yet. Leave and lose them?'
 
-/**
- * Warns before a reload, tab close or in-app link drops recordings that only
- * exist in memory after a failed save. The returned handler cancels a link
- * click when the user chooses to stay, and returns whether leaving goes ahead.
- */
+// ask before leaving if recordings are not saved yet. returns false if user want to stay
 export function useUnsavedGuard(unsaved: boolean) {
   useEffect(() => {
     if (!unsaved) return

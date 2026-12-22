@@ -1,8 +1,3 @@
-/**
- * Indian Sign Language (ISL) Animations: Verbs & Actions
- * - LIVE, WORK, PLAY, WALK, RUN, SIT, STAND, COME_IN, GO_OUT, OPEN, CLOSE, BRING, SEND, RECEIVE, KEEP, USE, MAKE, DO, TRY, NEED_HELP, BEGIN, CHANGE, WAIT_MINUTE, REMEMBER, FORGET, THINK, FEEL, BELIEVE
- */
-
 const finish = (ref) => {
     if (ref.pending === false) {
         ref.pending = true;
@@ -11,7 +6,7 @@ const finish = (ref) => {
 };
 
 export const LIVE = (ref) => {
-    let a = []; // Both 'L' hands slide up chest
+    let a = []; // both 'L' hands slide up chest
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -27,7 +22,7 @@ export const LIVE = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/3, "+"]);
     ref.animations.push(a);
 
-    a = []; // Slide up
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/2.5, "-"]);
     ref.animations.push(a);
@@ -51,7 +46,7 @@ export const LIVE = (ref) => {
 };
 
 export const WORK = (ref) => {
-    let a = []; // Tapping fists at wrists
+    let a = []; // tapping fists at wrists
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -67,16 +62,16 @@ export const WORK = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/3, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/2, "+"]);
-    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]); // Base hand
+    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Tap 1
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     ref.animations.push(a);
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
     ref.animations.push(a);
-    a = []; // Tap 2
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     ref.animations.push(a);
 
@@ -118,12 +113,12 @@ export const PLAY = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/3, "+"]);
     ref.animations.push(a);
 
-    a = []; // Twist 1
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftHand", "rotation", "x", -Math.PI/4, "-"]);
     ref.animations.push(a);
     
-    a = []; // Twist 2
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
@@ -150,18 +145,18 @@ export const PLAY = (ref) => {
 };
 
 export const WALK = (ref) => {
-    let a = []; // Hands flapping alternatively mimicking walking
+    let a = []; // hands flapping alternatively mimicking walking
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]); // Downward
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/6, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/6, "+"]); 
     ref.animations.push(a);
 
     a = [];
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]); // Up
-    a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/4, "+"]); // Down
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]);
+    a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
     
     a = [];
@@ -181,7 +176,7 @@ export const WALK = (ref) => {
 };
 
 export const RUN = (ref) => {
-    let a = []; // Both hands hook L shapes, moving forward quickly
+    let a = []; // both hands hook L shapes, moving forward quickly
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -197,7 +192,7 @@ export const RUN = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Quick push forward
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/5, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4.5, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "-"]);
@@ -223,7 +218,7 @@ export const RUN = (ref) => {
 };
 
 export const SIT = (ref) => {
-    let a = []; // Right U hand shape overlapping left U handshape (like CHAIR but faster/once)
+    let a = []; // right U hand shape overlapping left U handshape (like CHAIR but faster/once)
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigLeftHandIndex1", "rotation", "z", Math.PI/2, "+"]);
@@ -237,7 +232,7 @@ export const SIT = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/2, "+"]); 
     ref.animations.push(a);
 
-    a = []; // Sit down motion
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
     a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "-"]);
     ref.animations.push(a);
@@ -259,20 +254,20 @@ export const SIT = (ref) => {
 };
 
 export const STAND = (ref) => {
-    let a = []; // Upside down V standing on left palm
+    let a = []; // upside down V standing on left palm
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/2, "-"]); // Pointing down
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/2, "-"]);
     
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]); // Flat palm up
+    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Land on palm
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3.5, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     ref.animations.push(a);
@@ -292,7 +287,7 @@ export const STAND = (ref) => {
 };
 
 export const COME_IN = (ref) => {
-    let a = []; // Sweep hand towards body
+    let a = []; // sweep hand towards body
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightArm", "rotation", "z", Math.PI/5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
@@ -300,7 +295,7 @@ export const COME_IN = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Pull in
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/2.5, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
@@ -317,19 +312,19 @@ export const COME_IN = (ref) => {
 };
 
 export const GO_OUT = (ref) => {
-    let a = []; // Pointing/sweeping away
+    let a = []; // pointing/sweeping away
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/3, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]); // Pointing back/in
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Push out
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]); // Point out
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3.5, "-"]);
     ref.animations.push(a);
 
@@ -346,7 +341,7 @@ export const GO_OUT = (ref) => {
 };
 
 export const OPEN = (ref) => {
-    let a = []; // Hands flat together, swing apart like double doors
+    let a = []; // hands flat together, swing apart like double doors
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
@@ -357,7 +352,7 @@ export const OPEN = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Swing open
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     ref.animations.push(a);
@@ -378,7 +373,7 @@ export const OPEN = (ref) => {
 };
 
 export const CLOSE = (ref) => {
-    let a = []; // Opposite of OPEN
+    let a = []; // opposite of OPEN
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
@@ -391,7 +386,7 @@ export const CLOSE = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "z", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Swing closed
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "-"]);
     ref.animations.push(a);
@@ -412,7 +407,7 @@ export const CLOSE = (ref) => {
 };
 
 export const BRING = (ref) => {
-    let a = []; // Both hands cup shape pulling in
+    let a = []; // both hands cup shape pulling in
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/4, "+"]);
@@ -423,11 +418,11 @@ export const BRING = (ref) => {
     a.push(["mixamorigLeftHandPinky1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]); // Palm up cupped
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Pull in
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/3, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
@@ -454,20 +449,20 @@ export const BRING = (ref) => {
 };
 
 export const SEND = (ref) => {
-    let a = []; // Flick right hand forward
+    let a = []; // flick right hand forward
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/3, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]); // Wrist cocked back
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/6, "-"]);
     ref.animations.push(a);
 
-    a = []; // Flick out and open fingers
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]); // Flick forward
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandIndex1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", 0, "-"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", 0, "-"]);
@@ -483,14 +478,14 @@ export const SEND = (ref) => {
 };
 
 export const RECEIVE = (ref) => {
-    let a = []; // Both hands open, pull in and close
+    let a = []; // both hands open, pull in and close
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "-"]);
-    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]); // Palm up
+    a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Pull in and close
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/6, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
@@ -539,7 +534,7 @@ export const KEEP = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Hit right onto left
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     ref.animations.push(a);
 
@@ -574,10 +569,10 @@ export const USE = (ref) => {
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
-    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]); // Flat base
+    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Circle right over left
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
     
@@ -606,7 +601,7 @@ export const USE = (ref) => {
 };
 
 export const MAKE = (ref) => {
-    let a = []; // Fists stacking on each other and twisting
+    let a = []; // fists stacking on each other and twisting
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -624,11 +619,11 @@ export const MAKE = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Twist 1
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
     
-    a = []; // Twist 2
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/8, "-"]);
     ref.animations.push(a);
 
@@ -654,7 +649,7 @@ export const MAKE = (ref) => {
 };
 
 export const DO = (ref) => {
-    let a = []; // Both 'C' hands facing down, swiping side to side
+    let a = []; // both 'C' hands facing down, swiping side to side
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/4, "+"]);
@@ -666,18 +661,18 @@ export const DO = (ref) => {
     
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]); // Palms down
+    a.push(["mixamorigRightHand", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigLeftHand", "rotation", "x", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Swipe right
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "z", -Math.PI/6, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "z", -Math.PI/6, "-"]);
     ref.animations.push(a);
     
-    a = []; // Swipe left
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "z", Math.PI/6, "+"]);
     a.push(["mixamorigLeftArm", "rotation", "z", Math.PI/6, "+"]);
     ref.animations.push(a);
@@ -705,7 +700,7 @@ export const DO = (ref) => {
 };
 
 export const TRY = (ref) => {
-    let a = []; // Both T-hands pushing forward
+    let a = []; // both T-hands pushing forward
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -721,7 +716,7 @@ export const TRY = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Push forward
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/6, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "+"]);
@@ -749,7 +744,7 @@ export const TRY = (ref) => {
 };
 
 export const NEED_HELP = (ref) => {
-    let a = []; // Both hands flat palms up, moving up (like NEED/WANT + HELP)
+    let a = []; // both hands flat palms up, moving up (like NEED/WANT + HELP)
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/3, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
@@ -758,7 +753,7 @@ export const NEED_HELP = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Lift up
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6, "-"]);
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/6, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
@@ -777,7 +772,7 @@ export const NEED_HELP = (ref) => {
 };
 
 export const BEGIN = (ref) => {
-    let a = []; // Right index twists between left index/middle fingers (START)
+    let a = []; // right index twists between left index/middle fingers (START)
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -792,7 +787,7 @@ export const BEGIN = (ref) => {
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Twist
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
@@ -815,7 +810,7 @@ export const BEGIN = (ref) => {
 };
 
 export const CHANGE = (ref) => {
-    let a = []; // Both 'X' hands twisting
+    let a = []; // both 'X' hands twisting
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/4, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -833,7 +828,7 @@ export const CHANGE = (ref) => {
     a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/2, "-"]);
     ref.animations.push(a);
 
-    a = []; // Twist around each other
+    a = [];
     a.push(["mixamorigRightHand", "rotation", "y", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
@@ -867,11 +862,11 @@ export const WAIT_MINUTE = (ref) => {
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Bob forward
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/6, "-"]);
     ref.animations.push(a);
     
-    a = []; // Back
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
@@ -886,7 +881,7 @@ export const WAIT_MINUTE = (ref) => {
 };
 
 export const REMEMBER = (ref) => {
-    let a = []; // Thumb from forehead to thumb of left hand
+    let a = []; // thumb from forehead to thumb of left hand
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
@@ -896,15 +891,15 @@ export const REMEMBER = (ref) => {
     a.push(["mixamorigLeftHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigLeftHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     
-    a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]); // Forehead
+    a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
     
-    a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]); // Base hand
+    a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "y", -Math.PI/4, "+"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Right thumb touches left thumb
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
@@ -931,13 +926,13 @@ export const REMEMBER = (ref) => {
 };
 
 export const FORGET = (ref) => {
-    let a = []; // Right hand wipes across forehead and closes to A
+    let a = []; // right hand wipes across forehead and closes to A
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/2, "+"]);
     ref.animations.push(a);
 
-    a = []; // Wipe and close
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "z", -Math.PI/4, "-"]);
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
@@ -959,7 +954,7 @@ export const FORGET = (ref) => {
 };
 
 export const THINK = (ref) => {
-    let a = []; // Index finger tapping forehead
+    let a = []; // index finger tapping forehead
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
@@ -968,13 +963,13 @@ export const THINK = (ref) => {
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Tap
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.2, "-"]);
     ref.animations.push(a);
     a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
     ref.animations.push(a);
-    a = []; // Tap
+    a = [];
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2.2, "-"]);
     ref.animations.push(a);
 
@@ -990,17 +985,17 @@ export const THINK = (ref) => {
 };
 
 export const FEEL = (ref) => {
-    let a = []; // Middle finger swiping up chest
+    let a = []; // middle finger swiping up chest
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);
-    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]); // Pointing to chest
+    a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     ref.animations.push(a);
 
-    a = []; // Swipe up
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     ref.animations.push(a);
 
@@ -1017,21 +1012,21 @@ export const FEEL = (ref) => {
 };
 
 export const BELIEVE = (ref) => {
-    let a = []; // Forehead to clasped hands
+    let a = []; // forehead to clasped hands
     a.push(["mixamorigRightHandIndex1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandMiddle1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandRing1", "rotation", "z", Math.PI/2, "+"]);
     a.push(["mixamorigRightHandPinky1", "rotation", "z", Math.PI/2, "+"]);
-    a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]); // Forehead
+    a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/2.5, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/2, "+"]);
     a.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
     
     a.push(["mixamorigLeftArm", "rotation", "x", -Math.PI/4, "-"]);
     a.push(["mixamorigLeftForeArm", "rotation", "x", Math.PI/4, "+"]);
-    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]); // Cup
+    a.push(["mixamorigLeftHand", "rotation", "y", -Math.PI/4, "-"]);
     ref.animations.push(a);
 
-    a = []; // Bring right down into left
+    a = [];
     a.push(["mixamorigRightArm", "rotation", "x", -Math.PI/4, "+"]);
     a.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/4, "-"]);
     a.push(["mixamorigRightForeArm", "rotation", "y", Math.PI/4, "-"]);

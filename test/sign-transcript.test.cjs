@@ -1,5 +1,4 @@
-// Transcript events, correction, undo and sentence safeguards. Labels here are
-// synthetic transcript inputs, not ISL recognition evidence.
+// made up transcript inputs, not real recognition results
 const { test } = require('node:test'), assert = require('node:assert/strict')
 const fs = require('node:fs'), path = require('node:path')
 const { loadModule } = require('./load-module.cjs')
@@ -17,7 +16,7 @@ const sign = (text, kind, extra = {}) => {
 const run = (state, ...actions) => actions.reduce(transcriptReducer, state)
 const commit = (text, kind, extra) => ({ type: 'commit', token: sign(text, kind, extra), words: false })
 const text = state => state.tokens.map(token => token.text).join('')
-// Module values come from another VM realm; compare their plain JSON shape.
+// values come from other vm so compare as plain json
 const same = (actual, expected, message) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected, message)
 
 test('committed signs keep kind, canonical label, readable text, source, time span and score basis', () => {

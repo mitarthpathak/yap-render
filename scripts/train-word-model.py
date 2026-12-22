@@ -1,8 +1,8 @@
-"""Train the camera's temporal classifier from real ISL recordings.
+"""trains the word model from real isl recordings.
 
-Dependencies: numpy scikit-learn h5py mediapipe opencv-python
-Run: python scripts/train-word-model.py
-No avatar geometry or invented labelled poses are used as observations.
+needs: numpy scikit-learn h5py mediapipe opencv-python
+run: python scripts/train-word-model.py
+avatar animations are never used as training data
 """
 import collections
 import concurrent.futures
@@ -29,21 +29,18 @@ DICTIONARY = 'https://huggingface.co/datasets/Vignesh3816/Indian_Sign_Language_D
 DIM = 135
 CACHE.mkdir(exist_ok=True)
 ISL500_USERS = range(1, 16)
-# Signer-disjoint partitions, fixed before this split was evaluated. Calibration
-# signers choose the gates and which classes may auto-accept; test signers are
-# only used to report the chosen model. Augmentations inherit their clip's side.
+# split is by signer. calibration signers are for choosing gates and auto accept words,
+# test signers are only for final numbers. augmented clips stay in same side
 CALIBRATION = ('isl500-12', 'isl500-13')
 TEST = ('isl500-4', 'isl500-5', 'isl500-14', 'isl500-15', 'include-test')
 PRECISION_TARGET = .95
-# A class auto-accepts only with this much calibration evidence (docs/sign-data-collection.md).
+# minimum calibration needed for auto accept (docs/sign-data-collection.md)
 MIN_TRAIN_SIGNERS, MIN_CALIBRATION_CLIPS = 3, 10
-# The live recognizer's trailing windows (lib/sign/temporal-recognizer.ts),
-# sampled from 30 fps sources at roughly its 10 Hz frame rate.
+# same windows as lib/sign/temporal-recognizer.ts, app runs around 10 Hz and source is 30 fps
 WINDOW_SECONDS = (.6, 1, 1.6, 2.4, 3.8)
 RUNTIME_STEP = 3
 FOREST = dict(n_estimators=64, max_leaf_nodes=1024, max_features=.25)
-# Shared source glosses are one class rather than competing labels: the ISLRTC
-# dictionary records House/Home and Start/Begin as one sign each.
+# islrtc dictionary has one sign for House/Home and Start/Begin so merge them
 ALIAS_LABELS = {'HOUSE': 'HOME', 'BEGIN': 'START'}
 ALIASES = {
     'HOME': ['H/House_Home.mp4'], 'HOUSE': ['H/House_Home.mp4'],
@@ -158,8 +155,7 @@ def trim(raw):
     if len(indices) < 5:
         return None
     raw = raw[indices[0]:indices[-1]+1]
-    # Short detector gaps are interpolated between two measured observations.
-    # Entire absent hands remain absent; no synthetic labelled hand is created.
+    # fill only small gaps between two real frames, missing hand stay missing
     valid = np.isfinite(raw).all(axis=(2, 3)) & np.any(raw != 0, axis=(2, 3))
     raw = np.nan_to_num(raw).copy()
     for hand in range(2):
@@ -172,7 +168,7 @@ def trim(raw):
 
 
 def deployed_scores(nodes, roots, label_count, features):
-    """Class scores from the shipped float32 node table, walked the way the browser forest walks it."""
+    """scores from the shipped float32 nodes, same way as browser do it"""
     scores = np.zeros((len(features), label_count))
     for root in roots:
         indices = np.full(len(features), root, dtype=int)
@@ -188,7 +184,6 @@ def deployed_scores(nodes, roots, label_count, features):
 
 
 def deployed_metrics(nodes, roots, labels, features, expected, threshold, margin_gate):
-    """Validation numbers for the deployed binary, so the manifest matches what ships."""
     scores = deployed_scores(nodes, roots, len(labels), features)
     rank = np.argsort(scores, axis=1); best = scores[np.arange(len(scores)), rank[:, -1]]
     margin = best - scores[np.arange(len(scores)), rank[:, -2]]
@@ -200,7 +195,6 @@ def deployed_metrics(nodes, roots, labels, features, expected, threshold, margin
 
 
 def runtime_windows(raw):
-    """The trailing windows the browser scores when hands are lowered after a sign."""
     frames = raw[::RUNTIME_STEP]
     frames = frames[np.any(frames != 0, axis=(1, 2, 3))]
     windows, sizes = [], set()
@@ -212,7 +206,6 @@ def runtime_windows(raw):
 
 
 class Scored:
-    """Clip and runtime-window forest scores for one partition."""
     def __init__(self, nodes, roots, labels, records):
         self.labels = np.array(labels); self.expected = np.array([r['label'] for r in records])
         self.signers = np.array([r['signer'] for r in records])
@@ -224,14 +217,11 @@ class Scored:
         rank = np.argsort(scores, axis=1); rows = np.arange(len(scores))
         self.owner, self.window_label = owner, self.labels[rank[:, -1]]
         self.confidence = scores[rows, rank[:, -1]]; self.margin = self.confidence - scores[rows, rank[:, -2]]
-        # Windows are shortest first, so each clip's last window spans the whole buffered sign.
         longest = np.cumsum([len(w) for w in windows]) - 1
         self.whole_label = self.window_label[longest[owner]]
 
     def decide(self, threshold, margin, eligible=None, agree=True):
-        """Mirror of the worker: the most confident accepted window, else no word.
-        With `agree`, a shorter window only counts when the whole buffered sign has
-        the same top label, so a fragment of a sign cannot stand in for it."""
+        """same logic as chooseWindow() in lib/sign/temporal-forest.ts"""
         accepted = (self.confidence >= threshold) & (self.margin >= margin) & (self.window_label != '__NONE__')
         if agree:
             accepted &= self.window_label == self.whole_label
@@ -252,7 +242,6 @@ class Scored:
 
 
 def choose_gates(scored):
-    """Most correct calibration accepts at or above the precision target."""
     best = None
     for threshold in np.round(np.arange(.3, .81, .02), 2):
         for margin in (.05, .1, .15, .2):
@@ -295,7 +284,7 @@ def embed(raw):
     frames = np.array([frame_features(frame) for frame in raw], dtype=np.float32)
     at = np.linspace(0, len(frames)-1, 12)
     sampled = np.array([frames[int(np.floor(t))]*(1-(t % 1)) + frames[int(np.ceil(t))]*(t % 1) for t in at])
-    # Statistics + temporal order; exactly mirrored in temporal-features.ts.
+    # keep same as lib/sign/temporal-features.ts
     return np.concatenate([frames.mean(axis=0), frames.std(axis=0), frames.min(axis=0), frames.max(axis=0), sampled.reshape(-1)]).astype(np.float32)
 
 
@@ -314,7 +303,7 @@ def dictionary_extract(item):
     capture = cv2.VideoCapture(str(video))
     fps = capture.get(cv2.CAP_PROP_FPS) or 30
     count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
-    # Explanation videos are not isolated sign labels.
+    # explanation videos are not signs
     if count/fps > 20:
         capture.release()
         return label, path, None
@@ -371,7 +360,7 @@ def main():
         original = available.get(normal(label))
         if not original:
             continue
-        # Every first-round clip of every signer; the `_mnt_` second-round copies are not used.
+        # `_mnt_` files are second round copies, not used
         for user, tree in zip(ISL500_USERS, trees):
             paths = sorted(x['path'] for x in tree if '/_mnt_' not in x['path'] and pathlib.PurePosixPath(x['path']).name.split('__')[0] == original)
             jobs.extend((ALIAS_LABELS.get(label, label), user, path) for path in paths)
@@ -394,7 +383,7 @@ def main():
                 records.append(dict(label=label, signer='dictionary', source=path, raw=raw))
             if index % 10 == 0:
                 print('Dictionary', index+1, '/', len(dictionary_jobs), flush=True)
-    # Cache real sequences before training so experiments never need redownloads.
+    # cache it so we dont download again
     extend_records(records)
     save_records(records)
     train(records, tokens)
@@ -424,7 +413,7 @@ def extend_records(records):
         raw = trim(raw)
         if raw is not None:
             records.append(dict(label='KEEP',signer='canonical-dictionary',source=keep_source,raw=raw))
-    # INCLUDE contributes multiple real performances for gaps in the dictionary.
+    # INCLUDE dataset fill the words which dictionary has less clips of
     import pyarrow.parquet as pq
     index = json.loads((CACHE / 'include-tree.json').read_text())
     for original, label in {'clothing':'CLOTHES', 'parent':'PARENT', 'brother':'BROTHER', 'park':'PARK'}.items():
@@ -467,20 +456,19 @@ def train(records, tokens):
                 zoom = rng.uniform(.85, 1.15)
                 transformed[present] *= zoom
                 transformed[present, :, :2] += rng.uniform(-.04, .04, 2)
-                # Spatial and modest temporal augmentation of this observation.
                 if variation % 2:
                     transformed[present, :, 0] = 1-transformed[present, :, 0]
                 left = int(rng.uniform(0, .08)*len(transformed)); right = max(left+4, int(rng.uniform(.9, 1)*len(transformed)))
                 transformed = transformed[left:right]
             x.append(embed(transformed)); y.append(record['label'])
-    # Empty hands are a genuine no-sign condition and must never produce a word.
+    # no hands should never give a word
     for _ in range(80):
         x.append(embed(np.zeros((12,2,21,3),dtype=np.float32))); y.append('__NONE__')
     print('Training forest:', len(x), 'examples,', len(labels), 'words,', len(x[0]), 'features', flush=True)
     model = ExtraTreesClassifier(**FOREST, class_weight='balanced', n_jobs=4, random_state=20261019)
     model.fit(np.array(x), y)
     classes = list(model.classes_)
-    # Each fixed-width node: feature, threshold, left, right, then top three class/probability pairs.
+    # node: feature, threshold, left, right, then top 3 class/probability
     nodes, roots = [], []
     for estimator in model.estimators_:
         tree = estimator.tree_; base = len(nodes); roots.append(base)
@@ -491,7 +479,7 @@ def train(records, tokens):
                 c=int(top[j]) if j<len(top) else 0;row += [c,float(value[c]) if j<len(top) else 0]
             nodes.append(row)
     binary=np.array(nodes,dtype='<f4');binary.tofile(OUT / 'isl-temporal-forest.bin')
-    # Everything below scores the compressed float32 forest that ships, never the float64 estimator.
+    # from here use the float32 model which ships, not the float64 one
     calibration = Scored(binary, roots, classes, calibration_records)
     threshold, margin = choose_gates(calibration)
     train_signers = {label: len({r['signer'] for r in train_records if r['label'] == label}) for label in labels}
@@ -533,7 +521,7 @@ def train(records, tokens):
     (OUT / 'isl-temporal-model.json').write_text(json.dumps(info,indent=2)+'\n')
     (OUT / 'word-evaluation.json').write_text(json.dumps(evaluation,indent=1)+'\n')
     (OUT / 'temporal-provenance.json').write_text(json.dumps(provenance,indent=0)+'\n')
-    # Real held-out raw landmarks for end-to-end tracker-to-transcript replay.
+    # real clips for scripts/check-word-recognition.cjs
     core = ['HELLO','YES','NO','GOOD','BAD','THANK_YOU','GO','WANT','PLEASE','HELP','SORRY','COME','WATER','EAT','DRINK']
     replay=[r for r in test_records if r['label'] in core]
     (CACHE / 'temporal-replay.json').write_text(json.dumps([{**{k:v for k,v in r.items() if k!='raw'},'hands':r['raw'][::2].tolist()} for r in replay]))

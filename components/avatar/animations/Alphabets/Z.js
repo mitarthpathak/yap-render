@@ -10,7 +10,7 @@ export const Z = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", -Math.PI/10, "-"]);
     animations.push(["mixamorigRightHand", "rotation", "y", Math.PI/4, "+"]);
 
-    animations.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/7, "+"]); //7
+    animations.push(["mixamorigRightForeArm", "rotation", "z", Math.PI/7, "+"]);
     animations.push(["mixamorigRightForeArm", "rotation", "x", Math.PI/18, "+"]);
     
     animations.push(["mixamorigRightArm", "rotation", "x", -Math.PI/6.5, "-"]);
@@ -40,7 +40,7 @@ export const Z = (ref) => {
     animations.push(["mixamorigRightHand", "rotation", "z", 0, "+"]);
     animations.push(["mixamorigRightHand", "rotation", "y", 0, "-"]);
 
-    animations.push(["mixamorigRightForeArm", "rotation", "z", 0, "-"]); //7
+    animations.push(["mixamorigRightForeArm", "rotation", "z", 0, "-"]);
     animations.push(["mixamorigRightForeArm", "rotation", "x", 0, "-"]);
     
     animations.push(["mixamorigRightArm", "rotation", "x", 0, "+"]);

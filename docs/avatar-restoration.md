@@ -6,7 +6,7 @@ All 49 source animation files were restored under `components/avatar/animations/
 164 vocabulary entries, 284 exported word functions including aliases, all 26
 letters, and the original default pose. The locally added 0–9 animations remain.
 `components/avatar/animation-source.json` records source hashes; text hashes
-normalize line endings and an optional UTF-8 BOM.
+are taken without comments, so only the code is compared.
 
 The existing `public/models/ybot.glb` matches the source binary exactly. The human
 face layer also matches the source. Both avatar choices use YBot; Human adds the

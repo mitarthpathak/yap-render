@@ -8,12 +8,9 @@ import { warmSignModel, type PortalOrigin } from '@/lib/sign/use-sign-mode'
 import { signPortalOrigin } from '@/lib/sign/portal'
 
 const items = [
-  // Speak → Sign controls the avatar demo but scrolls to the whole hero, so the
-  // demo sits below the page header instead of against the top edge.
   { id: 'speak', label: 'Speak → Sign', icon: AudioLines, target: 'try-it', scrollTarget: 'top' },
   { id: 'sign', label: 'Sign → Text', icon: Hand, target: null },
   { id: 'how', label: 'How it works', icon: Route, target: 'how-it-works' },
-  // Opens the About Us dialog; its section (#about) marks the item active while in view.
   { id: 'about', label: 'About us', icon: Users, target: 'about' },
 ] as const
 type ItemId = typeof items[number]['id']
@@ -49,8 +46,7 @@ export function Dock({ signActive, cameraLive, onSign, onExit, onAbout }: {
       return
     }
     if (item.id === 'about') {
-      // Leave sign mode first; the dialog opens after its focus return has run.
-      // The card grows out of this dock item, measured once the dock has settled.
+      // close sign mode first then open the dialog, focus has to return before that
       const open = () => onAbout(buttons.current[items.indexOf(item)] ?? null)
       if (signActive) { onExit(); requestAnimationFrame(open) }
       else open()
@@ -60,7 +56,6 @@ export function Dock({ signActive, cameraLive, onSign, onExit, onAbout }: {
     const scroll = () => document.getElementById(('scrollTarget' in item ? item.scrollTarget : item.target)!)?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' })
     if (signActive) {
       onExit()
-      // Scroll once the stage has left its fixed PiP and the page layout is back.
       requestAnimationFrame(() => {
         buttons.current[items.indexOf(item)]?.focus({ preventScroll: true })
         requestAnimationFrame(scroll)

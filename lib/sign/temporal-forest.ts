@@ -5,17 +5,14 @@ export type TemporalModel = {
   version: 1; features: 'hand-temporal-stats-v1'; featureLength: number; nodeWidth: number; nodeCount: number
   roots: number[]; labels: string[]; vocabulary: string[]; threshold: number; margin: number; weights: string
   trainingObservations: number; missing: string[]; sha256?: string
-  /** Classes with calibration evidence. Others are only ever offered as candidates. */
+  // only these words are added automatically, others are just suggested
   autoAccept?: string[]
 }
 export type WordCandidate = { label: string; confidence: number; source?: SignSource }
-/** `top` is the highest-scoring class even when it is rejected or is no-sign. */
 export type ForestResult = { label: string | null; confidence: number; candidates: WordCandidate[]; top?: string }
 
-/** Pick one answer from windows ordered shortest first. The last spans the whole
- * buffered sign; a shorter window counts only when that window's top label is
- * the same, so the tail of one sign cannot be accepted as a different word.
- * Mirrored by Scored.decide in scripts/train-word-model.py. */
+// windows are shortest first and last one is the full sign. short window count only if its top label is same as full one,
+// so end of one sign is not taken as another word. same logic is in scripts/train-word-model.py
 export function chooseWindow(results: readonly ForestResult[]): ForestResult {
   const whole = results.at(-1)?.top
   const accepted = results.filter(result => result.label && result.label === whole).sort((a,b) => b.confidence-a.confidence)[0]
@@ -32,7 +29,6 @@ export class TemporalForest {
       || !Number.isFinite(model.threshold) || model.threshold < .3 || model.threshold > 1 || !Number.isFinite(model.margin) || model.margin < .05
       || model.autoAccept !== undefined && (!Array.isArray(model.autoAccept) || model.autoAccept.some(label => !model.labels.includes(label) || label === '__NONE__'))) throw new Error('The word model is invalid. Please reload recognition.')
     this.autoAccept = model.autoAccept ? new Set(model.autoAccept) : null
-    // Validate every branch once, before the worker handles any live frames.
     for (let offset = 0; offset < nodes.length; offset += 10) {
       if (nodes[offset] >= 0 && (!Number.isInteger(nodes[offset]) || nodes[offset] >= TEMPORAL_FEATURE_SIZE
         || ![nodes[offset+2], nodes[offset+3]].every(child => Number.isInteger(child) && child >= 0 && child < model.nodeCount))) throw new Error('The word model contains an invalid branch.')

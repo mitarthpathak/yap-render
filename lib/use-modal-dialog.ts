@@ -6,11 +6,8 @@ function focusableIn(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => element.getClientRects().length > 0)
 }
 
-/**
- * Modal behaviour for a dialog element: move focus inside on open, keep Tab and
- * Shift+Tab inside, close on Escape, and return focus to the opener on close.
- * The caller makes the page behind the dialog `inert`.
- */
+// focus goes inside on open, tab stay inside, esc close it and focus goes back to the button.
+// caller has to make the page behind inert
 export function useModalDialog(open: boolean, dialogRef: RefObject<HTMLElement | null>, onClose: () => void) {
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])

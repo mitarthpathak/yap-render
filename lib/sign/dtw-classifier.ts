@@ -5,7 +5,6 @@ import { MIN_WORD_SAMPLES, parseWordDataset, trainedWordLabels, WORD_FRAMES, typ
 
 const NONE: SignPrediction = { label: null, confidence: 0 }
 
-/** Banded DTW, O(30 × 13) cells and two rows of working memory per template. */
 export function dtwDistance(a: readonly number[][], b: readonly number[][], hands: number) {
   if (a.length !== WORD_FRAMES || b.length !== WORD_FRAMES) return Infinity
   let previous = new Float64Array(WORD_FRAMES + 1).fill(Infinity)
@@ -21,7 +20,7 @@ export function dtwDistance(a: readonly number[][], b: readonly number[][], hand
   return Math.sqrt(previous[WORD_FRAMES] / WORD_FRAMES)
 }
 
-/** An experimental, personal motion matcher. Scores are similarity, not probability. */
+// matcher for user own recordings, score is similarity not probability
 export class DtwSignRecognizer implements SignRecognizer {
   labels: string[] = []
   sampleCount = 0
@@ -51,7 +50,7 @@ export class DtwSignRecognizer implements SignRecognizer {
     this.samples = dataset.samples.filter((sample) => counts.get(`${sample.label}:${sample.handCount}`)! >= MIN_WORD_SAMPLES)
     this.sampleCount = dataset.samples.length
     this.generation++; this.inFlight = false
-    // Focus/library refresh must preserve a held word, just like a held letter.
+    // refresh should not release the held word
     if (this.latched && !this.samples.some((sample) => sample.label === this.latched!.prediction.label && sample.handCount === this.hands)) this.reset()
   }
   reset() {
@@ -67,10 +66,7 @@ export class DtwSignRecognizer implements SignRecognizer {
       const list = scores.get(sample.label) ?? []
       list.push(dtwDistance(frames, sample.frames, hands)); scores.set(sample.label, list)
     }
-    // Match the closest real performance. Averaging different signers' motion
-    // styles can reject even an exact observed sign because another recording
-    // of that word follows a different trajectory. Keep the distance and
-    // competing-label margin gates below to reject unfamiliar/ambiguous motion.
+    // compare with closest recording, not average. everyone sign same word little different and average was rejecting good ones
     const ranked = [...scores].map(([label, values]) => ({ label, distance: Math.min(...values) })).sort((a, b) => a.distance - b.distance)
     const best = ranked[0], runner = ranked[1]
     if (!best || best.distance > .18) return NONE

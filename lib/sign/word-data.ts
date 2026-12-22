@@ -9,16 +9,13 @@ export const WORD_NORMALIZATION = 'sequence-wrist-motion-v1' as const
 export const MIN_WORD_SAMPLES = 3
 export const MAX_WORD_SAMPLES = 5
 export const MAX_WORD_FILE_BYTES = 64 * 1024 * 1024
-/** The recorder keeps frames at least this far apart... */
 export const WORD_MIN_FRAME_GAP_MS = 65
-/** ...and stops on a longer stall, so a saved motion always lasts between these bounds. */
 export const WORD_MAX_FRAME_GAP_MS = 250
 export const MIN_WORD_DURATION_MS = 1400
 export const MAX_WORD_DURATION_MS = (WORD_FRAMES - 1) * WORD_MAX_FRAME_GAP_MS
 export type WordSample = { id: string; label: string; handCount: 1 | 2; durationMs: number; frames: number[][]; recordedAt?: number } & Provenance
 export type WordDataset = { version: 1; normalization: typeof WORD_NORMALIZATION; samples: WordSample[] } & Provenance
-// Six decimals keep landmark precision far below tracking noise while
-// keeping a full library export well under the import size limit.
+// 6 decimals is enough and keep export under the size limit
 const round = (value: number) => Math.round(value * 1e6) / 1e6 || 0
 export function emptyWordDataset(): WordDataset { return { version: 1, normalization: WORD_NORMALIZATION, samples: [] } }
 
@@ -28,8 +25,7 @@ export function trainedWordLabels(samples: readonly WordSample[]) {
   return [...new Set(samples.filter((sample) => counts.get(`${sample.label}:${sample.handCount}`)! >= MIN_WORD_SAMPLES).map((sample) => sample.label))].sort()
 }
 
-/** Keep private recordings intact in storage. At recognition time, a trained
- * personal word replaces the baseline; incomplete words keep bundled coverage. */
+// user word replace bundled one only when its fully trained
 export function wordRecognitionDataset(bundled: WordDataset, local: WordDataset): WordDataset {
   const personal = new Set(trainedWordLabels(local.samples)), samples: WordSample[] = []
   for (const label of WORD_LABELS) {
@@ -41,7 +37,7 @@ export function wordRecognitionDataset(bundled: WordDataset, local: WordDataset)
   return parseWordDataset({ ...emptyWordDataset(), samples })
 }
 
-/** Separate format: old static-pose files remain unchanged and cannot be misread as words. */
+// different format from static poses so old files are not read as words
 export function parseWordDataset(input: unknown): WordDataset {
   if (!input || typeof input !== 'object') throw new Error('Choose a versioned word recording file.')
   const value = input as Partial<WordDataset>
@@ -69,7 +65,6 @@ export function parseWordDataset(input: unknown): WordDataset {
   return { ...readProvenance(value), ...emptyWordDataset(), samples }
 }
 
-/** Compact JSON, so any library the parser accepts also fits the import limit. */
 export function serializeWordDataset(input: WordDataset) {
   return JSON.stringify(parseWordDataset(input))
 }

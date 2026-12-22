@@ -1,23 +1,19 @@
-// Rig-independent playback rules for the procedural sign tables. AvatarPlayer
-// applies these to three.js bones; the tests run the same code against every
-// exported animation without a browser.
+// queue rules for signs, no three.js here so tests can run it without browser
 import { defaultPose } from './animations/defaultPose'
 
 export type Axis = 'x' | 'y' | 'z'
-/** [bone, 'rotation', axis, target radians, authored direction] — the direction is informational only. */
+// [bone, rotation, axis, target, direction], direction is only for info
 export type SignInstruction = [string, 'rotation', Axis, number, '+' | '-']
 export type SignFrame = SignInstruction[]
 export type BoneDelta = Record<Axis, number>
 export type SignRuntimeLike = { animations: SignFrame[]; characters: string[]; pending: boolean }
 
-/** One phrase handed to the avatar. `append` queues it behind what is playing. */
 export type AvatarRequest = { id: number; phrase: string; append: boolean }
 
-/** Table names are compact Mixamo names; YBot also uses the `mixamorig:` form. */
 export const canonicalBone = (bone: string) => bone.replace(/^mixamorig:?/, '')
 const axisKey = (bone: string, axis: Axis) => `${canonicalBone(bone)}|${axis}`
 
-/** Every sign starts from and returns to defaultPose's values (zero elsewhere). */
+// every sign start and end on this pose
 export const REST_POSE: ReadonlyMap<string, number> = (() => {
   const runtime: SignRuntimeLike = { animations: [], characters: [], pending: true }
   defaultPose(runtime)
@@ -30,11 +26,7 @@ export function restValue(bone: string, axis: Axis) {
   return REST_POSE.get(axisKey(bone, axis)) ?? 0
 }
 
-/**
- * One instruction per bone axis in a frame; a later instruction replaces an
- * earlier one. Two different targets for the same axis in one frame can never
- * both be reached (CONFUSED used to freeze the queue this way).
- */
+// one target per bone axis in a frame, last one wins. CONFUSED had two and the queue was getting freeze
 export function normalizeFrame(frame: SignFrame): SignFrame {
   const byAxis = new Map<string, SignInstruction>()
   for (const instruction of frame) {
@@ -45,12 +37,7 @@ export function normalizeFrame(frame: SignFrame): SignFrame {
   return [...byAxis.values()]
 }
 
-/**
- * Plays one sign's table into `runtime`, normalizes its frames and, when the
- * sign ends with any joint away from rest, adds a closing frame that returns
- * those joints so the next sign starts from the authored neutral pose.
- * Returns the number of frames queued.
- */
+// queue one sign, if some joint is not back at rest then add a closing frame. returns frame count
 export function appendSignFrames(runtime: SignRuntimeLike, play: (runtime: SignRuntimeLike) => void): number {
   const before = runtime.animations.length
   play(runtime)
@@ -68,12 +55,8 @@ export function appendSignFrames(runtime: SignRuntimeLike, play: (runtime: SignR
   return frames.length
 }
 
-/**
- * Moves every instruction of a frame up to `step` radians toward its target,
- * in whichever direction reaches it. (The authored '+'/'-' flags were wrong in
- * several tables and used to make the player skip movements.) Instructions
- * for bones the rig lacks are dropped. Returns true when the frame is done.
- */
+// move each bone max `step` radians to its target. +/- flags in tables were wrong in many places so we ignore them.
+// bones not in rig are dropped, returns true when frame is done
 export function advanceFrame(frame: SignFrame, deltaFor: (bone: string) => BoneDelta | undefined, step: number, moved?: Set<string>): boolean {
   for (let index = 0; index < frame.length;) {
     const [bone, , axis, target] = frame[index]
@@ -94,7 +77,7 @@ export function advanceFrame(frame: SignFrame, deltaFor: (bone: string) => BoneD
   return frame.length === 0
 }
 
-/** Per-frame step that keeps signing speed independent of the display refresh rate. */
+// same signing speed on any refresh rate
 export function stepForElapsed(elapsedMs: number, speed: number) {
   const nominalFrame = 1000 / 60
   return 0.05 * speed * (Math.min(Math.max(elapsedMs, 0), 100) / nominalFrame)

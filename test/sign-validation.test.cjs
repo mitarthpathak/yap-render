@@ -1,5 +1,4 @@
-// Validation-session metrics. Every session here is synthetic test input, not a
-// signer result; none of it may be reported as validation evidence.
+// all sessions here are fake, dont report these numbers as real results
 const { test } = require('node:test'), assert = require('node:assert/strict')
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync } = require('node:child_process')
 const { loadModule } = require('./load-module.cjs')

@@ -4,8 +4,7 @@ import { readableSignLabel } from '../islVocabulary'
 export const MAX_TRANSCRIPT_LENGTH = 1200
 const MAX_HISTORY = 50
 
-/** Keep a word's text as characters, so limits, backspace and the text API stay consistent.
- * A boundary space belongs to the sign that needed it, so removing the sign removes both. */
+// word is stored as characters so limit and backspace work same. space before belong to the sign, both get removed together
 export function appendRecognizedToken(current: TranscriptToken[], token: TranscriptToken, words: boolean): TranscriptToken[] {
   const word = token.kind ? token.kind === 'word' : words
   if (!word && !token.kind) return current.length < MAX_TRANSCRIPT_LENGTH ? [...current, token] : current
@@ -20,8 +19,6 @@ export function appendRecognizedToken(current: TranscriptToken[], token: Transcr
 
 export type TranscriptSign = { sign: SignEvent; text: string; intact: boolean }
 
-/** Committed signs in transcript order. A sign whose characters were edited or split is not intact;
- * text typed between a sign and its own boundary space does not count as a change. */
 export function transcriptSigns(tokens: readonly TranscriptToken[]): TranscriptSign[] {
   const signs = new Map<string, { sign: SignEvent; text: string; indices: number[] }>()
   tokens.forEach((token, index) => {
@@ -35,7 +32,7 @@ export function transcriptSigns(tokens: readonly TranscriptToken[]): TranscriptS
     intact: indices.every((index, i) => !i || index === indices[i - 1] + 1) && text.trim() === readableSignLabel(sign.text) }))
 }
 
-/** Fingerspelled groups, which sentence cleanup must copy exactly (names, unknown words). */
+// spelled words like names, sentence cleanup should not change them
 export function spelledTerms(tokens: readonly TranscriptToken[]): string[] {
   const terms = new Set<string>()
   let term = ''
@@ -48,11 +45,10 @@ export function spelledTerms(tokens: readonly TranscriptToken[]): string[] {
 
 export function removeSign(tokens: TranscriptToken[], id: string): TranscriptToken[] {
   const next = tokens.filter(token => token.sign?.id !== id)
-  // Removing the first sign must not leave its successor's boundary space at the start.
   return next[0]?.text === ' ' && tokens[0]?.text !== ' ' ? next.slice(1) : next
 }
 
-/** Typed corrections keep the metadata of every untouched character before and after the change. */
+// keep the metadata of characters which are not edited
 export function editTokens(tokens: TranscriptToken[], text: string, serial: number): TranscriptToken[] {
   const next = Array.from(text).slice(0, MAX_TRANSCRIPT_LENGTH)
   let start = 0, end = 0
@@ -65,12 +61,9 @@ export function editTokens(tokens: TranscriptToken[], text: string, serial: numb
 
 export type TranscriptState = {
   tokens: TranscriptToken[]
-  /** Earlier transcripts, newest last, each with the change that replaced it. */
   history: { tokens: TranscriptToken[]; label: string }[]
   serial: number
-  /** Consecutive keystrokes in the editor form one undo step. */
   editing: boolean
-  /** Polite screen reader message for the latest committed change only. */
   announcement: { text: string; serial: number }
 }
 export type TranscriptAction =
