@@ -18,7 +18,8 @@ export function normalizeHindi(word) {
   return String(word).normalize("NFC").replace(NUKTA, "").replace(CHANDRABINDU, "ं");
 }
 
-const LEXICON_SOURCE = {
+/** Hindi words for each sign, space separated. */
+export const LEXICON_SOURCE = {
   YOU: "तुम आप तू तुझे तुम्हें आपको तुमको",
   YOUR: "तुम्हारा तुम्हारी तुम्हारे आपका आपकी आपके तेरा तेरी तेरे",
   I: "मैं मुझे मुझको मैंने हम हमें हमको हमने",

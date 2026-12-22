@@ -1,0 +1,37 @@
+.signs-page { max-width: 1280px; min-height: 100dvh; margin: auto; padding: 22px 5vw max(40px, env(safe-area-inset-bottom)); }
+.signs-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.signs-back { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: var(--ink-soft); font-size: .85rem; }
+.signs-back:hover { color: var(--foreground); }
+.signs-heading { max-width: 44rem; padding: 2.4rem 0 2rem; }
+.signs-heading h1 { margin: 0 0 .9rem; font: 400 clamp(2.8rem, 6vw, 4.6rem)/1 var(--font-dm-serif), Georgia, serif; letter-spacing: -.03em; }
+.signs-heading p { margin: 0; color: var(--ink-soft); font-size: .95rem; line-height: 1.65; }
+.signs-layout { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); align-items: start; gap: 2.4rem; }
+.signs-viewer { position: sticky; top: 1.2rem; border: 1px solid #c7cec2; border-radius: 12px; overflow: hidden; background: #f8f8f6; }
+.signs-canvas { position: relative; height: min(460px, 58dvh); background: #efede7; }
+.signs-now { display: flex; align-items: center; gap: .9rem; min-height: 4.4rem; padding: .8rem 1rem; border-top: 1px solid #c7cec2; }
+.signs-now > div { flex: 1 1 auto; min-width: 0; }
+.signs-now strong, .signs-now > div > span { display: block; }
+.signs-now strong { font-size: 1.05rem; }
+.signs-now > div > span { overflow: hidden; color: var(--ink-soft); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.signs-now .terminal-play { flex: 0 0 40px; width: 40px; height: 40px; }
+.signs-now .terminal-speed { flex: 0 0 auto; margin: 0; color: var(--ink-soft); }
+.signs-search { display: flex; align-items: center; gap: .6rem; padding: 0 .9rem; border: 1px solid #c7cec2; background: #fffefa; }
+.signs-search:focus-within { border-color: var(--coral); box-shadow: 0 0 0 2px #ef714f33; }
+.signs-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: none; background: transparent; font-size: 1rem; }
+.signs-count { margin: .7rem 0 0; color: var(--ink-soft); font-size: .8rem; }
+.signs-group { margin-top: 1.7rem; }
+.signs-group h2 { margin: 0 0 .7rem; font: 700 .95rem/1.3 var(--font-dm-sans), sans-serif; letter-spacing: 0; }
+.signs-group ul { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.signs-group button { min-width: 44px; min-height: 40px; padding: 0 .8rem; border: 1px solid #ccd2c8; background: #f8f8f6; color: var(--foreground); cursor: pointer; font: 600 .78rem var(--font-dm-sans), sans-serif; }
+.signs-group button:hover { border-color: var(--foreground); }
+.signs-group button[aria-pressed="true"] { border-color: var(--foreground); background: var(--lime); }
+.signs-empty { margin-top: 1.6rem; color: var(--ink-soft); line-height: 1.6; }
+.signs-empty a { color: var(--coral-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 860px) {
+  .signs-heading { padding: 1.2rem 0 1.3rem; }
+  .signs-layout { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
+  .signs-viewer { top: 0; z-index: 3; margin: 0 -5vw; border-width: 1px 0; border-radius: 0; }
+  .signs-canvas { height: 36dvh; min-height: 210px; }
+  .signs-now { min-height: 0; padding: .55rem 5vw; }
+  .signs-group button { min-height: 44px; }
+}
