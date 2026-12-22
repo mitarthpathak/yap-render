@@ -94,7 +94,7 @@
 .site-shell.sign-mode-active .hero .sign-avatar-pip .terminal-window, .site-shell.sign-mode-active .hero .sign-avatar-pip .avatar-terminal-body, .site-shell.sign-mode-active .hero .sign-avatar-pip .avatar-workspace { width: 100%; height: 100%; min-height: 0; max-height: none; padding: 0; margin: 0; border: 0; border-radius: 0; background: #efede7; }
 .site-shell.sign-mode-active .hero .sign-avatar-pip .avatar-workspace { flex: 1 1 auto; }
 .site-shell.sign-mode-active .hero .sign-avatar-pip .avatar-workspace .avatar-canvas-shell { width: 100%; height: 100%; min-height: 0; border: 0; }
-.sign-avatar-pip .terminal-chrome, .sign-avatar-pip .translator-controls, .sign-avatar-pip .quick-phrases, .sign-avatar-pip .terminal-footer, .sign-avatar-pip .avatar-command-panel, .sign-avatar-pip .canvas-badge, .sign-avatar-pip .engine-selector, .sign-avatar-pip .avatar-selector, .sign-avatar-pip .terminal-footer-live { display: none !important; }
+.sign-avatar-pip .terminal-chrome, .sign-avatar-pip .translator-controls, .sign-avatar-pip .quick-phrases, .sign-avatar-pip .terminal-footer, .sign-avatar-pip .avatar-command-panel, .sign-avatar-pip .canvas-badge, .sign-avatar-pip .engine-selector, .sign-avatar-pip .avatar-selector, .sign-avatar-pip .gloss-strip, .sign-avatar-pip .terminal-footer-live { display: none !important; }
 /* The picture-in-picture opens the 3D avatar after one confirmation. It sits in
    the inert page, so a button over it (same box) takes the click. */
 .sign-pip-open { position: fixed; z-index: 45; right: 24px; bottom: 105px; width: 170px; height: 210px; padding: 0; border: 0; border-radius: 15px; background: transparent; cursor: pointer; transition: box-shadow .3s var(--ease-out-expo, ease); }

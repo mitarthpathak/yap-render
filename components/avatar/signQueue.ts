@@ -10,8 +10,11 @@ export type SignFrame = SignInstruction[]
 export type BoneDelta = Record<Axis, number>
 export type SignRuntimeLike = { animations: SignFrame[]; characters: string[]; pending: boolean }
 
-/** One phrase handed to the avatar. `append` queues it behind what is playing. */
-export type AvatarRequest = { id: number; phrase: string; append: boolean }
+/**
+ * One phrase handed to the avatar. `append` queues it behind what is playing;
+ * `spell` fingerspells it, so "I" is the letter rather than the pronoun.
+ */
+export type AvatarRequest = { id: number; phrase: string; append: boolean; spell?: boolean }
 
 /** Table names are compact Mixamo names; YBot also uses the `mixamorig:` form. */
 export const canonicalBone = (bone: string) => bone.replace(/^mixamorig:?/, '')
