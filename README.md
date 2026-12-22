@@ -14,7 +14,12 @@ Yap converts spoken or typed English/Hindi into Indian Sign Language, signed liv
 
 - **Input**: live speech (Web Speech API streaming) or typed text.
 - **Translation**: `app/api/translate-isl` calls Gemini to convert text into ISL gloss. If no `GEMINI_API_KEY` is set (or the API is unreachable), the app falls back to an offline rule-based gloss engine (`lib/islTranslator.ts`, `components/avatar/textToGloss.js`).
-- **Signing**: the gloss sequence drives a 3D avatar (`components/avatar/AvatarPlayer.tsx`) built with `react-three-fiber` / `three.js`, playing per-word/per-letter sign animations (including first-person signs and fingerspelling for unknown words).
+- **Signing**: the gloss sequence drives a 3D avatar (`components/avatar/AvatarPlayer.tsx`) built with `three.js`, playing per-word/per-letter sign animations (including first-person signs and fingerspelling for unknown words).
+- **Captions**: a strip over the avatar shows the gloss, highlighting the sign being played and, for a fingerspelled word, the current letter.
+- **Replay and share**: replay the last sentence, or copy a link that opens the app and signs it (`/?text=Where%20is%20the%20hospital`). The text is part of the link, so anyone with the link can read it.
+- **Sign library**: [`/signs`](app/signs/page.tsx) lists every sign the avatar knows. Search in English or Hindi and play any of them.
+
+The offline translator is a set of hand-written rules, and its glosses have not been reviewed by a fluent ISL signer. Treat them as an approximation.
 
 ## Architecture
 
@@ -42,7 +47,21 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Optional: copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (get one at https://aistudio.google.com/apikey) to enable the online translator. Without it, the app still works via the offline fallback.
+Optional: copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (get one at https://aistudio.google.com/apikey) to enable the online translator. Without it, the app still works via the offline fallback. `GEMINI_MODEL` picks the model (default `gemini-2.5-flash`); if Google no longer serves it, the app switches to `gemini-3.5-flash`.
+
+### Tests
+
+```bash
+npm run check
+```
+
+This checks the vocabulary coverage file, types, unit tests and the production build. The browser checks need a running server (`npm run build && npm start`) and Playwright's Chromium (`npx playwright install chromium`):
+
+```bash
+npm run test:browser
+```
+
+Set `PLAYWRIGHT_CHROMIUM` to use a Chromium that is already installed.
 
 ### Docker
 
@@ -56,13 +75,16 @@ Leave out `-e GEMINI_API_KEY=…` to use only the offline translator. To build t
 
 ## Tech stack
 
-Next.js 16 · React 19 · TypeScript · react-three-fiber / three.js · Tailwind CSS · Google Gemini API
+Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemini API
 
 ## Project structure
 
 - `app/` — Next.js app router pages and API routes
 - `components/avatar/` — 3D avatar, sign animations, gloss/text conversion
-- `lib/` — ISL translation logic and vocabulary
+- `components/translator/`, `components/landing/`, `components/signs/` — translator controls and captions, landing page sections, sign library
+- `components/sign/`, `lib/sign/` — camera recognition (Sign → Text)
+- `lib/` — ISL translation logic, vocabulary, speech input and the Gemini client
+- `test/` — unit tests; `test/browser/` holds the browser checks
 
 ## Team
 
