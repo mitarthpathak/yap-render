@@ -27,6 +27,8 @@ function loadModule(file, globals = {}, cache = new Map()) {
   })
   const base = path.dirname(resolved)
   const requireFromModule = (specifier) => {
+    // Tests stand in for npm packages by putting a stub in the cache under the package name.
+    if (cache.has(specifier)) return cache.get(specifier)
     const target = specifier.startsWith('@/') ? specifier.slice(2) : path.join(base, specifier).replace(/\\/g, '/')
     return loadModule(target, globals, cache)
   }
