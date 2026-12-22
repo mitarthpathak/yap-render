@@ -377,7 +377,7 @@ export default function Page() {
     if (options?.append) {
       liveChainRef.current = liveChainRef.current.catch(() => {}).then(() => {
         if (!liveModeRef.current) return
-        showTranslation(translateOffline(text), 'live')
+        showTranslation(translateOffline(text, { fragment: true }), 'live')
       })
       return
     }

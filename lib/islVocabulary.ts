@@ -87,7 +87,8 @@ export function isPlayableToken(token: string): boolean {
 
 /** Spell a word or number character by character, e.g. "Amit" -> "A-M-I-T". Empty when nothing is spellable. */
 export function spellToken(text: string): string {
-  return Array.from(text.toUpperCase().replace(/[^A-Z0-9]/g, '')).join('-')
+  // Accents are removed first, so José is spelled J-O-S-E rather than J-O-S.
+  return Array.from(text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '')).join('-')
 }
 
 /**
