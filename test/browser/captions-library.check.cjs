@@ -67,7 +67,10 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const shared = await open('/?text=hello', { width: 390, height: 844 })
   await badge(shared, 'signing')
   check('shared link brings the avatar into view on a phone', await shared.evaluate(() => { const box = document.querySelector('.avatar-canvas').getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0 }))
-  check('caption clears the avatar picker', await shared.evaluate(() => document.querySelector('.gloss-strip').getBoundingClientRect().bottom <= document.querySelector('.avatar-selector').getBoundingClientRect().top))
+  check('caption clears the quick signs and message box', await shared.evaluate(() => {
+    const caption = document.querySelector('.gloss-strip').getBoundingClientRect()
+    return caption.height > 0 && ['.quick-phrases', '.translator-controls'].every((selector) => caption.bottom <= document.querySelector(selector).getBoundingClientRect().top)
+  }))
   await shared.screenshot({ path: `${OUT}/captions-mobile.png` })
 
   check('no uncaught page errors', errors.length === 0, errors.join('; '))

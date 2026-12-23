@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { DM_Sans, DM_Serif_Display } from 'next/font/google'
 import { SITE_URL } from '@/lib/site-url'
 import './globals.css'
+import './mobile.css'
 
 // Self-hosted at build time by next/font; the stylesheets reference these
 // variables wherever they previously named the families directly.

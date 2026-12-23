@@ -10,7 +10,8 @@ import { STORY_BEATS, storyBeat } from '@/lib/sign/story-data'
 import { StoryScene } from './story-scene'
 import { StaticStoryScene } from './static-story-scene'
 
-const PIN_QUERY = '(min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)'
+// Wide screens pin the copy beside the picture; phones pin a full-screen story.
+const PIN_QUERY = '((min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)) or ((max-width: 760px) and (min-height: 540px) and (prefers-reduced-motion: no-preference))'
 function subscribeLayout(callback: () => void) {
   const query = matchMedia(PIN_QUERY)
   query.addEventListener('change', callback)
@@ -46,7 +47,7 @@ function PinnedStory() {
     const rect = track.current?.getBoundingClientRect()
     if (rect) window.scrollTo({ top: window.scrollY + rect.top + (rect.height - innerHeight) * (index / 4 + .12), behavior: 'smooth' })
   }
-  return <div className="sign-story-track" ref={track} data-story-layout="pinned">
+  return <div className="sign-story-track" ref={track} data-story-layout="pinned" data-chapter={chapter}>
     <div className="sign-story-sticky section-pad">
       <div className="sign-story-copy"><p className="eyebrow"><span className="eyebrow-dot" /> From movement to meaning</p><ol className="sign-story-beats">{STORY_BEATS.map((_, index) => <CopyBeat key={index} index={index} progress={scrollYProgress} />)}</ol><nav className="sign-story-chapters" aria-label="Sign to Text story chapters">{STORY_BEATS.map((_, index) => <Chapter key={index} index={index} active={chapter === index} progress={scrollYProgress} onClick={() => seek(index)} />)}</nav><p className="sign-story-scroll-hint"><ArrowDown size={13} /> Keep scrolling. Follow the thought.</p></div>
       <figure className="sign-story-artboard"><div className="sign-story-artboard-label"><span>Yap / Render</span><span>Sign → Text</span></div>{nearViewport ? <StoryScene progress={scrollYProgress} /> : <StaticStoryScene beat={0} />}<figcaption><span>Concept illustration · example text</span><ShieldCheck size={13} /> On-device tracking</figcaption></figure>
