@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { animate, AnimatePresence, motion } from 'motion/react'
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, ChevronLeft, ChevronRight, Globe2, Hand, LayoutDashboard, LogOut,
-  Maximize2, Menu, Mic, Minimize2, Move3d, Sparkles, UserPlus, UserRound, X,
+  Maximize2, Menu, Mic, Minimize2, Move3d, SlidersHorizontal, Sparkles, UserPlus, UserRound, X,
 } from 'lucide-react'
 import type { AvatarRequest, AvatarState, SignProgress } from '@/components/avatar/AvatarPlayer'
 import { AboutDialog, type AboutOrigin } from '@/components/landing/about-dialog'
@@ -15,6 +15,8 @@ import { CountUp } from '@/components/landing/count-up'
 import { Dock } from '@/components/sign/dock'
 import { ScrollySignToText } from '@/components/sign/scrolly-sign-to-text'
 import { GlossStrip } from '@/components/translator/gloss-strip'
+import { StageSheet } from '@/components/translator/stage-sheet'
+import { STAGE_COLOURS, StageWord, type StageColour } from '@/components/translator/stage-word'
 import { InputControls, PlaybackButtons, SpeedControl } from '@/components/translator/translator-controls'
 import {
   translateToGloss,
@@ -27,6 +29,7 @@ import { readSignedInAccount, signOutLocalAccount, type LocalAccount } from '@/l
 import { readSharedText, shareUrl } from '@/lib/share-link'
 import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
 import { useSignMode } from '@/lib/sign/use-sign-mode'
+import { PHONE_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { useModalDialog } from '@/lib/use-modal-dialog'
 import { SPEECH_LANGUAGES, useSpeechInput } from '@/lib/use-speech-input'
 
@@ -39,6 +42,10 @@ const AVATAR_STATUS: Record<AvatarState, string> = {
   loading: 'loading avatar', signing: 'translation in progress', ready: 'ready — words or A–Z fingerspelling', error: 'avatar unavailable',
 }
 
+// The phone browser's own bars take the colour of the stage (see app/mobile.css).
+const PAGE_COLOUR = '#f5f1e9'
+const STAGE_HEX: Record<StageColour, string> = { coral: '#ef714f', lime: '#d9ed61', ink: '#172020', cream: PAGE_COLOUR }
+
 // One marquee group repeats the promise enough times to outrun the widest screens.
 const promiseWords = ['VOICE', 'SIGN', 'UNDERSTANDING', 'BELONGING']
 const marqueeGroup = Array.from({ length: 5 }, () => promiseWords).flat()
@@ -48,6 +55,8 @@ const features = [
   { icon: Move3d, title: 'See every sign', text: 'Render turns language into expressive Indian Sign Language in real time.' },
   { icon: Globe2, title: 'Reach more people', text: 'Make classrooms, clinics, and conversations feel open to everyone.' },
 ]
+
+const NO_PROGRESS: SignProgress = { signs: [], index: 0, letter: 0 }
 
 const quickPhrases = ['YOU', 'HOME', 'TIME', 'PERSON', 'HELLO', 'HELP', 'THANK YOU', 'YES', 'NO', 'PLEASE', 'SORRY', 'WELCOME', 'GOOD', 'BAD', 'STOP', 'WAIT', 'COME', 'GO', 'WANT', 'NEED', 'LIKE', 'KNOW', 'UNDERSTAND', 'ASK', 'DRINK', 'EAT', 'WATER', 'GIVE', 'TAKE', 'SHOW', 'LOOK', 'SEE', 'LISTEN', 'TALK', 'START', 'FINISH', 'AGAIN', 'SLEEP', 'TOILET', 'DOCTOR', 'HOSPITAL', 'PAIN', 'SCHOOL', 'CLASS', 'TEACHER', 'STUDENT', 'BOOK', 'I', 'MY', 'YOUR', 'MORNING', 'LOVE', 'MEET', 'NAME']
 
@@ -69,6 +78,7 @@ export default function Page() {
   const [avatarOpening, setAvatarOpening] = useState(true)
   const avatarRegionRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
+  const isPhone = useMediaQuery(PHONE_QUERY)
   const heroCopyItem = {
     visible: { opacity: 1, y: 0, filter: 'blur(0px)' },
     hidden: { opacity: 0, y: reducedMotion ? 0 : -24, filter: reducedMotion ? 'blur(0px)' : 'blur(3px)' },
@@ -85,7 +95,7 @@ export default function Page() {
   const [isTranslating, setIsTranslating] = useState(false)
   const [engineUsed, setEngineUsed] = useState<EngineUsed>('online')
   const [translationEngine, setTranslationEngine] = useState<TranslationMode>('online')
-  const [progress, setProgress] = useState<SignProgress>({ signs: [], index: 0, letter: 0 })
+  const [progress, setProgress] = useState<SignProgress>(NO_PROGRESS)
   const [lastGloss, setLastGloss] = useState('')
   const [shared, setShared] = useState(false)
   const [translationNotice, setTranslationNotice] = useState<string | null>(null)
@@ -96,6 +106,7 @@ export default function Page() {
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [isMaximized, setIsMaximized] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [stageSheetOpen, setStageSheetOpen] = useState(false)
   const [aboutOrigin, setAboutOrigin] = useState<AboutOrigin>({ x: 0, y: 0 })
   // Camera mode's avatar picture-in-picture: whether it shows, and whether its
   // "leave camera mode for the 3D avatar?" confirmation is open.
@@ -105,16 +116,19 @@ export default function Page() {
   const authDialogRef = useRef<HTMLElement>(null)
   const dashboardDialogRef = useRef<HTMLElement>(null)
   const aboutDialogRef = useRef<HTMLElement>(null)
+  const stageSheetRef = useRef<HTMLElement>(null)
+  const greetedRef = useRef(false)
   const quickPhrasesRef = useRef<HTMLDivElement>(null)
   const marqueeTrackRef = useRef<HTMLDivElement>(null)
   const lastMaximizedRef = useRef(false)
   const translateAbortRef = useRef<AbortController | null>(null)
   const translationEngineRef = useRef<TranslationMode>('online')
-  const landingDialogOpen = authOpen || (dashboardOpen && !!account) || aboutOpen
+  const landingDialogOpen = authOpen || (dashboardOpen && !!account) || aboutOpen || stageSheetOpen
 
   const closeAuth = useCallback(() => setAuthOpen(false), [])
   const closeDashboard = useCallback(() => setDashboardOpen(false), [])
   const closeAbout = useCallback(() => setAboutOpen(false), [])
+  const closeStageSheet = useCallback(() => setStageSheetOpen(false), [])
   // The About card grows out of whatever opened it (the dock item or the CTA),
   // so its origin is kept as an offset from the viewport centre.
   const openAbout = useCallback((from?: Element | null) => {
@@ -125,6 +139,24 @@ export default function Page() {
   useModalDialog(authOpen, authDialogRef, closeAuth)
   useModalDialog(dashboardOpen && !!account, dashboardDialogRef, closeDashboard)
   useModalDialog(aboutOpen, aboutDialogRef, closeAbout)
+  useModalDialog(stageSheetOpen, stageSheetRef, closeStageSheet)
+
+  // On phones the menu and the maximized sign board fill the screen, so the
+  // page behind them holds still.
+  const screenCovered = isPhone && !sign.active && (menuOpen || isMaximized)
+  useEffect(() => {
+    if (!screenCovered) return
+    if (isMaximized) window.scrollTo({ top: 0, behavior: 'instant' })
+    document.documentElement.style.overflow = 'hidden'
+    return () => { document.documentElement.style.overflow = '' }
+  }, [screenCovered, isMaximized])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
 
   useEffect(() => {
     if (!isMaximized || sign.active || landingDialogOpen) return
@@ -250,6 +282,8 @@ export default function Page() {
     setAuthOpen(false)
     setDashboardOpen(false)
     setAboutOpen(false)
+    setStageSheetOpen(false)
+    setMenuOpen(false)
     setAccountMenuOpen(false)
     setPipConfirm(false)
     cancelPendingTranslation()
@@ -329,6 +363,36 @@ export default function Page() {
     void dispatchTranslation(text)
   }, [dispatchTranslation])
 
+  // On phones the avatar opens the page, so it says hello once. A shared link,
+  // or anything the visitor plays first, takes its place.
+  useEffect(() => {
+    if (!isPhone || greetedRef.current || avatarState !== 'ready') return
+    greetedRef.current = true
+    if (avatarRequestIdRef.current || reducedMotion || sign.active || readSharedText(window.location.search)) return
+    playGloss('HELLO', false)
+  }, [isPhone, avatarState, reducedMotion, sign.active, playGloss])
+
+  // Phones get an empty message box with its hint instead of the sample text.
+  useEffect(() => {
+    if (matchMedia(PHONE_QUERY).matches && !readSharedText(window.location.search)) setTranslation('')
+  }, [])
+
+  // Each sign gets its own backdrop on phones; at rest the stage is coral.
+  const signing = avatarState === 'signing'
+  const stageColour: StageColour = isPhone && signing && !reducedMotion ? STAGE_COLOURS[progress.index % STAGE_COLOURS.length] : 'coral'
+
+  useEffect(() => {
+    if (!isPhone) return
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) return
+    let onStage = true
+    const apply = () => { meta.content = onStage && !sign.active ? STAGE_HEX[stageColour] : PAGE_COLOUR }
+    const observer = new IntersectionObserver(([entry]) => { onStage = entry.isIntersecting; apply() }, { rootMargin: '0px 0px -95% 0px' })
+    if (avatarRegionRef.current) observer.observe(avatarRegionRef.current)
+    apply()
+    return () => { observer.disconnect(); meta.content = PAGE_COLOUR }
+  }, [isPhone, stageColour, sign.active])
+
   const runTranslation = () => {
     void dispatchTranslation(translation)
   }
@@ -394,6 +458,8 @@ export default function Page() {
     setAuthOpen(false)
   }
 
+  // Phones show only what needs attention; the stage itself shows the rest.
+  const alertText = speech.error ?? translationNotice ?? (shared ? 'Link copied' : isTranslating ? 'translating…' : null)
   const statusText = speech.error ?? translationNotice ?? (speech.live ? 'live translation is listening' : AVATAR_STATUS[avatarState])
   // Both workspace layouts show the same controls; the hidden one is inert.
   const inputControls = <InputControls text={translation} speech={speech} onText={editText} onPlay={runTranslation} onLive={toggleLiveMode} />
@@ -403,8 +469,8 @@ export default function Page() {
   return (
     <>
     <a href="#top" className="site-skip-link">Skip to main content</a>
-    <main className={`site-shell has-sign-story ${sign.active ? 'sign-mode-active' : ''}`} inert={sign.active || landingDialogOpen}>
-      <header className="topbar">
+    <main className={`site-shell has-sign-story ${sign.active ? 'sign-mode-active' : ''}`} data-stage={stageColour} data-signing={signing || undefined} data-listening={speech.listening || speech.live || undefined} inert={sign.active || landingDialogOpen}>
+      <header className={menuOpen ? 'topbar is-menu-open' : 'topbar'}>
         <a className="brand" href="#top" aria-label="yap & render home">
           <span className="brand-mark"><img src="/yap-render-logo-mark-96.png" alt="" /></span>
           <span>yap &amp; render</span>
@@ -425,7 +491,7 @@ export default function Page() {
 
       <section className={isMaximized ? 'hero section-pad is-demo-maximized' : 'hero section-pad'} id="top" tabIndex={-1}>
         <motion.div className="hero-copy" initial={false} animate={sign.active ? 'hidden' : 'visible'} variants={{ hidden: { transition: { staggerChildren: reducedMotion ? 0 : .04 } }, visible: { transition: { staggerChildren: reducedMotion ? 0 : .05 } } }}>
-          <motion.p variants={heroCopyItem} className="eyebrow"><span className="eyebrow-dot" /> Language, without limits</motion.p>
+          <motion.p variants={heroCopyItem} className="eyebrow"><span className="eyebrow-dot" /> <span className="eyebrow-wide">Language, without limits</span><span className="eyebrow-phone">Speech to Indian Sign Language</span></motion.p>
           <motion.h1 variants={heroCopyItem} className="hero-title"><span>Say it.</span><span><em>See it.</em></span><span>Share it.</span></motion.h1>
           <motion.p variants={heroCopyItem} className="hero-lede">Yap & Render translates spoken language into Indian Sign Language, so more people can be part of the conversation.</motion.p>
           <motion.div variants={heroCopyItem} className="hero-actions">
@@ -459,6 +525,7 @@ export default function Page() {
                 className={isMaximized ? 'avatar-canvas-shell is-maximized' : 'avatar-canvas-shell'}
                 aria-label="Interactive 3D avatar canvas ready for Indian Sign Language playback"
               >
+                {isPhone && !sign.active && <StageWord progress={signing ? progress : NO_PROGRESS} reduced={reducedMotion} />}
                 {avatarVisited ? <Suspense fallback={<div className="avatar-load-placeholder" role="status">Loading Render…</div>}><AvatarPlayer requests={avatarRequests} model={avatarModel} stopId={stopId} resetId={resetId} speed={speed} lowPower={sign.active} onStateChange={setAvatarState} onProgress={setProgress} /></Suspense> : <div className="avatar-load-placeholder" aria-hidden="true"><Hand size={30} strokeWidth={1.2} /></div>}
                 <span className="canvas-badge"><span className="live-dot" /> ISL AVATAR · {avatarState}</span>
                 <div className={isTranslating ? 'engine-selector is-busy' : 'engine-selector'} role="group" aria-label="Translation engine">
@@ -478,8 +545,10 @@ export default function Page() {
                 </div>
               </aside>
               </div>
+              {/* The live region in the footer already announces this text. */}
+              {alertText && !isMaximized && <p className="stage-alert" aria-hidden="true">{alertText}</p>}
               <div className="translator-controls" inert={isMaximized}>{inputControls}</div>
-              <div className="terminal-footer terminal-footer-live" inert={isMaximized}>{playbackButtons}<span aria-live="polite">{statusText}</span><SpeedControl className="terminal-speed" speed={speed} onSpeed={setSpeed} /><span className="terminal-time">ISL</span></div>
+              <div className="terminal-footer terminal-footer-live" inert={isMaximized}>{playbackButtons}<button type="button" className="terminal-play stage-settings" aria-haspopup="dialog" aria-label="Stage settings" onClick={() => setStageSheetOpen(true)}><SlidersHorizontal size={18} /></button><span aria-live="polite">{statusText}</span><SpeedControl className="terminal-speed" speed={speed} onSpeed={setSpeed} /><span className="terminal-time">ISL</span></div>
               <div className="quick-phrases" aria-label="Try a supported sign" inert={isMaximized}>
                 <button type="button" className="quick-phrases-arrow" onClick={() => scrollQuickPhrases(-1)} aria-label="Show previous signs"><ChevronLeft size={15} /></button>
                 <div ref={quickPhrasesRef} className="quick-phrases-track">
@@ -520,6 +589,9 @@ export default function Page() {
 
     <AnimatePresence>{dashboardOpen && account && <DashboardDialog key="dashboard" dialogRef={dashboardDialogRef} account={account} voiceLanguage={SPEECH_LANGUAGES[speech.language].name} reduced={reducedMotion} onClose={closeDashboard}
       onOpenTranslator={() => { setDashboardOpen(false); document.getElementById('try-it')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }) }} />}</AnimatePresence>
+
+    <AnimatePresence>{stageSheetOpen && <StageSheet key="stage" dialogRef={stageSheetRef} reduced={reducedMotion} model={avatarModel} engine={translationEngine} engineStatus={isTranslating ? 'translating…' : ENGINE_STATUS[engineUsed]} speed={speed}
+      onModel={setAvatarModel} onEngine={chooseTranslationEngine} onSpeed={setSpeed} onReset={resetAvatar} onClose={closeStageSheet} />}</AnimatePresence>
 
     <AnimatePresence>{aboutOpen && <AboutDialog key="about" dialogRef={aboutDialogRef} origin={aboutOrigin} reduced={reducedMotion} onClose={closeAbout} />}</AnimatePresence>
 
