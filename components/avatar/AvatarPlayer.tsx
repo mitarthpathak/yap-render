@@ -71,6 +71,33 @@ const MAX_LIVE_BACKLOG = 8
 // A long live session keeps only this many signs in the caption.
 const MAX_SHOWN_SIGNS = 40
 let nextSignId = 1
+
+const CAMERA_FOV = 31
+/** World height visible per unit of camera distance. */
+const VIEW_HEIGHT = 2 * Math.tan((CAMERA_FOV / 2) * Math.PI / 180)
+// The resting avatar in world units: top of the head, hips, and the width that
+// keeps both hands on screen while signing.
+const HEAD_TOP = .95, HIPS = 0, SIGNING_WIDTH = 1.16
+const TURN_PER_PIXEL = .011, MAX_TURN = 1.4
+
+/**
+ * Places the camera. A container can set --avatar-head and --avatar-hips (px
+ * from the canvas's top and bottom, unitless) to fit the avatar between
+ * overlays; otherwise it gets the standard head-to-hips framing.
+ */
+function frameAvatar(camera: THREE.PerspectiveCamera, mount: HTMLElement, width: number, height: number) {
+  const style = getComputedStyle(mount)
+  const head = parseFloat(style.getPropertyValue('--avatar-head')), hips = parseFloat(style.getPropertyValue('--avatar-hips'))
+  if (!Number.isFinite(head) || !Number.isFinite(hips)) {
+    camera.position.set(0, .62, 3)
+    return
+  }
+  const pixelsPerUnit = Math.max(120, Math.min(width / SIGNING_WIDTH, (height - head - hips) / (HEAD_TOP - HIPS)))
+  // Tall screens leave room to spare; most of it goes below the avatar.
+  const top = head + .3 * Math.max(0, height - head - hips - pixelsPerUnit * (HEAD_TOP - HIPS))
+  camera.position.set(0, HEAD_TOP + (top - height / 2) / pixelsPerUnit, height / pixelsPerUnit / VIEW_HEIGHT)
+}
+
 const FAILURE_MESSAGES: Record<AvatarFailure, string> = {
   webgl: 'The 3D avatar needs WebGL, which this browser or device could not start.',
   load: 'The avatar model could not be loaded.',
@@ -181,7 +208,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
 
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     } catch (error) {
       // No usable WebGL context: show a recoverable notice instead of throwing
       // out of the effect and taking the page down with it.
@@ -191,12 +218,11 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       return
     }
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#efede7')
     // Keep the avatar framed from head through the hips, including when the
     // canvas becomes wider on desktop. The old close-up was centered on the
-    // chest, which cropped the lower body out of the stage.
-    const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 1000)
-    camera.position.set(0, 0.62, 3)
+    // chest, which cropped the lower body out of the stage. The canvas itself
+    // is transparent; its container supplies the backdrop.
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 1000)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
@@ -219,6 +245,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       const width = mount.clientWidth, height = mount.clientHeight
       if (!width || !height) return
       camera.aspect = width / height
+      frameAvatar(camera, mount, width, height)
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
       needsRenderRef.current = true
@@ -226,6 +253,25 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     const resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(mount)
     resize()
+
+    // A sideways swipe turns the avatar to show a sign from another angle; it
+    // faces forward again on release. Vertical swipes still scroll the page.
+    let turnStart: number | null = null
+    let turn = 0
+    const onTurnStart = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || !event.isPrimary) return
+      turnStart = event.clientX - turn / TURN_PER_PIXEL
+    }
+    const onTurn = (event: PointerEvent) => {
+      if (turnStart === null || !event.isPrimary) return
+      turn = Math.max(-MAX_TURN, Math.min(MAX_TURN, (event.clientX - turnStart) * TURN_PER_PIXEL))
+      needsRenderRef.current = true
+    }
+    const onTurnEnd = () => { turnStart = null; needsRenderRef.current = true }
+    mount.addEventListener('pointerdown', onTurnStart)
+    window.addEventListener('pointermove', onTurn, { passive: true })
+    window.addEventListener('pointerup', onTurnEnd)
+    window.addEventListener('pointercancel', onTurnEnd)
 
     let disposed = false
     const loader = new GLTFLoader()
@@ -347,8 +393,11 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         wasSigning = false
         report('ready')
       }
+      if (turnStart === null && turn) turn = Math.abs(turn) < .004 ? 0 : turn * Math.exp(-Math.min(elapsed, 64) / 140)
+      if (runtime.avatar) runtime.avatar.rotation.y = turn
       renderer.render(scene, camera)
-      needsRenderRef.current = false
+      // Keep drawing while the avatar is still turning back.
+      needsRenderRef.current = turnStart === null && turn !== 0
     }
     animationFrame = requestAnimationFrame(animate)
 
@@ -357,6 +406,10 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       readyRef.current = false
       cancelAnimationFrame(animationFrame)
       resizeObserver.disconnect()
+      mount.removeEventListener('pointerdown', onTurnStart)
+      window.removeEventListener('pointermove', onTurn)
+      window.removeEventListener('pointerup', onTurnEnd)
+      window.removeEventListener('pointercancel', onTurnEnd)
       const avatar = runtime.avatar
       if (avatar) {
         // A model switch replays what had not finished (or else the latest
