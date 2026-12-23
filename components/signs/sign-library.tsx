@@ -3,8 +3,11 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Hand, Repeat, Search } from 'lucide-react'
-import type { AvatarRequest, AvatarState } from '@/components/avatar/AvatarPlayer'
+import type { AvatarRequest, AvatarState, SignProgress } from '@/components/avatar/AvatarPlayer'
 import { SpeedControl } from '@/components/translator/translator-controls'
+import { STAGE_COLOURS, StageWord } from '@/components/translator/stage-word'
+import { PHONE_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
 import { SIGN_LIBRARY, WORD_SIGN_COUNT, searchSigns, type LibrarySign } from '@/lib/sign-library'
 
 const AvatarPlayer = lazy(() => import('@/components/avatar/AvatarPlayer').then((module) => ({ default: module.AvatarPlayer })))
@@ -18,7 +21,12 @@ export function SignLibrary() {
   const [requests, setRequests] = useState<AvatarRequest[]>([])
   const [speed, setSpeed] = useState(1)
   const [state, setState] = useState<AvatarState>('loading')
+  const [progress, setProgress] = useState<SignProgress | null>(null)
   const requestIdRef = useRef(0)
+  const isPhone = useMediaQuery(PHONE_QUERY)
+  const reducedMotion = usePrefersReducedMotion()
+  // On phones each sign played gets the next backdrop colour.
+  const plays = requests.at(-1)?.id ?? 0
   const categories = searchSigns(query)
   const count = categories.reduce((sum, { signs }) => sum + signs.length, 0)
 
@@ -40,10 +48,11 @@ export function SignLibrary() {
     </div>
 
     <div className="signs-layout">
-      <section className="signs-viewer" aria-label="Avatar">
+      <section className="signs-viewer" aria-label="Avatar" data-stage={plays && !reducedMotion ? STAGE_COLOURS[(plays - 1) % STAGE_COLOURS.length] : 'coral'}>
         <div className="signs-canvas">
+          {isPhone && progress && <StageWord progress={progress} reduced={reducedMotion} />}
           <Suspense fallback={<div className="avatar-load-placeholder" role="status"><Hand size={30} strokeWidth={1.2} /></div>}>
-            <AvatarPlayer requests={requests} speed={speed} onStateChange={setState} />
+            <AvatarPlayer requests={requests} speed={speed} onStateChange={setState} onProgress={setProgress} />
           </Suspense>
           <span className="canvas-badge"><span className="live-dot" /> ISL AVATAR · {STATUS[state]}</span>
         </div>

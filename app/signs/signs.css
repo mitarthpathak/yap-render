@@ -35,3 +35,31 @@
   .signs-now { min-height: 0; padding: .55rem 5vw; }
   .signs-group button { min-height: 44px; }
 }
+
+/* Phones share the poster stage of the opening screen (see app/mobile.css). */
+@media (max-width: 760px) {
+  .signs-page { padding: max(10px, env(safe-area-inset-top)) var(--phone-gutter) max(40px, env(safe-area-inset-bottom)); }
+  .signs-back { padding: 0 1rem; border-radius: 999px; background: var(--foreground); color: var(--background); font-weight: 700; }
+  .signs-back:hover { color: var(--background); }
+  .signs-heading { padding: 1.8rem 4px 1.4rem; }
+  .signs-heading h1 { font-size: min(23vw, 7rem); line-height: .82; letter-spacing: -.065em; }
+  .signs-heading p { font-size: 1rem; line-height: 1.5; }
+  .signs-layout { gap: 1rem; }
+  .signs-viewer { top: 8px; margin: 0; border: 0; border-radius: var(--phone-round); background: var(--foreground); color: var(--background); box-shadow: 0 14px 34px #17202030; }
+  .signs-canvas { height: 38svh; min-height: 220px; container-type: inline-size; background: var(--stage); transition: background-color .45s ease; }
+  .signs-canvas .avatar-canvas { --avatar-head: 70; --avatar-hips: 6; }
+  .signs-canvas .stage-word { inset: 0; }
+  .signs-canvas .canvas-badge { display: none; }
+  .signs-now { padding: 10px 10px 10px 18px; border: 0; }
+  .signs-now strong { font: 400 1.6rem/1.1 var(--font-dm-serif), Georgia, serif; letter-spacing: -.02em; }
+  .signs-now > div > span { color: #c3cbc4; }
+  .signs-now .terminal-speed { display: none; }
+  .signs-now .terminal-play { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; }
+  .signs-search { min-height: 56px; padding: 0 1.1rem; border-radius: 999px; }
+  .signs-count { margin-left: 4px; font-size: .9rem; }
+  .signs-group h2 { margin-left: 4px; font: 400 1.9rem/1 var(--font-dm-serif), Georgia, serif; letter-spacing: -.03em; }
+  .signs-group ul { gap: 7px; }
+  .signs-group button { min-width: 48px; min-height: 48px; padding: 0 1.05rem; border: 0; border-radius: 999px; background: var(--surface); font-size: .88rem; font-weight: 700; transition: transform .2s var(--ease-spring), background-color .2s ease; }
+  .signs-group button:active { transform: scale(.92); }
+  .signs-group button[aria-pressed="true"] { background: var(--foreground); color: var(--background); }
+}
