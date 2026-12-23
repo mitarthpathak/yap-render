@@ -16,6 +16,7 @@ Yap converts spoken or typed English/Hindi into Indian Sign Language, signed liv
 - **Translation**: `app/api/translate-isl` calls Gemini to convert text into ISL gloss. If no `GEMINI_API_KEY` is set (or the API is unreachable), the app falls back to an offline rule-based gloss engine (`lib/islTranslator.ts`, `components/avatar/textToGloss.js`).
 - **Signing**: the gloss sequence drives a 3D avatar (`components/avatar/AvatarPlayer.tsx`) built with `three.js`, playing per-word/per-letter sign animations (including first-person signs and fingerspelling for unknown words).
 - **Captions**: a strip over the avatar shows the gloss, highlighting the sign being played and, for a fingerspelled word, the current letter.
+- **On phones**: the avatar fills the opening screen. Each sign appears in giant type behind it and changes the stage colour; swipe the avatar sideways to see a sign from another angle. The layout lives in `app/mobile.css`.
 - **Replay and share**: replay the last sentence, or copy a link that opens the app and signs it (`/?text=Where%20is%20the%20hospital`). The text is part of the link, so anyone with the link can read it.
 - **Sign library**: [`/signs`](app/signs/page.tsx) lists every sign the avatar knows. Search in English or Hindi and play any of them.
 
