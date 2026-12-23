@@ -1,10 +1,8 @@
 /**
- * Small, deterministic vocabulary shared by the text-to-gloss layer and the
- * avatar renderer. AI output can use any key here and the renderer receives
- * the canonical uppercase gloss token.
- *
- * A token without a dedicated word animation is still safe: AvatarPlayer
- * fingerspells it with the A-Z animations already in the project.
+ * Base vocabulary the offline engine recognizes even where the avatar has no
+ * dedicated sign (AEROPLANE, DOG…): it lets "dogs" reduce to DOG before the
+ * word is fingerspelled. Signs themselves are listed in lib/islVocabulary.ts;
+ * synonyms are in englishLexicon.js.
  */
 
 const makeGlossEntries = (words) => Object.fromEntries(
@@ -45,48 +43,8 @@ export const WH_QUESTION_DICTIONARY = Object.freeze({
   "how many": ["HOW_MANY"],
 });
 
-// Common variants that the speech recognizer or an AI model may return.
-const DICTIONARY_ALIASES = Object.freeze({
-  airplane: "aeroplane",
-  aeroplanes: "aeroplane",
-  airplanes: "aeroplane",
-  canine: "dog",
-  puppy: "dog",
-  puppies: "dog",
-  automobile: "car",
-  automobiles: "car",
-  vehicle: "car",
-  vehicles: "car",
-  town: "city",
-  towns: "city",
-  bottle: "bottle",
-  bottles: "bottle",
-  "how_many": "how many",
-  "how_much": "how much",
-});
-
 export const ISL_GLOSS_DICTIONARY = Object.freeze({
   ...NOUN_DICTIONARY,
   ...COMMON_TERM_DICTIONARY,
   ...WH_QUESTION_DICTIONARY,
 });
-
-const normalizeDictionaryKey = (value) => String(value || "")
-  .trim()
-  .toLowerCase()
-  .replace(/[_-]+/g, " ")
-  .replace(/\s+/g, " ");
-
-/** Resolve an AI/speech token to one or more canonical ISL gloss tokens. */
-export function getDictionaryGloss(value) {
-  const key = normalizeDictionaryKey(value);
-  const canonicalKey = DICTIONARY_ALIASES[key] || key;
-  return ISL_GLOSS_DICTIONARY[canonicalKey] || null;
-}
-
-export const DICTIONARY_COUNTS = Object.freeze({
-  nouns: Object.keys(NOUN_DICTIONARY).length,
-  commonTerms: Object.keys(COMMON_TERM_DICTIONARY).length,
-  whQuestions: Object.keys(WH_QUESTION_DICTIONARY).length,
-});
-

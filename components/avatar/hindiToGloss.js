@@ -18,7 +18,8 @@ export function normalizeHindi(word) {
   return String(word).normalize("NFC").replace(NUKTA, "").replace(CHANDRABINDU, "ं");
 }
 
-const LEXICON_SOURCE = {
+/** Hindi words for each sign, space separated. */
+export const LEXICON_SOURCE = {
   YOU: "तुम आप तू तुझे तुम्हें आपको तुमको",
   YOUR: "तुम्हारा तुम्हारी तुम्हारे आपका आपकी आपके तेरा तेरी तेरे",
   I: "मैं मुझे मुझको मैंने हम हमें हमको हमने",
@@ -180,12 +181,30 @@ for (const [token, words] of Object.entries(LEXICON_SOURCE)) {
 
 // Copulas, postpositions and particles with no sign of their own.
 const STOPWORDS = new Set(
-  "है हैं हूँ हूं हो था थी थे का की के को से में पर और भी तो ही ने यह ये वह वो रहा रही रहे जी कि लिए एक"
+  "है हैं हूँ हूं हो था थी थे का की के को से में पर और भी तो ही ने यह ये वह वो वे रहा रही रहे जी कि लिए एक"
     .split(" ").map(normalizeHindi),
 );
 
 // Inflection endings tried only when the remaining stem is a known word.
 const SUFFIXES = ["ियों", "ाओं", "ाएं", "ों", "ें", "ीं", "ने", "ना", "ता", "ती", "ते", "ो", "े", "ी", "ा"];
+
+// Counting words. "दो" (two) is also "give", so hindiSentenceToGloss decides by position.
+const NUMBERS = new Map(Object.entries({
+  "दो": "2", "तीन": "3", "चार": "4", "पांच": "5", "छह": "6", "छः": "6", "सात": "7", "आठ": "8", "नौ": "9", "दस": "10",
+  "बीस": "20", "पचास": "50", "सौ": "100", "हज़ार": "1000",
+}).map(([word, digits]) => [normalizeHindi(word), digits]));
+
+const THIRD_PERSON = new Set(["वह", "वो", "वे"]);
+const PEOPLE_AND_PRONOUNS = new Set([
+  "I", "MY", "YOU", "YOUR", "PERSON", "MOTHER", "FATHER", "BROTHER", "SISTER", "FRIEND", "DOCTOR", "TEACHER", "STUDENT",
+  "MAN", "WOMAN", "CHILD", "BOY", "GIRL", "FAMILY", "NEIGHBOR", "POLICE",
+]);
+const VERB_TOKENS = new Set([
+  "GO", "COME", "WANT", "NEED", "LIKE", "KNOW", "UNDERSTAND", "ASK", "DRINK", "EAT", "GIVE", "TAKE", "SHOW", "LOOK", "SEE",
+  "LISTEN", "TALK", "START", "FINISH", "SLEEP", "READ", "WRITE", "LEARN", "LIVE", "PLAY", "WALK", "RUN", "SIT", "STAND",
+  "OPEN", "CLOSE", "BRING", "SEND", "KEEP", "USE", "MAKE", "DO", "TRY", "CHANGE", "REMEMBER", "FORGET", "THINK", "FEEL",
+  "BELIEVE", "LOVE", "MEET", "TELL", "STOP", "WAIT",
+]);
 
 const QUESTION_TOKENS = new Set(["WHAT", "WHY", "WHEN", "WHERE", "WHO", "HOW", "WHICH", "HOW_MUCH", "HOW_MANY"]);
 
@@ -252,12 +271,29 @@ export function hindiSentenceToGloss(sentence, englishWord) {
   const body = [];
   const negation = [];
   const questions = [];
-  for (const raw of words) {
+  const signOf = (index) => (words[index] && DEVANAGARI.test(words[index]) ? lookup(normalizeHindi(words[index])) : null);
+  for (let index = 0; index < words.length; index += 1) {
+    const raw = words[index];
     if (!DEVANAGARI.test(raw)) {
       body.push(...englishWord(raw));
       continue;
     }
-    const token = lookup(normalizeHindi(raw));
+    const word = normalizeHindi(raw);
+    const next = signOf(index + 1);
+    // "दो किताब" is two books; "किताब दो" is give the book.
+    if (NUMBERS.has(word) && (word !== "दो" || (next && !VERB_TOKENS.has(next)))) {
+      body.push(NUMBERS.get(word));
+      continue;
+    }
+    // An opening "क्या" before a person or thing only marks a yes/no question:
+    // "क्या आप ठीक हैं?" asks "are you fine", not "what".
+    if (word === "क्या" && index === 0 && PEOPLE_AND_PRONOUNS.has(next)) continue;
+    // "वह मेरी बहन है", "वह जा रहा है": she/he. Before a thing it means "that".
+    if (THIRD_PERSON.has(word) && (PEOPLE_AND_PRONOUNS.has(next) || VERB_TOKENS.has(next))) {
+      body.push("PERSON");
+      continue;
+    }
+    const token = lookup(word);
     if (token === "") continue;
     if (token === null) {
       // Hyphenated so a romanization such as "GO" is spelled, never signed.
@@ -275,4 +311,43 @@ export function hindiSentenceToGloss(sentence, englishWord) {
 
 export function containsDevanagari(text) {
   return DEVANAGARI.test(String(text));
+}
+
+// Hindi as it is often typed or returned by English speech recognition. Words
+// that are also common English ("to", "main", "the", "do", "hum") only count
+// once another word has shown the sentence is Hindi.
+const ROMANIZED_SOURCE = {
+  "मैं": "mai mein", "मुझे": "mujhe mujhko", "मैंने": "maine", "हमें": "hamein humein", "मेरा": "mera", "मेरी": "meri", "मेरे": "mere",
+  "आप": "aap", "आपका": "aapka", "आपकी": "aapki", "आपके": "aapke", "तुम": "tum", "तुम्हारा": "tumhara", "तुम्हारी": "tumhari", "आपको": "aapko", "तुम्हें": "tumhe",
+  "वह": "woh", "उसे": "usse usko", "है": "hai", "हैं": "hain", "हूं": "hoon hun", "हो": "ho", "था": "tha", "थी": "thi", "रहा": "raha", "रही": "rahi", "रहे": "rahe",
+  "का": "ka", "की": "ki", "के": "ke", "को": "ko", "में": "mein", "और": "aur", "लिए": "liye",
+  "नमस्ते": "namaste namaskar", "धन्यवाद": "dhanyavad dhanyawad dhanyavaad", "शुक्रिया": "shukriya", "हां": "haan", "नहीं": "nahi nahin nai", "मत": "mat",
+  "कृपया": "kripya kripaya", "माफ": "maaf", "अच्छा": "accha acha achha", "अच्छी": "acchi achi", "ठीक": "theek thik", "बुरा": "bura",
+  "क्या": "kya", "क्यों": "kyon kyun kyu", "कब": "kab", "कहां": "kahan kahaan kaha", "कौन": "kaun", "कैसे": "kaise", "कैसा": "kaisa", "कैसी": "kaisi", "कितना": "kitna", "कितने": "kitne",
+  "पानी": "pani paani", "खाना": "khana khaana", "चाय": "chai", "दूध": "doodh", "रोटी": "roti", "चावल": "chawal",
+  "घर": "ghar", "स्कूल": "iskool", "अस्पताल": "aspatal", "बाजार": "bazaar bazar", "दुकान": "dukaan dukan", "शहर": "shehar", "गांव": "gaon",
+  "मां": "maa", "पिता": "pita", "भाई": "bhai", "बहन": "behan bahan", "दोस्त": "dost", "बच्चा": "baccha bachcha", "परिवार": "parivar", "नाम": "naam",
+  "मदद": "madad", "दर्द": "dard", "समय": "samay", "काम": "kaam", "किताब": "kitab kitaab", "पैसा": "paisa", "पैसे": "paise",
+  "चाहिए": "chahiye chahie", "चाहता": "chahta", "चाहती": "chahti", "पसंद": "pasand", "प्यार": "pyar pyaar", "समझ": "samajh", "पता": "pata",
+  "जाना": "jana jaana", "जाओ": "jao", "जा": "ja", "आओ": "aao", "आना": "aana", "आ": "aa", "करो": "karo", "करना": "karna", "कर": "kar", "दो": "do", "दीजिए": "dijiye", "लो": "lo",
+  "खाओ": "khao", "पियो": "piyo", "देखो": "dekho", "सुनो": "suno", "बोलो": "bolo", "बताओ": "batao", "रुको": "ruko", "बैठो": "baitho", "चलो": "chalo", "सोना": "sona",
+  "सुबह": "subah", "फिर": "phir", "जल्दी": "jaldi", "बहुत": "bahut",
+};
+const ROMANIZED = new Map();
+for (const [word, spellings] of Object.entries(ROMANIZED_SOURCE)) for (const spelling of spellings.split(" ")) ROMANIZED.set(spelling, word);
+// Also English words or common names: never enough on their own to mean Hindi.
+const AMBIGUOUS_ROMANIZED = new Set(["ho", "do", "lo", "ka", "ki", "ke", "ko", "mat", "ja", "aa", "hun", "main", "mere", "sona", "pita", "kar", "roti", "chai", "bazaar", "jana", "maa", "nai", "mai", "tum"]);
+
+/**
+ * Rewrites romanized Hindi ("mujhe pani chahiye") in Devanagari, or returns
+ * null when the sentence does not read as Hindi. Words outside the list stay
+ * in Latin letters, so names and English words are handled as before.
+ */
+export function romanizedHindiToDevanagari(sentence) {
+  const words = sentence.trim().split(/\s+/);
+  const keys = words.map((word) => word.toLowerCase().replace(/[^a-z]/g, ""));
+  const certain = keys.filter((key) => ROMANIZED.has(key) && !AMBIGUOUS_ROMANIZED.has(key)).length;
+  const known = keys.filter((key) => ROMANIZED.has(key) || key === "main").length;
+  if (!certain || known * 2 < keys.length) return null;
+  return words.map((word, index) => (keys[index] === "main" ? "मैं" : ROMANIZED.get(keys[index]) ?? word)).join(" ");
 }

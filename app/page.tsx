@@ -1,11 +1,21 @@
 'use client'
 
-import { type FormEvent, lazy, type ReactNode, type RefObject, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { animate, AnimatePresence, motion, useInView, useIsPresent, useMotionValue, useTransform, type Variants } from 'motion/react'
-import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { animate, AnimatePresence, motion } from 'motion/react'
+import {
+  ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, ChevronLeft, ChevronRight, Globe2, Hand, LayoutDashboard, LogOut,
+  Maximize2, Menu, Mic, Minimize2, Move3d, Sparkles, UserPlus, UserRound, X,
+} from 'lucide-react'
+import type { AvatarRequest, AvatarState, SignProgress } from '@/components/avatar/AvatarPlayer'
+import { AboutDialog, type AboutOrigin } from '@/components/landing/about-dialog'
+import { AuthDialog, DashboardDialog, type AuthMode } from '@/components/landing/account-dialogs'
+import { CameraModeTile, PipConfirm } from '@/components/landing/camera-mode'
+import { CountUp } from '@/components/landing/count-up'
 import { Dock } from '@/components/sign/dock'
-import { useSignMode, warmSignModel, type PortalOrigin } from '@/lib/sign/use-sign-mode'
 import { ScrollySignToText } from '@/components/sign/scrolly-sign-to-text'
+import { GlossStrip } from '@/components/translator/gloss-strip'
+import { InputControls, PlaybackButtons, SpeedControl } from '@/components/translator/translator-controls'
 import {
   translateToGloss,
   translateOffline,
@@ -13,89 +23,21 @@ import {
   type TranslationMode,
   type TranslationResult,
 } from '@/lib/islTranslator'
-import { trailingPhrasePrefixLength } from '@/components/avatar/textToGloss'
-import type { AvatarRequest, AvatarState } from '@/components/avatar/AvatarPlayer'
-import { appendSpeechHistory, planLiveCommit, readSpeechResults, type HeardSpeech } from '@/lib/live-speech'
-import {
-  readSignedInAccount,
-  registerLocalAccount,
-  signInLocalAccount,
-  signOutLocalAccount,
-  type LocalAccount,
-} from '@/lib/local-account'
+import { readSignedInAccount, signOutLocalAccount, type LocalAccount } from '@/lib/local-account'
+import { readSharedText, shareUrl } from '@/lib/share-link'
+import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
+import { useSignMode } from '@/lib/sign/use-sign-mode'
 import { useModalDialog } from '@/lib/use-modal-dialog'
-import {
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  Globe2,
-  Hand,
-  LayoutDashboard,
-  LogOut,
-  Maximize2,
-  Menu,
-  Mic,
-  Minimize2,
-  Move3d,
-  Play,
-  Square,
-  Sparkles,
-  MicOff,
-  LogIn,
-  UserPlus,
-  UserRound,
-  X,
-} from 'lucide-react'
+import { SPEECH_LANGUAGES, useSpeechInput } from '@/lib/use-speech-input'
 
-type SpeechRecognitionResult = ArrayLike<{ transcript: string }> & { isFinal?: boolean }
-type SpeechRecognitionConstructor = new () => {
-  continuous: boolean
-  interimResults: boolean
-  lang: string
-  onstart: (() => void) | null
-  onend: (() => void) | null
-  onerror: ((event: { error?: string }) => void) | null
-  onresult: ((event: { resultIndex: number; results: ArrayLike<SpeechRecognitionResult> }) => void) | null
-  start: () => void
-  stop: () => void
-  abort: () => void
-}
-
-type SpeechState = 'idle' | 'starting' | 'listening' | 'stopping'
 // What actually produced the avatar's current phrase, shown in the engine badge.
 type EngineUsed = 'online' | 'offline' | 'fallback' | 'live'
 
 const ENGINE_STATUS: Record<EngineUsed, string> = { online: 'online', offline: 'offline', fallback: 'AI unavailable', live: 'live · offline' }
 
-// Errors after which retrying cannot help, so live mode stops and explains why.
-const SPEECH_ERROR_MESSAGES: Record<string, string> = {
-  'not-allowed': 'Microphone access is blocked. Allow it in your browser settings to use voice input.',
-  'service-not-allowed': 'Microphone access is blocked. Allow it in your browser settings to use voice input.',
-  'audio-capture': 'No microphone was found. Connect one and try again.',
-  'language-not-supported': 'This browser cannot recognise speech in the selected voice language.',
-  network: 'Voice recognition lost its network connection. Check your connection and try again.',
+const AVATAR_STATUS: Record<AvatarState, string> = {
+  loading: 'loading avatar', signing: 'translation in progress', ready: 'ready — words or A–Z fingerspelling', error: 'avatar unavailable',
 }
-const TERMINAL_SPEECH_ERRORS = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'])
-const MAX_SPEECH_RETRIES = 3
-
-type SpeechLang = 'en-IN' | 'hi-IN'
-const SPEECH_LANGUAGES: Record<SpeechLang, { short: string; name: string }> = {
-  'en-IN': { short: 'EN', name: 'English (India)' },
-  'hi-IN': { short: 'HI', name: 'Hindi' },
-}
-
-const team = [
-  { name: 'Mitarth Pathak', role: 'Engineering, UI & 3D', image: null, linkedin: 'https://www.linkedin.com/in/mitarth-pathak/' },
-  { name: 'Navneet Singh', role: 'Technology & AI', image: null, linkedin: 'https://www.linkedin.com/in/navneet-singh99/' },
-  { name: 'Gaurav Soni', role: 'Design & Experience', image: null },
-  { name: 'Deep Panchal', role: 'Product & Vision', image: null, linkedin: 'https://www.linkedin.com/in/deep-panchal-3a1474399/' },
-  { name: 'Nooren Qureshi', role: 'Research & Community', image: null, linkedin: 'https://www.linkedin.com/in/nooren-qureshi-803a27381/' },
-]
-
-type AboutOrigin = { x: number; y: number }
 
 // One marquee group repeats the promise enough times to outrun the widest screens.
 const promiseWords = ['VOICE', 'SIGN', 'UNDERSTANDING', 'BELONGING']
@@ -143,17 +85,12 @@ export default function Page() {
   const [isTranslating, setIsTranslating] = useState(false)
   const [engineUsed, setEngineUsed] = useState<EngineUsed>('online')
   const [translationEngine, setTranslationEngine] = useState<TranslationMode>('online')
-  const [speechSupported, setSpeechSupported] = useState(false)
-  const [isListening, setIsListening] = useState(false)
-  const [liveMode, setLiveMode] = useState(false)
-  const [speechError, setSpeechError] = useState<string | null>(null)
-  const [speechLang, setSpeechLang] = useState<SpeechLang>('en-IN')
+  const [progress, setProgress] = useState<SignProgress>({ signs: [], index: 0, letter: 0 })
+  const [lastGloss, setLastGloss] = useState('')
+  const [shared, setShared] = useState(false)
   const [translationNotice, setTranslationNotice] = useState<string | null>(null)
-  const speechLangRef = useRef<SpeechLang>('en-IN')
   const [authOpen, setAuthOpen] = useState(false)
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
-  const [authError, setAuthError] = useState<string | null>(null)
-  const [authBusy, setAuthBusy] = useState(false)
+  const [authMode, setAuthMode] = useState<AuthMode>('signin')
   const [account, setAccount] = useState<LocalAccount | null>(null)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
@@ -168,25 +105,11 @@ export default function Page() {
   const authDialogRef = useRef<HTMLElement>(null)
   const dashboardDialogRef = useRef<HTMLElement>(null)
   const aboutDialogRef = useRef<HTMLElement>(null)
-  const recognitionRef = useRef<InstanceType<SpeechRecognitionConstructor> | null>(null)
-  const speechStateRef = useRef<SpeechState>('idle')
-  const restartTimerRef = useRef<number | null>(null)
-  const restartFailuresRef = useRef(0)
-  // Text heard by earlier sessions of one auto-restarted live run, and the
-  // current session's latest results, so a service restart keeps the history.
-  const speechHistoryRef = useRef('')
-  const lastHeardRef = useRef<HeardSpeech | null>(null)
-  const liveModeRef = useRef(false)
   const quickPhrasesRef = useRef<HTMLDivElement>(null)
   const marqueeTrackRef = useRef<HTMLDivElement>(null)
   const lastMaximizedRef = useRef(false)
   const translateAbortRef = useRef<AbortController | null>(null)
   const translationEngineRef = useRef<TranslationMode>('online')
-  // Live streaming state: the words of the current recognition session already
-  // handed to the avatar, and a promise chain that keeps chunk translations in
-  // spoken order.
-  const liveCommittedRef = useRef<string[]>([])
-  const liveChainRef = useRef<Promise<void>>(Promise.resolve())
   const landingDialogOpen = authOpen || (dashboardOpen && !!account) || aboutOpen
 
   const closeAuth = useCallback(() => setAuthOpen(false), [])
@@ -271,61 +194,6 @@ export default function Page() {
     setIsTranslating(false)
   }, [])
 
-  const clearSpeechRestart = useCallback(() => {
-    if (restartTimerRef.current === null) return
-    window.clearTimeout(restartTimerRef.current)
-    restartTimerRef.current = null
-  }, [])
-
-  // Ends voice capture of either kind. Live mode is cleared first so neither
-  // onend nor an already scheduled restart can bring the microphone back.
-  const endSpeech = useCallback((how: 'stop' | 'abort' = 'stop') => {
-    liveModeRef.current = false
-    setLiveMode(false)
-    clearSpeechRestart()
-    const recognition = recognitionRef.current
-    if (!recognition || speechStateRef.current === 'idle') return
-    speechStateRef.current = 'stopping'
-    try {
-      if (how === 'abort') recognition.abort()
-      else recognition.stop()
-    } catch { /* Already ended. */ }
-  }, [clearSpeechRestart])
-
-  const startSpeech = (live: boolean) => {
-    const recognition = recognitionRef.current
-    if (!recognition || speechStateRef.current !== 'idle') return
-    setSpeechError(null)
-    speechHistoryRef.current = ''
-    lastHeardRef.current = null
-    restartFailuresRef.current = 0
-    speechStateRef.current = 'starting'
-    recognition.lang = speechLangRef.current
-    try {
-      recognition.start()
-    } catch {
-      speechStateRef.current = 'idle'
-      if (live) {
-        liveModeRef.current = false
-        setLiveMode(false)
-      }
-      setSpeechError('Voice input could not start. Try again in a moment.')
-    }
-  }
-
-  useEffect(() => {
-    if (!sign.active) return
-    setHasOpenedSign(true)
-    setAvatarVisited(true)
-    setAuthOpen(false)
-    setDashboardOpen(false)
-    setAboutOpen(false)
-    setAccountMenuOpen(false)
-    setPipConfirm(false)
-    cancelPendingTranslation()
-    endSpeech('abort')
-  }, [sign.active, cancelPendingTranslation, endSpeech])
-
   // Leaving camera mode from its picture-in-picture: the avatar flies back into
   // the hero, which then scrolls into view (as the dock's Speak → Sign does).
   const openAvatarFromSign = () => {
@@ -349,38 +217,52 @@ export default function Page() {
     return () => observer.disconnect()
   }, [])
 
+  const playGloss = useCallback((glossText: string, append: boolean) => {
+    const request = { id: ++avatarRequestIdRef.current, phrase: glossText, append }
+    setAvatarRequests((list) => [...list.slice(1 - AVATAR_REQUEST_HISTORY), request])
+    if (!append) setLastGloss(glossText)
+  }, [])
+
   // Hands a resolved gloss to the avatar and reports anything that could not
   // be signed, instead of passing unplayable raw text through.
   const showTranslation = useCallback((result: TranslationResult, used: EngineUsed) => {
+    // Live speech often delivers a lone "the" or "is"; there is nothing to report.
+    if (used === 'live' && !result.glossText && !result.skipped?.length) return
     setEngineUsed(used)
     const skipped = result.skipped ?? []
     if (skipped.length) setTranslationNotice(`Could not sign: ${skipped.slice(0, 3).join(' ')}${skipped.length > 3 ? '…' : ''}`)
     else setTranslationNotice(result.glossText ? null : 'Nothing in that message can be signed yet.')
-    if (!result.glossText) return
     // Live mode queues each phrase behind the signs already playing.
-    const request = { id: ++avatarRequestIdRef.current, phrase: result.glossText, append: liveModeRef.current }
-    setAvatarRequests((list) => [...list.slice(1 - AVATAR_REQUEST_HISTORY), request])
-  }, [])
+    if (result.glossText) playGloss(result.glossText, used === 'live')
+  }, [playGloss])
+
+  // Live speech always uses the instant offline engine: a Gemini round trip per
+  // word is exactly the multi-second stall live mode exists to avoid. The AI
+  // engine still applies to typed messages.
+  const signLiveChunk = useCallback((chunk: string) => showTranslation(translateOffline(chunk, { fragment: true }), 'live'), [showTranslation])
+  const speech = useSpeechInput({ onTranscript: setTranslation, onLiveChunk: signLiveChunk })
+  const { end: endSpeech } = speech
+
+  useEffect(() => {
+    if (!sign.active) return
+    setHasOpenedSign(true)
+    setAvatarVisited(true)
+    setAuthOpen(false)
+    setDashboardOpen(false)
+    setAboutOpen(false)
+    setAccountMenuOpen(false)
+    setPipConfirm(false)
+    cancelPendingTranslation()
+    endSpeech('abort')
+  }, [sign.active, cancelPendingTranslation, endSpeech])
 
   // Hybrid translation trigger: resolve raw input to ISL gloss (Gemini when
   // the engine toggle is "online", rule-based engine otherwise / on failure)
   // and only then hand the clean gloss string to the avatar. A newer call
   // aborts the previous fetch so fast typing and live speech never race.
-  const dispatchTranslation = useCallback(async (rawText: string, options?: { append?: boolean }) => {
+  const dispatchTranslation = useCallback(async (rawText: string) => {
     const text = rawText.trim()
     if (!text) return
-
-    // Live streaming path: each word-chunk is queued behind the previous one so
-    // signs play in spoken order. This always uses the instant offline engine
-    // — a Gemini round trip per word is exactly the multi-second stall live
-    // mode exists to avoid. The AI engine still applies to typed/Enter runs.
-    if (options?.append) {
-      liveChainRef.current = liveChainRef.current.catch(() => {}).then(() => {
-        if (!liveModeRef.current) return
-        showTranslation(translateOffline(text), 'live')
-      })
-      return
-    }
 
     translateAbortRef.current?.abort()
     translateAbortRef.current = null
@@ -436,98 +318,15 @@ export default function Page() {
     setAccount(readSignedInAccount())
   }, [])
 
+  // A shared link (?text=…) opens with its message and signs it once the avatar loads.
   useEffect(() => {
-    const speechWindow = window as typeof window & {
-      SpeechRecognition?: SpeechRecognitionConstructor
-      webkitSpeechRecognition?: SpeechRecognitionConstructor
-    }
-    const SpeechRecognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition
-    if (!SpeechRecognition) return
-
-    setSpeechSupported(true)
-    const recognition = new SpeechRecognition()
-    recognition.continuous = true
-    recognition.interimResults = true
-    recognition.lang = 'en-IN'
-    // Sends whatever the stable-word rules decided is new for the avatar.
-    const commitLive = (heard: HeardSpeech) => {
-      const plan = planLiveCommit(liveCommittedRef.current, heard, trailingPhrasePrefixLength)
-      liveCommittedRef.current = plan.committed
-      if (plan.chunk) void dispatchTranslation(plan.chunk, { append: true })
-    }
-    recognition.onstart = () => {
-      speechStateRef.current = 'listening'
-      setIsListening(true)
-      // A fresh recognition session restarts `event.results` from index 0.
-      liveCommittedRef.current = []
-      lastHeardRef.current = null
-      restartFailuresRef.current = 0
-    }
-    recognition.onend = () => {
-      speechStateRef.current = 'idle'
-      setIsListening(false)
-      const heard = lastHeardRef.current
-      lastHeardRef.current = null
-      if (heard) {
-        // Words still held back when the service ended the session are final now.
-        if (liveModeRef.current) commitLive({ ...heard, allFinal: true, finalWordCount: heard.words.length })
-        speechHistoryRef.current = appendSpeechHistory(speechHistoryRef.current, heard.transcript)
-      }
-      if (!liveModeRef.current) return
-      if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current)
-      restartTimerRef.current = window.setTimeout(() => {
-        restartTimerRef.current = null
-        // Re-check: Stop, camera mode or unmount may have happened in the gap.
-        if (!liveModeRef.current || speechStateRef.current !== 'idle') return
-        speechStateRef.current = 'starting'
-        try {
-          recognition.start()
-        } catch {
-          speechStateRef.current = 'idle'
-        }
-      }, 220 * 2 ** restartFailuresRef.current)
-    }
-    recognition.onerror = (event) => {
-      const code = event.error ?? 'unknown'
-      // Silence and our own abort() are normal; live mode simply restarts.
-      if (code === 'no-speech' || code === 'aborted') return
-      if (!TERMINAL_SPEECH_ERRORS.has(code)) {
-        restartFailuresRef.current += 1
-        if (liveModeRef.current && restartFailuresRef.current <= MAX_SPEECH_RETRIES) return
-      }
-      liveModeRef.current = false
-      setLiveMode(false)
-      if (restartTimerRef.current !== null) {
-        window.clearTimeout(restartTimerRef.current)
-        restartTimerRef.current = null
-      }
-      setSpeechError(SPEECH_ERROR_MESSAGES[code] ?? 'Voice input stopped unexpectedly. Try again.')
-    }
-    recognition.onresult = (event) => {
-      const heard = readSpeechResults(event.results)
-      lastHeardRef.current = heard
-      if (heard.words.length) restartFailuresRef.current = 0
-      setTranslation(appendSpeechHistory(speechHistoryRef.current, heard.transcript))
-      // Don't wait for the speaker to stop: each word becomes signable as soon
-      // as the recognizer moves past it, so the avatar starts almost at once.
-      if (liveModeRef.current) commitLive(heard)
-    }
-    recognitionRef.current = recognition
-
-    return () => {
-      liveModeRef.current = false
-      if (restartTimerRef.current !== null) {
-        window.clearTimeout(restartTimerRef.current)
-        restartTimerRef.current = null
-      }
-      recognition.onstart = null
-      recognition.onend = null
-      recognition.onerror = null
-      recognition.onresult = null
-      recognition.abort()
-      recognitionRef.current = null
-      speechStateRef.current = 'idle'
-    }
+    const text = readSharedText(window.location.search)
+    if (!text) return
+    setTranslation(text)
+    setAvatarVisited(true)
+    // On phones the avatar starts below the fold.
+    document.getElementById('try-it')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    void dispatchTranslation(text)
   }, [dispatchTranslation])
 
   const runTranslation = () => {
@@ -542,40 +341,35 @@ export default function Page() {
     showTranslation(translateOffline(word), 'offline')
   }
 
-  // The recognizer reads its language when it starts, so switching ends any
-  // capture in progress; the next Voice or Live press uses the new language.
-  const toggleSpeechLanguage = () => {
-    const next: SpeechLang = speechLangRef.current === 'en-IN' ? 'hi-IN' : 'en-IN'
-    speechLangRef.current = next
-    setSpeechLang(next)
-    if (speechStateRef.current !== 'idle' || liveModeRef.current) endSpeech()
-  }
-
-  const toggleVoiceInput = () => {
-    const state = speechStateRef.current
-    if (state === 'starting') return
-    if (state !== 'idle' || liveModeRef.current) endSpeech()
-    else startSpeech(false)
-  }
-
   const toggleLiveMode = () => {
-    if (liveModeRef.current) {
-      endSpeech()
-      return
-    }
-    cancelPendingTranslation()
-    liveModeRef.current = true
-    setLiveMode(true)
-    liveCommittedRef.current = []
-    liveChainRef.current = Promise.resolve()
-    if (speechStateRef.current === 'idle') startSpeech(true)
+    if (!speech.live) cancelPendingTranslation()
+    speech.toggleLive()
+  }
+
+  const editText = (text: string) => {
+    setTranslation(text)
+    setTranslationNotice(null)
   }
 
   const stopTranslation = () => {
     cancelPendingTranslation()
     endSpeech()
-    liveCommittedRef.current = []
     setStopId((current) => current + 1)
+  }
+
+  const replay = () => {
+    cancelPendingTranslation()
+    playGloss(lastGloss, false)
+  }
+
+  const shareMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl(translation, window.location.href))
+      setShared(true)
+      window.setTimeout(() => setShared(false), 2000)
+    } catch {
+      setTranslationNotice('This browser blocked copying the link.')
+    }
   }
 
   const resetAvatar = () => {
@@ -587,40 +381,9 @@ export default function Page() {
     quickPhrasesRef.current?.scrollBy({ left: direction * 260, behavior: reducedMotion ? 'auto' : 'smooth' })
   }
 
-  const openAuth = (mode: 'signin' | 'signup') => {
+  const openAuth = (mode: AuthMode) => {
     setAuthMode(mode)
-    setAuthError(null)
     setAuthOpen(true)
-  }
-
-  const switchAuthMode = () => {
-    setAuthMode(authMode === 'signup' ? 'signin' : 'signup')
-    setAuthError(null)
-  }
-
-  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (authBusy) return
-    const data = new FormData(event.currentTarget)
-    const email = String(data.get('email') || '')
-    const password = String(data.get('password') || '')
-    setAuthBusy(true)
-    setAuthError(null)
-    try {
-      const result = authMode === 'signup'
-        ? await registerLocalAccount(String(data.get('name') || ''), email, password)
-        : await signInLocalAccount(email, password)
-      if (!result.ok) {
-        setAuthError(result.error)
-        return
-      }
-      setAccount(result.account)
-      setAuthOpen(false)
-    } catch {
-      setAuthError('Something went wrong while checking your profile. Try again.')
-    } finally {
-      setAuthBusy(false)
-    }
   }
 
   const signOut = () => {
@@ -630,6 +393,12 @@ export default function Page() {
     setDashboardOpen(false)
     setAuthOpen(false)
   }
+
+  const statusText = speech.error ?? translationNotice ?? (speech.live ? 'live translation is listening' : AVATAR_STATUS[avatarState])
+  // Both workspace layouts show the same controls; the hidden one is inert.
+  const inputControls = <InputControls text={translation} speech={speech} onText={editText} onPlay={runTranslation} onLive={toggleLiveMode} />
+  const playbackButtons = <PlaybackButtons canReplay={!!lastGloss && !speech.live && avatarState !== 'loading' && avatarState !== 'error'} canShare={!!translation.trim()} shared={shared}
+    onStop={stopTranslation} onReset={resetAvatar} onReplay={replay} onShare={() => void shareMessage()} />
 
   return (
     <>
@@ -643,6 +412,7 @@ export default function Page() {
         <nav className={menuOpen ? 'nav-links nav-open' : 'nav-links'} aria-label="Main navigation">
           <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why-it-matters" onClick={() => setMenuOpen(false)}>Why it matters</a>
+          <Link href="/signs" onClick={() => setMenuOpen(false)}>Sign library</Link>
           <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
         </nav>
         <div className="auth-actions">
@@ -689,40 +459,27 @@ export default function Page() {
                 className={isMaximized ? 'avatar-canvas-shell is-maximized' : 'avatar-canvas-shell'}
                 aria-label="Interactive 3D avatar canvas ready for Indian Sign Language playback"
               >
-                {avatarVisited ? <Suspense fallback={<div className="avatar-load-placeholder" role="status">Loading Render…</div>}><AvatarPlayer requests={avatarRequests} model={avatarModel} stopId={stopId} resetId={resetId} speed={speed} lowPower={sign.active} onStateChange={setAvatarState} /></Suspense> : <div className="avatar-load-placeholder" aria-hidden="true"><Hand size={30} strokeWidth={1.2} /></div>}
+                {avatarVisited ? <Suspense fallback={<div className="avatar-load-placeholder" role="status">Loading Render…</div>}><AvatarPlayer requests={avatarRequests} model={avatarModel} stopId={stopId} resetId={resetId} speed={speed} lowPower={sign.active} onStateChange={setAvatarState} onProgress={setProgress} /></Suspense> : <div className="avatar-load-placeholder" aria-hidden="true"><Hand size={30} strokeWidth={1.2} /></div>}
                 <span className="canvas-badge"><span className="live-dot" /> ISL AVATAR · {avatarState}</span>
                 <div className={isTranslating ? 'engine-selector is-busy' : 'engine-selector'} role="group" aria-label="Translation engine">
                   <button type="button" className={translationEngine === 'online' ? 'is-selected' : ''} onClick={() => chooseTranslationEngine('online')} aria-pressed={translationEngine === 'online'} title="Translate with Gemini AI (falls back to the offline engine automatically)"><Sparkles size={10} /> AI</button>
                   <button type="button" className={translationEngine === 'offline' ? 'is-selected' : ''} onClick={() => chooseTranslationEngine('offline')} aria-pressed={translationEngine === 'offline'} title="Translate with the built-in offline rule engine">Offline</button>
                   <span className="engine-status" aria-live="polite">{isTranslating ? 'translating…' : ENGINE_STATUS[engineUsed]}</span>
                 </div>
+                <GlossStrip progress={progress} />
                 <div className="avatar-selector" role="group" aria-label="Choose avatar"><span>AVATAR</span><button type="button" className={avatarModel === 'default' ? 'is-selected' : ''} onClick={() => setAvatarModel('default')} aria-pressed={avatarModel === 'default'}>Default</button><button type="button" className={avatarModel === 'human' ? 'is-selected' : ''} onClick={() => setAvatarModel('human')} aria-pressed={avatarModel === 'human'}>Human</button></div>
               </div>
               <aside className="avatar-command-panel" aria-label="Avatar playback and sign commands" inert={!isMaximized}>
-                <div className="avatar-command-input">
-                  <input value={translation} onChange={(event) => { setTranslation(event.target.value); setTranslationNotice(null) }} onKeyDown={(event) => event.key === 'Enter' && runTranslation()} aria-label="Text to translate into Indian Sign Language" placeholder="Type a message, then press Enter…" />
-                  <button type="button" onClick={runTranslation} className="voice-input translate-submit" aria-label="Play: sign the typed message" title="Sign the typed message (Enter)" disabled={!translation.trim()}><Play size={13} fill="currentColor" /><span>Play</span></button>
-                  <button type="button" onClick={toggleVoiceInput} className={isListening ? 'voice-input is-listening' : 'voice-input'} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} disabled={!speechSupported}>{isListening ? <MicOff size={15} /> : <Mic size={15} />}<span>{isListening ? 'Listening' : 'Voice'}</span></button>
-                  <button type="button" onClick={toggleLiveMode} className={liveMode ? 'live-translation is-active' : 'live-translation'} aria-pressed={liveMode} disabled={!speechSupported}><span /> Live</button>
-                  <button type="button" onClick={toggleSpeechLanguage} className="live-translation speech-language" aria-label={`${SPEECH_LANGUAGES[speechLang].short}: voice language ${SPEECH_LANGUAGES[speechLang].name}. Switch language`} title="Switch voice language (English / Hindi)" disabled={!speechSupported}>{SPEECH_LANGUAGES[speechLang].short}</button>
-                </div>
-                <div className="avatar-command-actions"><button type="button" onClick={stopTranslation} className="terminal-play terminal-stop" aria-label="Stop translation" title="Stop translation"><Square size={11} fill="currentColor" /></button><button type="button" onClick={resetAvatar} className="terminal-play terminal-stop" aria-label="Reset avatar" title="Reset avatar to rest pose"><span aria-hidden="true">↺</span></button><label className="avatar-speed" title="Animation speed">Speed<input type="range" min="0.5" max="3" step="0.25" value={speed} aria-label="Animation speed" aria-valuetext={`${speed} times`} onChange={(e) => setSpeed(Number(e.target.value))} /><span aria-hidden="true">{speed}×</span></label></div>
+                <div className="avatar-command-input">{inputControls}</div>
+                <div className="avatar-command-actions">{playbackButtons}<SpeedControl className="avatar-speed" speed={speed} onSpeed={setSpeed} /></div>
+                <p className="avatar-command-status" role="status">{statusText}</p>
                 <div className="avatar-command-list" aria-label="Try a supported sign">
                   {quickPhrases.map((word) => <button type="button" key={word} onClick={() => playQuickPhrase(word)}>{word}</button>)}
                 </div>
               </aside>
               </div>
-              <div className="translator-controls" inert={isMaximized}>
-                <input value={translation} onChange={(event) => { setTranslation(event.target.value); setTranslationNotice(null) }} onKeyDown={(event) => event.key === 'Enter' && runTranslation()} aria-label="Text to translate into Indian Sign Language" placeholder="Type a message, then press Enter…" />
-                <button type="button" onClick={runTranslation} className="voice-input translate-submit" aria-label="Play: sign the typed message" title="Sign the typed message (Enter)" disabled={!translation.trim()}><Play size={13} fill="currentColor" /><span>Play</span></button>
-                <button type="button" onClick={toggleVoiceInput} className={isListening ? 'voice-input is-listening' : 'voice-input'} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} title={speechSupported ? (isListening ? 'Stop listening' : 'Speak your message') : 'Voice input is not supported in this browser'} disabled={!speechSupported}>
-                  {isListening ? <MicOff size={15} /> : <Mic size={15} />}
-                  <span>{isListening ? 'Listening' : 'Voice'}</span>
-                </button>
-                <button type="button" onClick={toggleLiveMode} className={liveMode ? 'live-translation is-active' : 'live-translation'} aria-pressed={liveMode} disabled={!speechSupported} title="Continuously convert final speech into ISL"><span /> Live</button>
-                <button type="button" onClick={toggleSpeechLanguage} className="live-translation speech-language" aria-label={`${SPEECH_LANGUAGES[speechLang].short}: voice language ${SPEECH_LANGUAGES[speechLang].name}. Switch language`} title="Switch voice language (English / Hindi)" disabled={!speechSupported}>{SPEECH_LANGUAGES[speechLang].short}</button>
-              </div>
-              <div className="terminal-footer terminal-footer-live" inert={isMaximized}><button type="button" onClick={stopTranslation} className="terminal-play terminal-stop" aria-label="Stop translation"><Square size={11} fill="currentColor" /></button><button type="button" onClick={resetAvatar} className="terminal-play terminal-stop" aria-label="Reset avatar" title="Reset avatar to rest pose" style={{marginLeft: '4px'}}>↺</button><span aria-live="polite">{speechError ?? translationNotice ?? (liveMode ?'live translation is listening' : avatarState === 'signing' ? 'translation in progress' : avatarState === 'loading' ? 'loading avatar' : avatarState === 'error' ? 'avatar unavailable' : 'ready — words or A–Z fingerspelling')}</span><label style={{display:'flex',alignItems:'center',gap:'4px',fontSize:'11px',opacity:0.7,marginLeft:'auto'}} title="Animation speed">Speed<input type="range" min="0.5" max="3" step="0.25" value={speed} aria-label="Animation speed" aria-valuetext={`${speed} times`} onChange={(e) => setSpeed(Number(e.target.value))} style={{width:'60px',accentColor:'currentColor'}} /><span aria-hidden="true">{speed}×</span></label><span className="terminal-time">ISL</span></div>
+              <div className="translator-controls" inert={isMaximized}>{inputControls}</div>
+              <div className="terminal-footer terminal-footer-live" inert={isMaximized}>{playbackButtons}<span aria-live="polite">{statusText}</span><SpeedControl className="terminal-speed" speed={speed} onSpeed={setSpeed} /><span className="terminal-time">ISL</span></div>
               <div className="quick-phrases" aria-label="Try a supported sign" inert={isMaximized}>
                 <button type="button" className="quick-phrases-arrow" onClick={() => scrollQuickPhrases(-1)} aria-label="Show previous signs"><ChevronLeft size={15} /></button>
                 <div ref={quickPhrasesRef} className="quick-phrases-track">
@@ -730,7 +487,6 @@ export default function Page() {
                 </div>
                 <button type="button" className="quick-phrases-arrow" onClick={() => scrollQuickPhrases(1)} aria-label="Show more signs"><ChevronRight size={15} /></button>
               </div>
-              <div className="terminal-footer"><span className="terminal-play">{avatarState === 'signing' ? <Square size={11} fill="currentColor" /> : <Play size={14} fill="currentColor" />}</span><span aria-live="polite">{speechError ?? translationNotice ?? (avatarState ==='signing' ? 'translation in progress' : avatarState === 'loading' ? 'loading avatar' : avatarState === 'error' ? 'avatar unavailable' : 'ready — words or A–Z fingerspelling')}</span><span className="terminal-time">ISL</span></div>
             </div>
           </div>
         </motion.div>
@@ -759,30 +515,11 @@ export default function Page() {
       <CameraModeTile hidden={sign.active || isMaximized} onOpen={sign.open} />
     </main>
 
-    <AnimatePresence>{authOpen && <LandingDialog key="auth" dialogRef={authDialogRef} cardClassName="auth-modal" labelledBy="auth-title" reduced={reducedMotion} onClose={closeAuth}>
-        <button className="auth-close" onClick={closeAuth} aria-label="Close account dialog"><X size={18} /></button>
-        <span className="auth-mark"><Hand size={18} /></span>
-        <p className="eyebrow">Yap / Render profile</p>
-        <h2 id="auth-title">{account ? 'You are signed in.' : authMode === 'signup' ? 'Create your profile.' : 'Welcome back.'}</h2>
-        {account ? <><p className="auth-copy">Signed in as {account.email}</p><button className="auth-submit" onClick={signOut}>Sign out</button></> : <form onSubmit={submitAuth} className="auth-form" aria-describedby="auth-note">
-          {authMode === 'signup' && <label>Name<input name="name" required maxLength={80} autoComplete="name" placeholder="Your name" /></label>}
-          <label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label>
-          <label>Password<input name="password" type="password" required minLength={6} autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder="At least 6 characters" /></label>
-          {authError && <p className="auth-error" role="alert">{authError}</p>}
-          <button className="auth-submit" type="submit" disabled={authBusy} aria-busy={authBusy}>{authBusy ? 'Checking…' : authMode === 'signup' ? 'Create profile' : 'Sign in'} <LogIn size={15} /></button>
-          <p className="auth-note" id="auth-note">Profiles are saved only in this browser on this device. Nothing is sent to a server.</p>
-        </form>}
-        {!account && <button className="auth-switch" onClick={switchAuthMode}>{authMode === 'signup' ? 'Already have a profile? Sign in' : 'New here? Create a profile'}</button>}
-    </LandingDialog>}</AnimatePresence>
+    <AnimatePresence>{authOpen && <AuthDialog key="auth" dialogRef={authDialogRef} initialMode={authMode} reduced={reducedMotion}
+      onSignedIn={(signedIn) => { setAccount(signedIn); setAuthOpen(false) }} onClose={closeAuth} />}</AnimatePresence>
 
-    <AnimatePresence>{dashboardOpen && account && <LandingDialog key="dashboard" backdropClassName="dashboard-backdrop" dialogRef={dashboardDialogRef} cardClassName="dashboard-modal" labelledBy="dashboard-title" reduced={reducedMotion} onClose={closeDashboard}>
-        <button className="auth-close" onClick={closeDashboard} aria-label="Close dashboard"><X size={18} /></button>
-        <div className="dashboard-heading"><span className="auth-mark"><LayoutDashboard size={18} /></span><div><p className="eyebrow">Your dashboard</p><h2 id="dashboard-title">Hello, {account.name}.</h2></div></div>
-        <div className="dashboard-profile"><span className="dashboard-avatar">{account.name.charAt(0).toUpperCase()}</span><div><strong>{account.name}</strong><span>{account.email}</span></div></div>
-        <div className="dashboard-stats" aria-label="Profile status"><div><span>Profile</span><strong>This device</strong></div><div><span>Translator</span><strong>Ready</strong></div><div><span>Voice language</span><strong>{SPEECH_LANGUAGES[speechLang].name}</strong></div></div>
-        <div className="dashboard-details"><p>Profile details</p><dl><div><dt>Name</dt><dd>{account.name}</dd></div><div><dt>Email</dt><dd>{account.email}</dd></div></dl></div>
-        <button className="auth-submit" onClick={() => { setDashboardOpen(false); document.getElementById('try-it')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }) }}>Open translator <ArrowDownRight size={15} /></button>
-    </LandingDialog>}</AnimatePresence>
+    <AnimatePresence>{dashboardOpen && account && <DashboardDialog key="dashboard" dialogRef={dashboardDialogRef} account={account} voiceLanguage={SPEECH_LANGUAGES[speech.language].name} reduced={reducedMotion} onClose={closeDashboard}
+      onOpenTranslator={() => { setDashboardOpen(false); document.getElementById('try-it')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }) }} />}</AnimatePresence>
 
     <AnimatePresence>{aboutOpen && <AboutDialog key="about" dialogRef={aboutDialogRef} origin={aboutOrigin} reduced={reducedMotion} onClose={closeAbout} />}</AnimatePresence>
 
@@ -800,192 +537,3 @@ export default function Page() {
   )
 }
 
-const aboutEaseOut = [.16, 1, .3, 1] as const
-const aboutEaseIn = [.7, 0, .84, 0] as const
-
-/**
- * The About card opens in two beats: a small tile flies out of its opener and
- * stretches into a bar, then unfolds to full height. Only once the card has
- * landed do its contents arrive, one after another. Closing plays it back.
- */
-function AboutDialog({ dialogRef, origin, reduced, onClose }: {
-  dialogRef: RefObject<HTMLElement | null>; origin: AboutOrigin; reduced: boolean; onClose: () => void
-}) {
-  // While the exit plays the page is live again, so the leaving card takes no input.
-  const isPresent = useIsPresent()
-  const fadeOut = { opacity: 0, transition: { duration: .12 } }
-  const backdrop: Variants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: reduced ? .15 : .3 } },
-    exit: { opacity: 0, transition: { duration: reduced ? .15 : .25, delay: reduced ? 0 : .25 } },
-  }
-  const card: Variants = reduced ? {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: .15 } },
-    exit: { opacity: 0, transition: { duration: .15 } },
-  } : {
-    hidden: { opacity: 0, x: origin.x, y: origin.y, scaleX: .06, scaleY: .06, '--about-shadow': '0px' },
-    visible: {
-      opacity: 1, x: 0, y: 0, scaleX: 1, scaleY: 1, '--about-shadow': '14px',
-      transition: {
-        default: { duration: .42, ease: aboutEaseOut },
-        opacity: { duration: .12 },
-        scaleY: { delay: .34, type: 'spring', stiffness: 210, damping: 22 },
-        '--about-shadow': { delay: .62, duration: .32, ease: aboutEaseOut },
-        delayChildren: .5, staggerChildren: .055,
-      },
-    },
-    exit: {
-      opacity: 0, x: origin.x, y: origin.y, scaleX: .06, scaleY: .06, '--about-shadow': '0px',
-      transition: {
-        '--about-shadow': { duration: .12 },
-        scaleY: { delay: .08, duration: .2, ease: aboutEaseIn },
-        default: { delay: .24, duration: .26, ease: aboutEaseIn },
-        opacity: { delay: .42, duration: .08 },
-      },
-    },
-  }
-  const rise = (distance: number, blur: number): Variants => ({
-    hidden: reduced ? { opacity: 0 } : { opacity: 0, y: distance, filter: `blur(${blur}px)` },
-    visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: reduced ? { duration: .15 } : { type: 'spring', stiffness: 220, damping: 24, opacity: { duration: .3 }, filter: { duration: .35 } } },
-    exit: fadeOut,
-  })
-  const item = rise(18, 6)
-  const heading = rise(34, 10)
-  const pop = (from: number, rotate: number): Variants => ({
-    hidden: reduced ? { opacity: 0 } : { opacity: 0, scale: from, rotate },
-    visible: { opacity: 1, scale: 1, rotate: 0, transition: reduced ? { duration: .15 } : { type: 'spring', stiffness: 300, damping: 15 } },
-    exit: fadeOut,
-  })
-  const wordmark: Variants = {
-    hidden: reduced ? { opacity: 0 } : { opacity: 0, x: -24, filter: 'blur(6px)' },
-    visible: { opacity: 1, x: 0, filter: 'blur(0px)', transition: reduced ? { duration: .15 } : { type: 'spring', stiffness: 200, damping: 22, opacity: { duration: .3 }, filter: { duration: .35 } } },
-  }
-  const group = (stagger: number): Variants => ({ hidden: {}, visible: { transition: { staggerChildren: reduced ? 0 : stagger } } })
-  // The member cells arrive with the grid; each one's contents then pop in turn.
-  const teamGrid: Variants = {
-    hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 24 },
-    visible: { opacity: 1, y: 0, transition: reduced ? { duration: .15 } : { type: 'spring', stiffness: 200, damping: 24, opacity: { duration: .3 }, delayChildren: .12, staggerChildren: .08 } },
-    exit: fadeOut,
-  }
-  const memberText = rise(10, 4)
-
-  return <motion.div className="auth-backdrop about-backdrop" role="presentation" onMouseDown={onClose} inert={!isPresent}
-    variants={backdrop} initial="hidden" animate="visible" exit="exit">
-    <motion.section ref={dialogRef} tabIndex={-1} className="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title" onMouseDown={(event) => event.stopPropagation()} variants={card}>
-      <motion.button className="auth-close" onClick={onClose} aria-label="Close About Us dialog" variants={pop(.5, -90)}><X size={18} /></motion.button>
-      <motion.div className="about-identity" variants={{ ...group(.12), exit: fadeOut }}>
-        <motion.span className="about-logo-mark" variants={pop(.3, -30)}><img src="/yap-render-logo-mark-320.png" alt="Yap & Render logo" /></motion.span>
-        <motion.p className="about-logo-wordmark" variants={wordmark}>yap <span>&amp;</span> render</motion.p>
-      </motion.div>
-      <motion.p className="eyebrow" variants={item}>About us</motion.p>
-      <motion.h2 id="about-title" variants={heading}>Making space for<br /><em>every voice.</em></motion.h2>
-      <motion.p className="about-copy" variants={item}>Yap &amp; Render is building a more connected future through language and technology.</motion.p>
-      <motion.p className="about-copy" variants={item}>We turn spoken words into Indian Sign Language, helping conversations feel more open and human.</motion.p>
-      <motion.p className="about-copy" variants={item}>Our work brings together thoughtful design, accessible technology, and real community needs.</motion.p>
-      <motion.p className="about-copy" variants={item}>Together, we are creating more ways for people to be heard, understood, and included.</motion.p>
-      <motion.div className="about-team" aria-label="Yap and Render team" variants={teamGrid}>
-        {team.map((member) => <motion.div className="about-member" key={member.name} variants={group(.05)}>
-          <motion.div className="about-member-avatar" aria-label={`${member.name} profile picture`} variants={pop(.4, 0)}>{member.image ? <img src={member.image} alt="" /> : member.name.charAt(0)}</motion.div>
-          <motion.strong variants={memberText}>{member.name}</motion.strong><motion.span variants={memberText}>{member.role}</motion.span>
-          {member.linkedin && <motion.a className="about-member-link" href={member.linkedin} target="_blank" rel="noreferrer" variants={memberText}><span className="about-member-link-mark" aria-hidden="true">in</span> LinkedIn<span className="sign-sr-only"> profile of {member.name}, opens in a new tab</span></motion.a>}
-        </motion.div>)}
-      </motion.div>
-    </motion.section>
-  </motion.div>
-}
-
-/**
- * Backdrop and card motion for the account and dashboard dialogs: the card
- * springs up into place and drops away on close. The leaving dialog is inert,
- * since the page behind it is live again while it fades.
- */
-function LandingDialog({ dialogRef, backdropClassName, cardClassName, labelledBy, reduced, onClose, children }: {
-  dialogRef: RefObject<HTMLElement | null>; backdropClassName?: string; cardClassName: string; labelledBy: string
-  reduced: boolean; onClose: () => void; children: ReactNode
-}) {
-  const isPresent = useIsPresent()
-  return <motion.div className={backdropClassName ? `auth-backdrop ${backdropClassName}` : 'auth-backdrop'} role="presentation" onMouseDown={onClose} inert={!isPresent}
-    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: .2, delay: reduced ? 0 : .06 } }} transition={{ duration: reduced ? .15 : .25 }}>
-    <motion.section ref={dialogRef} tabIndex={-1} className={cardClassName} role="dialog" aria-modal="true" aria-labelledby={labelledBy} onMouseDown={(event) => event.stopPropagation()}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={reduced ? { opacity: 0, transition: { duration: .15 } } : { opacity: 0, y: 14, scale: .98, transition: { duration: .2, ease: [.7, 0, .84, 0] } }}
-      transition={reduced ? { duration: .15 } : { type: 'spring', stiffness: 320, damping: 28, opacity: { duration: .2 } }}>
-      {children}
-    </motion.section>
-  </motion.div>
-}
-
-/** Counts up to `to` the first time it scrolls into view. */
-function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const inView = useInView(ref, { once: true, amount: .6 })
-  const reduced = usePrefersReducedMotion()
-  const value = useMotionValue(0)
-  const text = useTransform(value, (current) => `${Math.round(current)}${suffix}`)
-  useEffect(() => {
-    if (!inView) return
-    if (reduced) { value.set(to); return }
-    const controls = animate(value, to, { duration: 1.8, delay: .35, ease: [.16, 1, .3, 1] })
-    return () => controls.stop()
-  }, [inView, reduced, to, value])
-  return <motion.span ref={ref} aria-hidden="true">{text}</motion.span>
-}
-
-/** Asks once before camera mode gives way to the 3D avatar. Escape keeps the camera open. */
-function PipConfirm({ reduced, onOpen, onStay }: { reduced: boolean; onOpen: () => void; onStay: () => void }) {
-  const openRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => { openRef.current?.focus({ preventScroll: true }) }, [])
-  return <motion.div id="sign-pip-confirm" className="sign-pip-confirm" role="alertdialog" aria-labelledby="sign-pip-confirm-title" aria-describedby="sign-pip-confirm-text"
-    // Handled here first, so the camera stage's own Escape (close) skips it.
-    onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onStay() } }}
-    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: .92 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-    exit={reduced ? { opacity: 0, transition: { duration: .12 } } : { opacity: 0, y: 8, scale: .96, transition: { duration: .16, ease: [.7, 0, .84, 0] } }}
-    transition={reduced ? { duration: .15 } : { type: 'spring', stiffness: 380, damping: 28, opacity: { duration: .15 } }}>
-    <p className="eyebrow">Render</p>
-    <h3 id="sign-pip-confirm-title">Open the 3D avatar?</h3>
-    <p id="sign-pip-confirm-text">This closes camera mode and turns your camera off.</p>
-    <div><button type="button" onClick={onStay}>Stay here</button><button ref={openRef} type="button" className="is-primary" onClick={onOpen}>Open avatar <ArrowUpRight size={14} /></button></div>
-  </motion.div>
-}
-
-/**
- * Landing shortcut into camera mode: a small viewfinder tile in the corner, the
- * counterpart of the avatar picture-in-picture shown inside camera mode. It
- * steps aside while it would cover the avatar demo.
- */
-function CameraModeTile({ hidden, onOpen }: { hidden: boolean; onOpen: (origin: PortalOrigin) => void }) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const [covering, setCovering] = useState(false)
-  useEffect(() => {
-    let frame = 0
-    let disposed = false
-    const check = () => {
-      frame = 0
-      if (disposed) return
-      const tile = ref.current?.getBoundingClientRect(), demo = document.getElementById('try-it')?.getBoundingClientRect()
-      setCovering(!!tile && !!demo && tile.left < demo.right && tile.right > demo.left && tile.top < demo.bottom && tile.bottom > demo.top)
-    }
-    const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(check) }
-    check()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    return () => {
-      disposed = true
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-    }
-  }, [])
-  const away = hidden || covering
-  return <button ref={ref} type="button" className={away ? 'camera-mode-tile is-away' : 'camera-mode-tile'} inert={away} aria-controls="sign-stage"
-    onPointerEnter={warmSignModel} onFocus={warmSignModel} onTouchStart={warmSignModel}
-    onClick={(event) => {
-      // The camera stage opens out of the tile.
-      const rect = event.currentTarget.getBoundingClientRect()
-      onOpen({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
-    }}>
-    <span className="camera-mode-tile-view" aria-hidden="true"><Hand size={20} strokeWidth={1.6} /></span>
-    <span className="camera-mode-tile-label" aria-hidden="true"><strong>Sign → Text</strong><small>Camera mode</small></span><span className="sign-sr-only">Sign to Text camera mode</span>
-  </button>
-}

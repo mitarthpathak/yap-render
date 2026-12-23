@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
-import { GoogleGenAI, Type } from '@google/genai'
+import { Type } from '@google/genai'
 import { MAX_ONLINE_TEXT_LENGTH, SUPPORTED_TOKENS, sanitizeTokens } from '@/lib/islVocabulary'
 import { BodyTooLargeError, clientKey, createConcurrencyLimit, createRateLimiter, describeError, isRateLimitError, readBodyText } from '@/lib/api-guard'
+import { generateContent } from '@/lib/gemini'
 
 // Route Handlers are never cached for POST, but be explicit: every request is a
 // fresh translation that must run on the server at request time.
 export const dynamic = 'force-dynamic'
 
-const MODEL = 'gemini-2.5-flash'
 // The client gives up after 3 s and signs offline; the provider call gets a
 // little longer, then stops.
 const PROVIDER_TIMEOUT_MS = 6000
@@ -82,22 +82,14 @@ export async function POST(request: Request) {
   if (!release) return busy(1)
 
   try {
-    const ai = new GoogleGenAI({ apiKey })
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: text,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0,
-        // Disable multi-step "thinking" so gemini-2.5-flash replies with the
-        // lowest possible latency for short conversational inputs.
-        thinkingConfig: { thinkingBudget: 0 },
-        responseMimeType: 'application/json',
-        responseSchema: { type: Type.ARRAY, items: { type: Type.STRING } },
-        // A client that disconnects stops our wait for the provider too.
-        abortSignal: request.signal,
-        httpOptions: { timeout: PROVIDER_TIMEOUT_MS },
-      },
+    const { response, model } = await generateContent(apiKey, text, {
+      systemInstruction: SYSTEM_INSTRUCTION,
+      temperature: 0,
+      responseMimeType: 'application/json',
+      responseSchema: { type: Type.ARRAY, items: { type: Type.STRING } },
+      // A client that disconnects stops our wait for the provider too.
+      abortSignal: request.signal,
+      httpOptions: { timeout: PROVIDER_TIMEOUT_MS },
     })
 
     const raw = (response.text ?? '').trim()
@@ -115,7 +107,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Model produced no usable tokens.', tokens: [] }, { status: 422 })
     }
 
-    return NextResponse.json({ tokens, mode: 'online', model: MODEL })
+    return NextResponse.json({ tokens, mode: 'online', model })
   } catch (error) {
     if (request.signal.aborted) return new NextResponse(null, { status: 499 })
     const rateLimited = isRateLimitError(error)

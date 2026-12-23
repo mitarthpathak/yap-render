@@ -15,11 +15,26 @@ import { looksPreTranslated } from '@/lib/islVocabulary'
 export type { AvatarRequest } from './signQueue'
 export type AvatarState = 'loading' | 'ready' | 'signing' | 'error'
 
-/** One queued sign: its gloss token and how many of its frames are still to play. */
-type SignSegment = { token: string; frames: number }
+/** What the avatar is signing, for captions. */
+export type SignProgress = {
+  /** Signs of the current phrase in play order, including those already played. */
+  signs: readonly { id: number; token: string }[]
+  /** Position in `signs` of the sign being played; `signs.length` once all are done. */
+  index: number
+  /** For a fingerspelled sign, the position of the letter being played. */
+  letter: number
+}
+
+/**
+ * One queued sign: its gloss token, how many of its frames are still to play,
+ * and the frame count of each letter (one entry for a word sign).
+ */
+type SignSegment = { id: number; token: string; frames: number; parts: number[] }
 type SignRuntime = SignRuntimeLike & {
   /** Queued signs in play order, so live backlog can be trimmed by whole signs. */
   segments: SignSegment[]
+  /** Signs to caption: the queue plus what already played from this phrase. */
+  shown: SignProgress['signs']
   avatar?: THREE.Object3D
 }
 /** Tokens waiting for the avatar to load, in arrival order. */
@@ -43,6 +58,8 @@ type AvatarPlayerProps = {
   speed?: number
   lowPower?: boolean
   onStateChange: (state: AvatarState) => void
+  /** Called when the avatar moves on to another sign or letter. */
+  onProgress?: (progress: SignProgress) => void
 }
 
 const wordAnimations = words as unknown as Record<string, (runtime: SignRuntimeLike) => void>
@@ -51,14 +68,17 @@ const numberAnimations = NUMBER_ANIMATIONS as unknown as Record<string, (runtime
 // Live speech can arrive faster than signs play. Beyond this many queued signs
 // the oldest waiting ones are dropped so the avatar stays close to the speaker.
 const MAX_LIVE_BACKLOG = 8
+// A long live session keeps only this many signs in the caption.
+const MAX_SHOWN_SIGNS = 40
+let nextSignId = 1
 const FAILURE_MESSAGES: Record<AvatarFailure, string> = {
   webgl: 'The 3D avatar needs WebGL, which this browser or device could not start.',
   load: 'The avatar model could not be loaded.',
 }
 
-export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId = 0, speed = 1, lowPower = false, onStateChange }: AvatarPlayerProps) {
+export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId = 0, speed = 1, lowPower = false, onStateChange, onProgress }: AvatarPlayerProps) {
   const mountRef = useRef<HTMLDivElement>(null)
-  const runtimeRef = useRef<SignRuntime>({ animations: [], segments: [], characters: [], pending: true })
+  const runtimeRef = useRef<SignRuntime>({ animations: [], segments: [], shown: [], characters: [], pending: true })
   const readyRef = useRef(false)
   const statusRef = useRef<AvatarState>('loading')
   // Requests that arrive before the GLB is ready wait here in order, so live
@@ -86,13 +106,18 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     onStateChange(state)
   }, [onStateChange])
 
+  const onProgressRef = useRef(onProgress)
+  useEffect(() => { onProgressRef.current = onProgress }, [onProgress])
+  const reportProgress = useCallback(() => onProgressRef.current?.(signProgress(runtimeRef.current)), [])
+
   useEffect(() => {
     const fresh = requests.filter((request) => request.id > playedIdRef.current)
     if (!fresh.length) return
     playedIdRef.current = fresh[fresh.length - 1].id
     const runtime = runtimeRef.current
     for (const request of fresh) {
-      const tokens = phraseTokens(request.phrase)
+      // The player spells any token with a hyphen, even a single letter.
+      const tokens = request.spell ? [`${Array.from(request.phrase).join('-')}-`] : phraseTokens(request.phrase)
       lastTokensRef.current = tokens
       if (readyRef.current) enqueueTokens(tokens, runtime, request.append)
       else if (!request.append) pendingRef.current = [{ tokens, append: false }]
@@ -105,12 +130,13 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     }
     if (readyRef.current) {
       needsRenderRef.current = true
+      reportProgress()
       // Input with no playable sign must not leave the status on "signing".
       report(runtime.animations.length ? 'signing' : 'ready')
     } else if (statusRef.current !== 'error') {
       report('loading')
     }
-  }, [requests, report])
+  }, [requests, report, reportProgress])
 
   useEffect(() => {
     if (stopId === stopSeenRef.current) return
@@ -119,7 +145,8 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     runtimeRef.current.animations = []
     runtimeRef.current.segments = []
     if (statusRef.current === 'signing') report('ready')
-  }, [stopId, report])
+    reportProgress()
+  }, [stopId, report, reportProgress])
 
   useEffect(() => {
     if (resetId === resetSeenRef.current) return
@@ -143,9 +170,11 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     skipReplayRef.current = false
     runtime.animations = []
     runtime.segments = []
+    runtime.shown = []
     runtime.characters = []
     runtime.pending = true
     runtime.avatar = undefined
+    reportProgress()
     readyRef.current = false
     needsRenderRef.current = true
     report('loading')
@@ -243,6 +272,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       const waiting = pendingRef.current
       pendingRef.current = []
       for (const { tokens, append } of waiting) enqueueTokens(tokens, runtime, append)
+      reportProgress()
       report(runtime.animations.length ? 'signing' : 'ready')
     }, undefined, (error) => {
       if (disposed) return
@@ -303,7 +333,11 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         if (done) {
           queue.shift()
           const segment = runtime.segments[0]
-          if (segment && --segment.frames <= 0) runtime.segments.shift()
+          if (segment) {
+            const letter = letterIndex(segment)
+            if (--segment.frames <= 0) runtime.segments.shift()
+            if (segment.frames <= 0 || letterIndex(segment) !== letter) reportProgress()
+          }
           // Brief hold on each authored key pose so the movement still reads,
           // without the dead air that made every sign feel sluggish (was 360).
           nextFrameAt = now + 170 / speedRef.current
@@ -340,7 +374,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       renderer.forceContextLoss()
       mount.replaceChildren()
     }
-  }, [model, loadAttempt, report])
+  }, [model, loadAttempt, report, reportProgress])
 
   const retry = () => {
     setFailure(null)
@@ -547,6 +581,22 @@ function phraseTokens(input: string): string[] {
     : [...(textToGloss(input) as { tokens: string[] }).tokens]
 }
 
+/** Which letter of a fingerspelled segment its next frame belongs to. */
+function letterIndex({ frames, parts }: SignSegment) {
+  let played = parts.reduce((sum, part) => sum + part, 0) - frames
+  for (let index = 0; index < parts.length; index += 1) {
+    if (played < parts[index]) return index
+    played -= parts[index]
+  }
+  return parts.length - 1
+}
+
+function signProgress({ segments, shown }: SignRuntime): SignProgress {
+  const current = segments[0]
+  const index = current ? shown.findIndex(({ id }) => id === current.id) : -1
+  return { signs: shown, index: index < 0 ? shown.length : index, letter: current ? letterIndex(current) : 0 }
+}
+
 function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
   if (!append) {
     // Snap the rig back to the neutral pose first. A sign the user interrupted
@@ -555,6 +605,7 @@ function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
     if (runtime.avatar) resetAvatar(runtime)
     runtime.animations = []
     runtime.segments = []
+    runtime.shown = []
   }
 
   for (const token of tokens) {
@@ -563,13 +614,17 @@ function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
     // plain token plays its word sign when one exists, otherwise it is spelled.
     // Each sign ends back at rest, so residual joints never leak into the next.
     const wordAnimation = word.includes('-') ? undefined : wordAnimations[word]
-    let added = 0
-    if (wordAnimation) added = appendSignFrames(runtime, wordAnimation)
+    const parts: number[] = []
+    if (wordAnimation) parts.push(appendSignFrames(runtime, wordAnimation))
     else for (const character of word.replace(/-/g, '')) {
       const play = alphabetAnimations[character] ?? numberAnimations[character]
-      if (play) added += appendSignFrames(runtime, play)
+      if (play) parts.push(appendSignFrames(runtime, play))
     }
-    if (added > 0) runtime.segments.push({ token: word, frames: added })
+    const frames = parts.reduce((sum, part) => sum + part, 0)
+    if (!frames) continue
+    const id = nextSignId++
+    runtime.segments.push({ id, token: word, frames, parts })
+    runtime.shown = [...runtime.shown, { id, token: word }]
   }
   // The tables log each played character; nothing reads them, so a long live
   // session must not keep growing that list.
@@ -579,7 +634,9 @@ function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
   if (append) {
     while (runtime.segments.length > MAX_LIVE_BACKLOG) {
       runtime.animations.splice(runtime.segments[0].frames, runtime.segments[1].frames)
-      runtime.segments.splice(1, 1)
+      const [dropped] = runtime.segments.splice(1, 1)
+      runtime.shown = runtime.shown.filter(({ id }) => id !== dropped.id)
     }
+    runtime.shown = runtime.shown.slice(-MAX_SHOWN_SIGNS)
   }
 }

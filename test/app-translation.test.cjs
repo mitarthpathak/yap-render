@@ -101,3 +101,110 @@ test('unsupported scripts are reported instead of silently vanishing', () => {
   assert.deepEqual([...result.tokens], ['HELLO'])
   assert.deepEqual([...result.skipped], ['வணக்கம்'])
 })
+
+// [input, gloss]. Each group names the behaviour that regressed or was missing.
+const sentences = {
+  'polite phrases are recognized inside longer sentences': [
+    ['Thank you so much', 'THANK_YOU'],
+    ['Good morning everyone', 'GOOD MORNING E-V-E-R-Y-O-N-E'],
+    ['Thank you for your help', 'THANK_YOU YOUR HELP'],
+    ['Please come in', 'PLEASE COME_IN'],
+    ['Come in the morning', 'MORNING COME'],
+  ],
+  'contractions are expanded with any apostrophe, or none': [
+    ['I’ll call you later', 'L-A-T-E-R I YOU PHONE'],
+    ["You've been good", 'YOU GOOD'],
+    ['don’t go', 'GO NO'],
+    ['dont go', 'GO NO'],
+    ["I'd like some tea", 'I TEA WANT'],
+    ["Let's go home", 'HOME GO'],
+    ["Rahul's book", 'R-A-H-U-L BOOK'],
+  ],
+  'who does what to whom keeps its spoken order': [
+    ['The doctor gave me water', 'DOCTOR I WATER GIVE'],
+    ['I love my mother', 'I MY MOTHER LOVE'],
+    ['The boy who is crying', 'BOY C-R-Y'],
+  ],
+  'auxiliaries and dummy words are dropped, real verbs are not': [
+    ['I have two brothers', 'I 2 BROTHER'],
+    ['What are you doing?', 'YOU DO WHAT'],
+    ['Is there a doctor here?', 'DOCTOR H-E-R-E'],
+    ['What time is it?', 'TIME WHAT'],
+    ["I'm going to sleep", 'I SLEEP'],
+    ["I'm going to work", 'I WORK GO'],
+  ],
+  'wanting and needing close the clause': [
+    ['I want to eat rice', 'I RICE EAT WANT'],
+    ['I have to go', 'I GO NEED'],
+    ['You must not eat', 'YOU EAT NO'],
+  ],
+  'clauses are ordered one at a time': [
+    ['I am late because the bus was late', 'I LATE BECAUSE BUS LATE'],
+    ['I want to eat, then sleep', 'I EAT WANT SLEEP'],
+    ["No, I don't want tea", 'NO I TEA WANT NO'],
+    ['No water', 'WATER NO'],
+  ],
+  'numbers, money, ages and clock times': [
+    ['twenty five people', '2-5 PERSON'],
+    ['one hundred and five', '1-0-5'],
+    ['two thousand five hundred', '2-5-0-0'],
+    ['nine eight seven six five', '9-8-7-6-5'],
+    ['₹1,00,000', '1-0-0-0-0-0 MONEY'],
+    ['3.5', '3 P-O-I-N-T 5'],
+    ['I am 21 years old', 'I AGE 2-1'],
+    ['Call me at 9:30', '9 3-0 I PHONE'],
+  ],
+  'romanized Hindi is read as Hindi, English is not': [
+    ['mujhe pani chahiye', 'I WATER NEED'],
+    ['mera naam Rahul hai', 'MY NAME R-A-H-U-L'],
+    ['main ghar ja raha hoon', 'I HOME GO'],
+    ['main road', 'M-A-I-N ROAD'],
+    ['do you like chai', 'YOU C-H-A-I LIKE'],
+  ],
+  'Hindi yes/no questions, numbers and third person': [
+    ['क्या आप ठीक हैं?', 'YOU GOOD'],
+    ['क्या चाहिए', 'NEED WHAT'],
+    ['दो किताब', '2 BOOK'],
+    ['किताब दो', 'BOOK GIVE'],
+    ['वह मेरी बहन है', 'PERSON MY SISTER'],
+  ],
+}
+for (const [name, cases] of Object.entries(sentences)) {
+  test(name, () => { for (const [text, expected] of cases) assert.equal(translateOffline(text).glossText, expected, text) })
+}
+
+test('synonyms only point at signs the avatar has', () => {
+  const { SYNONYMS } = loadModule('components/avatar/englishLexicon.js')
+  const seen = new Map()
+  for (const [token, words] of Object.entries(SYNONYMS)) {
+    assert.ok(vocabulary.SUPPORTED_TOKEN_SET.has(token), token)
+    for (const word of words.split(' ')) {
+      assert.ok(!seen.has(word), `${word} is listed for both ${seen.get(word)} and ${token}`)
+      assert.ok(!vocabulary.SUPPORTED_TOKEN_SET.has(word.toUpperCase()), `${word} has its own sign`)
+      seen.set(word, token)
+    }
+  }
+})
+
+test('filler words arriving alone in live speech sign nothing', () => {
+  for (const word of ['the', 'is', 'a', 'it', 'have', 'do']) assert.deepEqual([...translateOffline(word, { fragment: true }).tokens], [], word)
+  assert.deepEqual([...translateOffline('water', { fragment: true }).tokens], ['WATER'])
+  assert.deepEqual([...translateOffline('I', { fragment: true }).tokens], ['I'])
+})
+
+test('accents do not cut letters out of spelled names', () => {
+  assert.deepEqual(gloss('José'), ['J-O-S-E'])
+  assert.equal(vocabulary.spellToken('José'), 'J-O-S-E')
+})
+
+test('any text gives playable tokens, including JavaScript property names', () => {
+  assert.deepEqual(gloss('constructor'), [Array.from('CONSTRUCTOR').join('-')])
+  assert.deepEqual(gloss('I need __proto__'), ['I', 'P-R-O-T-O', 'NEED'])
+  const parts = ['I', 'the', 'hundred', 'and', 'five', 'twenty', ',', '.', "'", "'s", 'not', 'to', 'have', 'going', 'last', 'week', 'in', 'on', 'who', '9:30', '₹5', '-', 'क्या', 'दो', 'pani', 'मैं', 'a', 'A', 'toString', '👍']
+  let seed = 7
+  const next = () => (seed = (seed * 48271) % 2147483647)
+  for (let run = 0; run < 3000; run += 1) {
+    const text = Array.from({ length: 1 + (next() % 7) }, () => parts[next() % parts.length]).join(' ')
+    for (const token of translateOffline(text).tokens) assert.ok(vocabulary.isPlayableToken(token), `${text} -> ${token}`)
+  }
+})

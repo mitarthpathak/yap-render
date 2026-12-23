@@ -35,16 +35,18 @@ export class TranslationAbortedError extends Error {
 
 /**
  * Deterministic offline rule-based translation via `textToGloss`. Never throws;
- * always returns tokens the avatar can play.
+ * always returns tokens the avatar can play. A `fragment` is a piece of live
+ * speech: filler words that arrive on their own ("the", "is") sign nothing.
  */
-export function translateOffline(text: string): TranslationResult {
+export function translateOffline(text: string, { fragment = false } = {}): TranslationResult {
   const skipped = unsupportedWords(text)
   try {
-    const result = textToGloss(text) as { tokens?: string[]; glossText?: string }
+    const result = textToGloss(text, { fragment }) as { tokens?: string[]; glossText?: string }
     const tokens = sanitizeTokens(result?.tokens ?? [])
     if (tokens.length > 0) {
       return { tokens, glossText: tokens.join(' '), mode: 'offline', skipped }
     }
+    if (fragment) return { tokens: [], glossText: '', mode: 'offline', skipped }
   } catch (error) {
     console.warn('[ISL] offline engine threw, falling back to raw text:', error)
   }
