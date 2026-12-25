@@ -12,6 +12,7 @@ test('the contributor list shows people and bots and leaves the rest of the READ
   assert.match(updated, /href="https:\/\/github\.com\/apps\/github-actions" title="github-actions\[bot\]"/)
   assert.ok(updated.endsWith('</a>\n<!-- contributors:end -->\nafter\n'))
   assert.equal(updateReadme(updated, [person, bot]), updated)
+  assert.equal(updateReadme(updated, [{ ...bot, login: 'dependabot[bot]' }]), updated)
 })
 
 test('nobody drops off the list when GitHub leaves them out', () => {
