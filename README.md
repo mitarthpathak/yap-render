@@ -96,6 +96,11 @@ Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemin
 Everyone with commits in `main`, people and bots. [A workflow](.github/workflows/contributors.yml) keeps the list up to date.
 
 <!-- contributors:start -->
+<a href="https://github.com/mitarthpathak" title="mitarthpathak"><img src="https://avatars.githubusercontent.com/u/97668137?v=4&amp;s=112" width="56" height="56" alt="mitarthpathak" /></a>
+<a href="https://github.com/claude" title="claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&amp;s=112" width="56" height="56" alt="claude" /></a>
+<a href="https://github.com/gauravflagarmy-blip" title="gauravflagarmy-blip"><img src="https://avatars.githubusercontent.com/u/241834877?v=4&amp;s=112" width="56" height="56" alt="gauravflagarmy-blip" /></a>
+<a href="https://github.com/navneetsinghchaudhary" title="navneetsinghchaudhary"><img src="https://avatars.githubusercontent.com/u/273742353?v=4&amp;s=112" width="56" height="56" alt="navneetsinghchaudhary" /></a>
+<a href="https://github.com/deeppanchal13" title="deeppanchal13"><img src="https://avatars.githubusercontent.com/u/237704277?v=4&amp;s=112" width="56" height="56" alt="deeppanchal13" /></a>
 <!-- contributors:end -->
 
 ## Team
