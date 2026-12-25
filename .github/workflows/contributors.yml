@@ -1,0 +1,38 @@
+name: Update contributors
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # GitHub's own list can lag behind a merge, so catch up once a week.
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+# The job commits the new list to main. Its push starts no other workflow.
+permissions:
+  contents: write
+
+concurrency:
+  group: contributors
+
+jobs:
+  update:
+    if: github.repository == 'mitarthpathak/yap-render'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Rewrite the list in the README
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/contributors?per_page=100" | node scripts/update-contributors.cjs
+      - name: Commit it if it changed
+        run: |
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am 'Update the contributor list'
+          git push

@@ -91,6 +91,13 @@ Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemin
 - `lib/` — ISL translation logic, vocabulary, speech input and the Gemini client
 - `test/` — unit tests; `test/browser/` holds the browser checks
 
+## Contributors
+
+Everyone with commits in `main`, people and bots. [A workflow](.github/workflows/contributors.yml) keeps the list up to date.
+
+<!-- contributors:start -->
+<!-- contributors:end -->
+
 ## Team
 
 Built by Mitarth Pathak, Navneet Singh, Gaurav Soni, Deep Panchal, and Nooren Qureshi.
