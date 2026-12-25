@@ -1,0 +1,2 @@
+# Copied from the MediaPipe package: leave it out of the language statistics.
+public/mediapipe/wasm/** linguist-vendored

@@ -1,8 +1,12 @@
-
-
 # Yap & Render — Speech/Text to Indian Sign Language (ISL) Translator
 
 Yap converts spoken or typed English/Hindi into Indian Sign Language, signed live by a 3D avatar in the browser. Built for SIH 2026.
+
+[![CI](https://github.com/mitarthpathak/yap-render/actions/workflows/node.js.yml/badge.svg?branch=main)](https://github.com/mitarthpathak/yap-render/actions/workflows/node.js.yml)
+[![Release](https://img.shields.io/github/v/release/mitarthpathak/yap-render)](https://github.com/mitarthpathak/yap-render/releases)
+[![Code license: MIT](https://img.shields.io/badge/code_license-MIT-blue)](LICENSE)
+
+**[Open the app](https://yap-render.vercel.app)** · [Releases](https://github.com/mitarthpathak/yap-render/releases) · [Contributing](CONTRIBUTING.md) · [Report a wrong sign](https://github.com/mitarthpathak/yap-render/issues/new?template=wrong_sign.yml)
 
 ## Demo
 
@@ -90,3 +94,11 @@ Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemin
 ## Team
 
 Built by Mitarth Pathak, Navneet Singh, Gaurav Soni, Deep Panchal, and Nooren Qureshi.
+
+## Contributing
+
+Bug reports, code and especially corrections from ISL signers are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in the [security policy](SECURITY.md).
+
+## License
+
+The code is released under the [MIT license](LICENSE). The bundled avatar, recognition models and sign data keep their own terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). In particular, the camera's word recognition model is for research and academic use only.
