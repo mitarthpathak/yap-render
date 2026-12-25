@@ -101,6 +101,10 @@ Everyone with commits in `main`, people and bots. [A workflow](.github/workflows
 <a href="https://github.com/gauravflagarmy-blip" title="gauravflagarmy-blip"><img src="https://avatars.githubusercontent.com/u/241834877?v=4&amp;s=112" width="56" height="56" alt="gauravflagarmy-blip" /></a>
 <a href="https://github.com/navneetsinghchaudhary" title="navneetsinghchaudhary"><img src="https://avatars.githubusercontent.com/u/273742353?v=4&amp;s=112" width="56" height="56" alt="navneetsinghchaudhary" /></a>
 <a href="https://github.com/deeppanchal13" title="deeppanchal13"><img src="https://avatars.githubusercontent.com/u/237704277?v=4&amp;s=112" width="56" height="56" alt="deeppanchal13" /></a>
+<a href="https://github.com/apps/github-actions" title="github-actions[bot]"><img src="https://avatars.githubusercontent.com/in/15368?v=4&amp;s=112" width="56" height="56" alt="github-actions[bot]" /></a>
+<a href="https://github.com/codex" title="codex"><img src="https://avatars.githubusercontent.com/u/267193182?v=4&amp;s=112" width="56" height="56" alt="codex" /></a>
+<a href="https://github.com/apps/dependabot" title="dependabot[bot]"><img src="https://avatars.githubusercontent.com/in/29110?v=4&amp;s=112" width="56" height="56" alt="dependabot[bot]" /></a>
+<a href="https://github.com/v0" title="v0"><img src="https://avatars.githubusercontent.com/u/286459218?v=4&amp;s=112" width="56" height="56" alt="v0" /></a>
 <!-- contributors:end -->
 
 ## Team
