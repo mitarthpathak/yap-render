@@ -9,7 +9,9 @@ and the `latest` Docker image run. Older releases are not patched; please update
 
 Please do not open a public issue. Use
 **[Report a vulnerability](https://github.com/mitarthpathak/yap-render/security/advisories/new)**
-instead: only you and the maintainers can see the report.
+instead: only you and the maintainers can see the report. If that page
+is not available, send a private message to
+[Mitarth Pathak on LinkedIn](https://www.linkedin.com/in/mitarth-pathak/).
 
 Tell us what is affected, how to reproduce it, and what an attacker could do with
 it. We are a small team, so allow a few days for a reply. We will tell you when a
