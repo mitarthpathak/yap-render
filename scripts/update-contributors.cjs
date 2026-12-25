@@ -7,6 +7,8 @@ const path = require('node:path')
 
 const START = '<!-- contributors:start -->'
 const END = '<!-- contributors:end -->'
+// Automatic version bumps, left out so the list is about the people and tools that built the app.
+const NOT_LISTED = ['dependabot[bot]']
 
 function contributorLink({ login, html_url: profile, avatar_url: avatar }) {
   // These values end up in HTML, so accept only what GitHub accounts and apps look like.
@@ -23,7 +25,7 @@ function updateReadme(readme, accounts) {
   const start = readme.indexOf(START), end = readme.indexOf(END)
   if (start < 0 || end < start) throw new Error('README.md has no contributor markers')
   const links = readme.slice(start + START.length, end).split('\n').filter(Boolean)
-  for (const account of accounts) {
+  for (const account of accounts.filter(({ login }) => !NOT_LISTED.includes(login))) {
     if (!links.some((link) => link.includes(`title="${account.login}"`))) links.push(contributorLink(account))
   }
   return `${readme.slice(0, start + START.length)}\n${links.join('\n')}\n${readme.slice(end)}`

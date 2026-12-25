@@ -93,7 +93,7 @@ Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemin
 
 ## Contributors
 
-Everyone with commits in `main`, people and bots. [A workflow](.github/workflows/contributors.yml) keeps the list up to date.
+The people and tools behind the commits in `main`. [A workflow](.github/workflows/contributors.yml) keeps the list up to date.
 
 <!-- contributors:start -->
 <a href="https://github.com/mitarthpathak" title="mitarthpathak"><img src="https://avatars.githubusercontent.com/u/97668137?v=4&amp;s=112" width="56" height="56" alt="mitarthpathak" /></a>
@@ -103,7 +103,6 @@ Everyone with commits in `main`, people and bots. [A workflow](.github/workflows
 <a href="https://github.com/deeppanchal13" title="deeppanchal13"><img src="https://avatars.githubusercontent.com/u/237704277?v=4&amp;s=112" width="56" height="56" alt="deeppanchal13" /></a>
 <a href="https://github.com/apps/github-actions" title="github-actions[bot]"><img src="https://avatars.githubusercontent.com/in/15368?v=4&amp;s=112" width="56" height="56" alt="github-actions[bot]" /></a>
 <a href="https://github.com/codex" title="codex"><img src="https://avatars.githubusercontent.com/u/267193182?v=4&amp;s=112" width="56" height="56" alt="codex" /></a>
-<a href="https://github.com/apps/dependabot" title="dependabot[bot]"><img src="https://avatars.githubusercontent.com/in/29110?v=4&amp;s=112" width="56" height="56" alt="dependabot[bot]" /></a>
 <a href="https://github.com/v0" title="v0"><img src="https://avatars.githubusercontent.com/u/286459218?v=4&amp;s=112" width="56" height="56" alt="v0" /></a>
 <!-- contributors:end -->
 
