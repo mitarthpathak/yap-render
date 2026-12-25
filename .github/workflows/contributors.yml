@@ -24,11 +24,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-      - name: Rewrite the list in the README
+      # The first list has everyone who authored a commit, the second also has co-authors.
+      - name: Add new contributors to the README
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/contributors?per_page=100" | node scripts/update-contributors.cjs
+        run: |
+          {
+            gh api "repos/$GITHUB_REPOSITORY/contributors?per_page=100"
+            gh api "repos/$GITHUB_REPOSITORY/stats/contributors" --jq '[.[]?.author | values]'
+          } | jq -s 'add' | node scripts/update-contributors.cjs
       - name: Commit it if it changed
         run: |
           git diff --quiet && exit 0
