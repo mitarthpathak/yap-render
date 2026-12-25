@@ -1,0 +1,33 @@
+name: Wrong or missing sign
+description: A sign, spelling or sentence order that does not match Indian Sign Language
+title: "Sign: "
+body:
+  - type: input
+    id: sign
+    attributes:
+      label: Word or sentence
+      description: What you typed or said. A link from the app's share button works too.
+      placeholder: Where is the hospital?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Handshape, movement, place, facial expression, word order, or a missing sign.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: How should it be signed?
+      description: A description, or a link to a reference such as the ISLRTC dictionary. Mention the region if the sign varies.
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Your experience with ISL
+      options:
+        - Deaf ISL signer
+        - Fluent signer or interpreter
+        - Learning ISL
+        - Prefer not to say
