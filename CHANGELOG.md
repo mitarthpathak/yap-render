@@ -4,6 +4,10 @@ What changed in each [release](https://github.com/mitarthpathak/yap-render/relea
 Versions follow [semantic versioning](https://semver.org/). Add new changes under
 an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 
+## Unreleased
+
+- Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
+
 ## 1.0.0
 
 The first formal release.

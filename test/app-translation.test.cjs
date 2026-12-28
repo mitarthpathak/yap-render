@@ -188,6 +188,25 @@ test('synonyms only point at signs the avatar has', () => {
   }
 })
 
+test('everyday synonyms play the sign they mean', () => {
+  const cases = {
+    cop: 'POLICE',
+    policeman: 'POLICE',
+    policewoman: 'POLICE',
+    classroom: 'CLASS',
+    quiz: 'EXAM',
+    shut: 'CLOSE',
+    supper: 'DINNER',
+    infant: 'CHILD',
+    buddy: 'FRIEND',
+    pal: 'FRIEND',
+    currency: 'MONEY',
+  }
+  for (const [word, token] of Object.entries(cases)) assert.deepEqual(gloss(word), [token], word)
+  assert.deepEqual(gloss('my buddy is a cop'), ['MY', 'FRIEND', 'POLICE'])
+  assert.deepEqual(gloss('we eat supper'), ['I', 'DINNER', 'EAT'])
+})
+
 test('filler words arriving alone in live speech sign nothing', () => {
   for (const word of ['the', 'is', 'a', 'it', 'have', 'do'])
     assert.deepEqual([...translateOffline(word, { fragment: true }).tokens], [], word)
