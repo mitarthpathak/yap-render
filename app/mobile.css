@@ -257,7 +257,8 @@
       transform: translate3d(0, 40px, 0);
     }
   }
-  .site-shell[data-signing] .hero:not(.is-demo-maximized) .hero-copy > :is(.eyebrow, .hero-title) {
+  .site-shell[data-signing] .hero:not(.is-demo-maximized) .hero-copy > :is(.eyebrow, .hero-title),
+  .hero:has(.avatar-canvas[data-centered]) .hero-copy > :is(.eyebrow, .hero-title) {
     opacity: 0 !important;
   }
 
@@ -306,9 +307,15 @@
     --avatar-hips: 262;
     transition: transform 0.8s var(--ease-out-expo);
   }
-  /* At rest the avatar steps aside for the title. */
-  .site-shell:not([data-signing]) .hero:not(.is-demo-maximized) .avatar-stage:not(.sign-avatar-pip) .avatar-canvas {
+  /* Step aside for the title at rest. Keep turned or stopped poses centred. */
+  .site-shell:not([data-signing])
+    .hero:not(.is-demo-maximized)
+    .avatar-stage:not(.sign-avatar-pip)
+    .avatar-canvas:not([data-centered]) {
     transform: translate3d(19%, 0, 0);
+  }
+  .hero:not(.is-demo-maximized) .avatar-stage:not(.sign-avatar-pip) .avatar-canvas[data-centered] {
+    transition-duration: 0.2s;
   }
   .hero:not(.is-demo-maximized)
     .avatar-stage:not(.sign-avatar-pip)

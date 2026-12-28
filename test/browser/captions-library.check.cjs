@@ -139,6 +139,35 @@ const check = (name, ok, detail = '') => {
     }),
   )
   await shared.screenshot({ path: `${OUT}/captions-mobile.png` })
+  await badge(shared, 'ready')
+  // The idle mobile poster shifts the signer to the right. A turned hand
+  // would pass the edge of the screen if the canvas stayed there.
+  const canvas = shared.locator('.avatar-canvas')
+  const aside = () =>
+    shared.waitForFunction(() => document.querySelector('.avatar-canvas').getBoundingClientRect().left > 50)
+  const centred = () =>
+    shared.waitForFunction(() => Math.abs(document.querySelector('.avatar-canvas').getBoundingClientRect().left) < 1)
+  await aside()
+  const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientY: 360 }
+  await canvas.dispatchEvent('pointerdown', { ...touch, clientX: 150 })
+  await canvas.dispatchEvent('pointermove', { ...touch, clientX: 240 })
+  await centred()
+  check('a sideways swipe centres the idle Human signer', true)
+  await canvas.dispatchEvent('pointerup', { ...touch, clientX: 240 })
+  await aside()
+  check('the signer steps back beside the title on release', true)
+
+  // Stop freezes the current pose. The signer's outstretched hands still
+  // need the whole stage until another sign finishes or the player resets.
+  const message = shared.locator('.translator-controls input')
+  await message.fill('ROOM')
+  await message.press('Enter')
+  await badge(shared, 'signing')
+  await centred()
+  await shared.locator('.terminal-footer .playback-stop').click()
+  await badge(shared, 'ready')
+  await canvas.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
+  check('stopping mid-sign keeps the pose centred', Math.abs((await canvas.boundingBox()).x) < 1)
 
   check('no uncaught page errors', errors.length === 0, errors.join('; '))
   await browser.close()

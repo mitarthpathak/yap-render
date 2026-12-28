@@ -350,6 +350,7 @@ export function AvatarPlayer({
     let nextFrameAt = 0
     let lastStepAt = performance.now()
     let wasSigning = false
+    let midGesture = false
     let lastRender = 0
     let powerSaving = false
     let blinkAt = lastStepAt + 3200
@@ -396,6 +397,9 @@ export function AvatarPlayer({
           // without the dead air that made every sign feel sluggish (was 360).
           nextFrameAt = now + 170 / speedRef.current
         }
+        // Completing the final frame restores the neutral pose. Stop clears
+        // the queue outside this block and holds the last gesture on screen.
+        midGesture = queue.length > 0
       }
       if (wasSigning && !queue.length) {
         wasSigning = false
@@ -405,6 +409,9 @@ export function AvatarPlayer({
       if (runtime.avatar) runtime.avatar.rotation.y = turn
       needsRenderRef.current = turnStart === null && turn !== 0
       if (human && runtime.avatar) {
+        // Only the neutral pose fits beside the title on phones. Keep held
+        // gestures and sideways swipes centred, ignoring small touch jitter.
+        mount.toggleAttribute('data-centered', midGesture || Math.abs(turn) > 5 * TURN_PER_PIXEL)
         runtime.avatar.updateMatrixWorld()
         const distance = handDistance(hands, camera, restDistance)
         // Pull back with a wide gesture, then ease back after the hands come in.
@@ -432,6 +439,7 @@ export function AvatarPlayer({
       readyRef.current = false
       cancelAnimationFrame(animationFrame)
       resizeObserver.disconnect()
+      mount.removeAttribute('data-centered')
       mount.removeEventListener('pointerdown', onTurnStart)
       window.removeEventListener('pointermove', onTurn)
       window.removeEventListener('pointerup', onTurnEnd)
