@@ -7,6 +7,7 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 ## Unreleased
 
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
+- "Shan't" is now signed as a negation, like "won't" and "can't".
 
 ## 1.0.0
 
