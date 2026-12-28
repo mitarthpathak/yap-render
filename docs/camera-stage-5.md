@@ -1,6 +1,6 @@
 # Camera upgrade: stage 5 (real data, training and coverage)
 
-Implemented on 20 October 2026 from `promptforCamera.txt`. Stages 1–4, the
+Implemented on 20 October 2026 from [`camera-upgrade-brief.txt`](history/camera-upgrade-brief.txt). Stages 1–4, the
 avatar animation library and saved personal recordings are unchanged. The
 collection protocol for the data that does not exist yet is
 [sign-data-collection.md](sign-data-collection.md); per-sign evidence and gaps

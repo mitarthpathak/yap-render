@@ -1,6 +1,6 @@
 # Camera upgrade: stages 1 and 2
 
-Implemented on 20 October 2026 from `promptforCamera.txt`.
+Implemented on 20 October 2026 from [`camera-upgrade-brief.txt`](history/camera-upgrade-brief.txt).
 
 ## Stage 1: camera and captions
 

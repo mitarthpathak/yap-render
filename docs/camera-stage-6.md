@@ -1,6 +1,6 @@
 # Camera upgrade: stage 6 (transcript, correction and sentence output)
 
-Implemented on 21 October 2026 from `promptforCamera.txt`. Stages 1–5, the
+Implemented on 21 October 2026 from [`camera-upgrade-brief.txt`](history/camera-upgrade-brief.txt). Stages 1–5, the
 avatar animation library, model weights and saved personal recordings are
 unchanged. This stage changes what happens after a sign is committed; it does
 not change what is recognized or how accurately.

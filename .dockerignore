@@ -8,5 +8,3 @@ node_modules
 .playwright-mcp
 docs
 test
-/*.png
-/*.txt

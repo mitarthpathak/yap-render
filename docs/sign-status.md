@@ -45,7 +45,7 @@ word classifier and personal sample formats remain hand-only. See
 
 ## Camera upgrade, 20 October 2026
 
-The first two stages in `promptforCamera.txt` are implemented: compact camera
+The first two stages in [`camera-upgrade-brief.txt`](history/camera-upgrade-brief.txt) are implemented: compact camera
 and adjacent captions, pause/mirror/fullscreen with expanded fallback, and a
 shared 200-entry vocabulary manifest with generated recognition coverage.
 HI/HEY survive mixed phrases as HELLO. See

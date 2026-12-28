@@ -1,6 +1,6 @@
 # ISL word data: collection, splits and promotion rules
 
-Stage 5 of `promptforCamera.txt`. This file is the collection manifest for the
+Stage 5 of [`camera-upgrade-brief.txt`](history/camera-upgrade-brief.txt). This file is the collection manifest for the
 recognition data that does not exist yet. The per-sign gap list is generated:
 see the `evidence` block of each entry in
 [isl-coverage.json](../public/models/isl-coverage.json) and the summary table in

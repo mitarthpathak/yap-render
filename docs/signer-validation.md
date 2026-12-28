@@ -1,6 +1,6 @@
 # Independent signer validation
 
-Stage 7 of `promptforCamera.txt` asks for consented physical-camera sessions with
+Stage 7 of [`camera-upgrade-brief.txt`](history/camera-upgrade-brief.txt) asks for consented physical-camera sessions with
 Deaf ISL signers whose recordings were never used for training. This file is the
 protocol, and `/sign/validate` with `scripts/evaluate-signer-validation.cjs` is
 the tooling. **No independent signer session has been run yet.** No result
