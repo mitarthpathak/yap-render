@@ -5,9 +5,18 @@ const { loadModule } = require('./load-module.cjs')
 function gemini({ env = {}, respond }) {
   const calls = []
   class GoogleGenAI {
-    models = { generateContent: async (request) => { calls.push(request); return respond(request) } }
+    models = {
+      generateContent: async (request) => {
+        calls.push(request)
+        return respond(request)
+      },
+    }
   }
-  const module = loadModule('lib/gemini.ts', { process: { env }, console: { warn() {} } }, new Map([['@google/genai', { GoogleGenAI }]]))
+  const module = loadModule(
+    'lib/gemini.ts',
+    { process: { env }, console: { warn() {} } },
+    new Map([['@google/genai', { GoogleGenAI }]]),
+  )
   return { module, calls }
 }
 const providerError = (status) => Object.assign(new Error('provider'), { status })
@@ -22,15 +31,27 @@ test('the default model runs without thinking and GEMINI_MODEL overrides it', as
 })
 
 test('a retired model is replaced once and then skipped', async () => {
-  const { module, calls } = gemini({ respond: ({ model }) => { if (model === 'gemini-2.5-flash') throw providerError(404); return { text: 'ok' } } })
+  const { module, calls } = gemini({
+    respond: ({ model }) => {
+      if (model === 'gemini-2.5-flash') throw providerError(404)
+      return { text: 'ok' }
+    },
+  })
   const first = await module.generateContent('key', 'hi', {})
   assert.equal(first.response.text, 'ok')
   await module.generateContent('key', 'hi', {})
-  assert.deepEqual(calls.map(({ model }) => model), ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash'])
+  assert.deepEqual(
+    calls.map(({ model }) => model),
+    ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash'],
+  )
 })
 
 test('other provider errors reach the route unchanged', async () => {
-  const { module, calls } = gemini({ respond: () => { throw providerError(429) } })
+  const { module, calls } = gemini({
+    respond: () => {
+      throw providerError(429)
+    },
+  })
   await assert.rejects(module.generateContent('key', 'hi', {}), (error) => error.status === 429)
   assert.equal(calls.length, 1)
 })

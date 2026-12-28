@@ -1,7 +1,15 @@
 import { NextResponse } from 'next/server'
 import { Type } from '@google/genai'
 import { MAX_ONLINE_TEXT_LENGTH, SUPPORTED_TOKENS, sanitizeTokens } from '@/lib/islVocabulary'
-import { BodyTooLargeError, clientKey, createConcurrencyLimit, createRateLimiter, describeError, isRateLimitError, readBodyText } from '@/lib/api-guard'
+import {
+  BodyTooLargeError,
+  clientKey,
+  createConcurrencyLimit,
+  createRateLimiter,
+  describeError,
+  isRateLimitError,
+  readBodyText,
+} from '@/lib/api-guard'
 import { generateContent } from '@/lib/gemini'
 
 // Route Handlers are never cached for POST, but be explicit: every request is a
@@ -17,10 +25,11 @@ const perClient = createRateLimiter({ limit: 30, windowMs: 60_000 })
 const perInstance = createRateLimiter({ limit: 300, windowMs: 60_000 })
 const providerCalls = createConcurrencyLimit(8)
 
-const busy = (retryAfterSeconds: number) => NextResponse.json(
-  { error: 'Online translation is busy. Try again shortly.', tokens: [] },
-  { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
-)
+const busy = (retryAfterSeconds: number) =>
+  NextResponse.json(
+    { error: 'Online translation is busy. Try again shortly.', tokens: [] },
+    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
+  )
 
 const SYSTEM_INSTRUCTION = `You are an expert Indian Sign Language (ISL) interpreter. You convert English or Hindi (Devanagari or romanized) text into an ordered list of ISL gloss tokens for a signing avatar.
 
@@ -62,7 +71,8 @@ export async function POST(request: Request) {
     const body = JSON.parse(await readBodyText(request, MAX_BODY_BYTES)) as TranslateRequestBody
     text = typeof body?.text === 'string' ? body.text.trim() : ''
   } catch (error) {
-    if (error instanceof BodyTooLargeError) return NextResponse.json({ error: 'Request body is too large.', tokens: [] }, { status: 413 })
+    if (error instanceof BodyTooLargeError)
+      return NextResponse.json({ error: 'Request body is too large.', tokens: [] }, { status: 413 })
     return NextResponse.json({ error: 'Request body must be valid JSON.', tokens: [] }, { status: 400 })
   }
 
@@ -71,7 +81,10 @@ export async function POST(request: Request) {
   }
   // Never translate only a prefix: the client signs longer text offline, whole.
   if (text.length > MAX_ONLINE_TEXT_LENGTH) {
-    return NextResponse.json({ error: `Online translation accepts up to ${MAX_ONLINE_TEXT_LENGTH} characters.`, tokens: [] }, { status: 413 })
+    return NextResponse.json(
+      { error: `Online translation accepts up to ${MAX_ONLINE_TEXT_LENGTH} characters.`, tokens: [] },
+      { status: 413 },
+    )
   }
 
   const apiKey = process.env.GEMINI_API_KEY
@@ -113,7 +126,10 @@ export async function POST(request: Request) {
     const rateLimited = isRateLimitError(error)
     console.error('[translate-isl] Gemini request failed:', describeError(error))
     return NextResponse.json(
-      { error: rateLimited ? 'Online translation is busy. Try again shortly.' : 'Online translation failed.', tokens: [] },
+      {
+        error: rateLimited ? 'Online translation is busy. Try again shortly.' : 'Online translation failed.',
+        tokens: [],
+      },
       { status: rateLimited ? 429 : 502 },
     )
   } finally {

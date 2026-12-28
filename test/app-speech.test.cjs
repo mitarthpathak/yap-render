@@ -40,9 +40,17 @@ test('same-length replacements and shortened hypotheses are not lost', () => {
 test('the start of a multi-word sign is held until the phrase completes', () => {
   assert.equal(trailingPhrasePrefixLength(['thank']), 1)
   assert.equal(trailingPhrasePrefixLength(['I', 'need', 'water']), 0)
-  let plan = speech.planLiveCommit([], speech.readSpeechResults(results(['thank you', false])), trailingPhrasePrefixLength)
+  let plan = speech.planLiveCommit(
+    [],
+    speech.readSpeechResults(results(['thank you', false])),
+    trailingPhrasePrefixLength,
+  )
   assert.equal(plan.chunk, '')
-  plan = speech.planLiveCommit(plan.committed, speech.readSpeechResults(results(['thank you', true])), trailingPhrasePrefixLength)
+  plan = speech.planLiveCommit(
+    plan.committed,
+    speech.readSpeechResults(results(['thank you', true])),
+    trailingPhrasePrefixLength,
+  )
   assert.equal(plan.chunk, 'thank you')
 })
 
@@ -93,11 +101,25 @@ test('a registration whose session cannot be saved leaves no profile behind', as
 })
 
 test('corrupt or blocked storage does not throw', () => {
-  const corrupt = load('lib/local-account.ts', { window: { localStorage: memoryStorage({ 'yap-render-account': 'invalid-json' }) } })
+  const corrupt = load('lib/local-account.ts', {
+    window: { localStorage: memoryStorage({ 'yap-render-account': 'invalid-json' }) },
+  })
   assert.equal(corrupt.readSignedInAccount(), null)
-  const malformed = load('lib/local-account.ts', { window: { localStorage: memoryStorage({ 'yap-render-account': '{"name":42}' }) } })
+  const malformed = load('lib/local-account.ts', {
+    window: { localStorage: memoryStorage({ 'yap-render-account': '{"name":42}' }) },
+  })
   assert.equal(malformed.readSignedInAccount(), null)
-  const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') }, removeItem() { throw new Error('blocked') } }
+  const blocked = {
+    getItem() {
+      throw new Error('blocked')
+    },
+    setItem() {
+      throw new Error('blocked')
+    },
+    removeItem() {
+      throw new Error('blocked')
+    },
+  }
   const denied = load('lib/local-account.ts', { window: { localStorage: blocked } })
   assert.equal(denied.readSignedInAccount(), null)
   assert.equal(denied.signOutLocalAccount(), false)

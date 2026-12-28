@@ -32,7 +32,15 @@ function loadModule(file, globals = {}, cache = new Map()) {
     const target = specifier.startsWith('@/') ? specifier.slice(2) : path.join(base, specifier).replace(/\\/g, '/')
     return loadModule(target, globals, cache)
   }
-  vm.runInNewContext(outputText, { exports, module: { exports }, require: requireFromModule, TextEncoder, crypto: globalThis.crypto, console, ...globals })
+  vm.runInNewContext(outputText, {
+    exports,
+    module: { exports },
+    require: requireFromModule,
+    TextEncoder,
+    crypto: globalThis.crypto,
+    console,
+    ...globals,
+  })
   return exports
 }
 

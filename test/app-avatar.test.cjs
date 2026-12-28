@@ -8,14 +8,20 @@ const { loadModule } = require('./load-module.cjs')
 // One module cache so the tables and the queue share the same defaultPose.
 const cache = new Map()
 const load = (file) => loadModule(file, {}, cache)
-const { advanceFrame, appendSignFrames, canonicalBone, normalizeFrame, restValue, stepForElapsed } = load('components/avatar/signQueue.ts')
+const { advanceFrame, appendSignFrames, canonicalBone, normalizeFrame, restValue, stepForElapsed } = load(
+  'components/avatar/signQueue.ts',
+)
 const words = load('components/avatar/animations/words.js')
 const alphabets = load('components/avatar/animations/alphabets.js')
 const { NUMBER_ANIMATIONS } = load('components/avatar/animations/numbers.js')
 
 const signs = [
-  ...Object.entries(words).filter(([, play]) => typeof play === 'function').map(([name, play]) => [`word ${name}`, play]),
-  ...Object.entries(alphabets).filter(([, play]) => typeof play === 'function').map(([name, play]) => [`letter ${name}`, play]),
+  ...Object.entries(words)
+    .filter(([, play]) => typeof play === 'function')
+    .map(([name, play]) => [`word ${name}`, play]),
+  ...Object.entries(alphabets)
+    .filter(([, play]) => typeof play === 'function')
+    .map(([name, play]) => [`letter ${name}`, play]),
   ...Object.entries(NUMBER_ANIMATIONS).map(([name, play]) => [`digit ${name}`, play]),
 ]
 
@@ -41,7 +47,8 @@ function playSign(rig, name, play) {
     const targets = frame.map(([bone, , axis, target]) => [bone, axis, target])
     let ticks = 0
     while (!advanceFrame(frame, rig.deltaFor, 0.05)) assert.ok(++ticks < 2000, `${name} frame finishes`)
-    for (const [bone, axis, target] of targets) assert.equal(rig.deltaFor(bone)[axis], target, `${name} reaches ${bone}.${axis}`)
+    for (const [bone, axis, target] of targets)
+      assert.equal(rig.deltaFor(bone)[axis], target, `${name} reaches ${bone}.${axis}`)
   }
 }
 
@@ -52,7 +59,10 @@ test('every sign finishes, reaches each target and returns to rest', () => {
     playSign(rig, name, play)
     for (const [bone, delta] of rig.deltas) {
       for (const axis of ['x', 'y', 'z']) {
-        assert.ok(Math.abs(delta[axis] - restValue(bone, axis)) < 1e-9, `${name} leaves ${bone}.${axis} at ${delta[axis]}`)
+        assert.ok(
+          Math.abs(delta[axis] - restValue(bone, axis)) < 1e-9,
+          `${name} leaves ${bone}.${axis} at ${delta[axis]}`,
+        )
       }
     }
   }
@@ -70,7 +80,13 @@ test('imported CONFUSED frames resolve conflicting joint targets before playback
     }
   }
   // Arrays from the module context are compared as plain copies.
-  const normalized = Array.from(normalizeFrame([['B', 'rotation', 'z', 0, '-'], ['B', 'rotation', 'z', 1, '+']]), (instruction) => [...instruction])
+  const normalized = Array.from(
+    normalizeFrame([
+      ['B', 'rotation', 'z', 0, '-'],
+      ['B', 'rotation', 'z', 1, '+'],
+    ]),
+    (instruction) => [...instruction],
+  )
   assert.deepEqual(normalized, [['B', 'rotation', 'z', 1, '+']])
 })
 
@@ -87,7 +103,10 @@ test('letter A uses the restored repository gesture', () => {
   const runtime = newRuntime()
   alphabets.A(runtime)
   const bones = runtime.animations.flat().map(([bone]) => bone)
-  assert.ok(bones.some((bone) => /RightHand(Index|Middle|Ring|Pinky|Thumb)/.test(bone)), 'right hand shapes A')
+  assert.ok(
+    bones.some((bone) => /RightHand(Index|Middle|Ring|Pinky|Thumb)/.test(bone)),
+    'right hand shapes A',
+  )
   assert.ok(!bones.some((bone) => /LeftHand/.test(bone)), 'repository A uses the right hand')
 })
 
@@ -96,7 +115,12 @@ test('all imported animation tables and model assets match the pinned repository
   assert.equal(Object.keys(source.files).length, 51)
   for (const [file, expected] of Object.entries(source.files)) {
     const absolute = path.join(__dirname, '..', file)
-    const content = file.endsWith('.glb') ? fs.readFileSync(absolute) : fs.readFileSync(absolute, 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
+    const content = file.endsWith('.glb')
+      ? fs.readFileSync(absolute)
+      : fs
+          .readFileSync(absolute, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .replaceAll('\r\n', '\n')
     assert.equal(createHash('sha256').update(content).digest('hex'), expected, file)
   }
 })
@@ -111,10 +135,11 @@ test('every word, letter and number targets existing bones in the restored YBot 
   for (const [name, play] of signs) {
     const runtime = newRuntime()
     appendSignFrames(runtime, play)
-    for (const frame of runtime.animations) for (const [bone, , axis, target] of frame) {
-      assert.ok(names.has(canonicalBone(bone)), `${name}: ${bone} exists`)
-      assert.ok(['x', 'y', 'z'].includes(axis) && Number.isFinite(target), `${name}: valid rotation`)
-    }
+    for (const frame of runtime.animations)
+      for (const [bone, , axis, target] of frame) {
+        assert.ok(names.has(canonicalBone(bone)), `${name}: ${bone} exists`)
+        assert.ok(['x', 'y', 'z'].includes(axis) && Number.isFinite(target), `${name}: valid rotation`)
+      }
   }
 })
 

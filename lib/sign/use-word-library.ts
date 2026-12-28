@@ -13,17 +13,27 @@ export function useWordLibrary() {
     const ticket = ++generation.current
     try {
       const value = await readStoredWords()
-      if (ticket === generation.current) { setDataset(value); setError('') }
+      if (ticket === generation.current) {
+        setDataset(value)
+        setError('')
+      }
       return value
     } catch (cause) {
       if (ticket === generation.current) setError(cause instanceof Error ? cause.message : 'Word storage unavailable.')
       return null
-    } finally { if (ticket === generation.current) setLoading(false) }
+    } finally {
+      if (ticket === generation.current) setLoading(false)
+    }
   }, [])
   useEffect(() => {
     void refresh()
-    const unsubscribe = subscribeWordChanges(() => { void refresh() })
-    return () => { generation.current++; unsubscribe() }
+    const unsubscribe = subscribeWordChanges(() => {
+      void refresh()
+    })
+    return () => {
+      generation.current++
+      unsubscribe()
+    }
   }, [refresh])
   return { dataset, loading, error, refresh }
 }

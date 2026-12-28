@@ -20,16 +20,36 @@ export function GlossStrip({ progress }: { progress: SignProgress }) {
   }, [index, signs])
 
   if (!signs.length) return null
-  return <ol ref={stripRef} className="gloss-strip" aria-label="Signs in this translation, in ISL order" tabIndex={0}>
-    {signs.map(({ id, token }, position) => {
-      const current = position === index
-      const letters = token.includes('-') || token.length === 1 || !Number.isNaN(Number(token)) ? token.replaceAll('-', '') : ''
-      const spelled = letters.length > 1
-      return <li key={id} className={`${current ? 'is-current' : position < index ? 'is-played' : ''} ${spelled ? 'is-spelled' : ''}`} aria-current={current ? 'step' : undefined}>
-        {spelled
-          ? <><span className="sign-sr-only">{letters}, fingerspelled</span><span aria-hidden="true">{Array.from(letters, (character, place) => <span key={place} className={current && place === letter ? 'is-letter' : undefined}>{character}</span>)}</span></>
-          : readableSignLabel(token)}
-      </li>
-    })}
-  </ol>
+  return (
+    <ol ref={stripRef} className="gloss-strip" aria-label="Signs in this translation, in ISL order" tabIndex={0}>
+      {signs.map(({ id, token }, position) => {
+        const current = position === index
+        const letters =
+          token.includes('-') || token.length === 1 || !Number.isNaN(Number(token)) ? token.replaceAll('-', '') : ''
+        const spelled = letters.length > 1
+        return (
+          <li
+            key={id}
+            className={`${current ? 'is-current' : position < index ? 'is-played' : ''} ${spelled ? 'is-spelled' : ''}`}
+            aria-current={current ? 'step' : undefined}
+          >
+            {spelled ? (
+              <>
+                <span className="sign-sr-only">{letters}, fingerspelled</span>
+                <span aria-hidden="true">
+                  {Array.from(letters, (character, place) => (
+                    <span key={place} className={current && place === letter ? 'is-letter' : undefined}>
+                      {character}
+                    </span>
+                  ))}
+                </span>
+              </>
+            ) : (
+              readableSignLabel(token)
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
 }

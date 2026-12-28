@@ -25,7 +25,8 @@ export const REST_POSE: ReadonlyMap<string, number> = (() => {
   const runtime: SignRuntimeLike = { animations: [], characters: [], pending: true }
   defaultPose(runtime)
   const rest = new Map<string, number>()
-  for (const frame of runtime.animations) for (const [bone, , axis, target] of frame) rest.set(axisKey(bone, axis), target)
+  for (const frame of runtime.animations)
+    for (const [bone, , axis, target] of frame) rest.set(axisKey(bone, axis), target)
   return rest
 })()
 
@@ -57,10 +58,14 @@ export function normalizeFrame(frame: SignFrame): SignFrame {
 export function appendSignFrames(runtime: SignRuntimeLike, play: (runtime: SignRuntimeLike) => void): number {
   const before = runtime.animations.length
   play(runtime)
-  const frames = runtime.animations.splice(before).map(normalizeFrame).filter((frame) => frame.length > 0)
+  const frames = runtime.animations
+    .splice(before)
+    .map(normalizeFrame)
+    .filter((frame) => frame.length > 0)
   if (!frames.length) return 0
   const finalTargets = new Map<string, SignInstruction>()
-  for (const frame of frames) for (const instruction of frame) finalTargets.set(axisKey(instruction[0], instruction[2]), instruction)
+  for (const frame of frames)
+    for (const instruction of frame) finalTargets.set(axisKey(instruction[0], instruction[2]), instruction)
   const closing: SignFrame = []
   for (const [bone, , axis, target] of finalTargets.values()) {
     const rest = restValue(bone, axis)
@@ -77,7 +82,12 @@ export function appendSignFrames(runtime: SignRuntimeLike, play: (runtime: SignR
  * several tables and used to make the player skip movements.) Instructions
  * for bones the rig lacks are dropped. Returns true when the frame is done.
  */
-export function advanceFrame(frame: SignFrame, deltaFor: (bone: string) => BoneDelta | undefined, step: number, moved?: Set<string>): boolean {
+export function advanceFrame(
+  frame: SignFrame,
+  deltaFor: (bone: string) => BoneDelta | undefined,
+  step: number,
+  moved?: Set<string>,
+): boolean {
   for (let index = 0; index < frame.length;) {
     const [bone, , axis, target] = frame[index]
     const delta = deltaFor(bone)

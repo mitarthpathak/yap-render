@@ -74,11 +74,14 @@ let nextSignId = 1
 
 const CAMERA_FOV = 31
 /** World height visible per unit of camera distance. */
-const VIEW_HEIGHT = 2 * Math.tan((CAMERA_FOV / 2) * Math.PI / 180)
+const VIEW_HEIGHT = 2 * Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180)
 // The resting avatar in world units: top of the head, hips, and the width that
 // keeps both hands on screen while signing.
-const HEAD_TOP = .95, HIPS = 0, SIGNING_WIDTH = 1.16
-const TURN_PER_PIXEL = .011, MAX_TURN = 1.4
+const HEAD_TOP = 0.95,
+  HIPS = 0,
+  SIGNING_WIDTH = 1.16
+const TURN_PER_PIXEL = 0.011,
+  MAX_TURN = 1.4
 
 /**
  * Places the camera. A container can set --avatar-head and --avatar-hips (px
@@ -87,14 +90,15 @@ const TURN_PER_PIXEL = .011, MAX_TURN = 1.4
  */
 function frameAvatar(camera: THREE.PerspectiveCamera, mount: HTMLElement, width: number, height: number) {
   const style = getComputedStyle(mount)
-  const head = parseFloat(style.getPropertyValue('--avatar-head')), hips = parseFloat(style.getPropertyValue('--avatar-hips'))
+  const head = parseFloat(style.getPropertyValue('--avatar-head')),
+    hips = parseFloat(style.getPropertyValue('--avatar-hips'))
   if (!Number.isFinite(head) || !Number.isFinite(hips)) {
-    camera.position.set(0, .62, 3)
+    camera.position.set(0, 0.62, 3)
     return
   }
   const pixelsPerUnit = Math.max(120, Math.min(width / SIGNING_WIDTH, (height - head - hips) / (HEAD_TOP - HIPS)))
   // Tall screens leave room to spare; most of it goes below the avatar.
-  const top = head + .3 * Math.max(0, height - head - hips - pixelsPerUnit * (HEAD_TOP - HIPS))
+  const top = head + 0.3 * Math.max(0, height - head - hips - pixelsPerUnit * (HEAD_TOP - HIPS))
   camera.position.set(0, HEAD_TOP + (top - height / 2) / pixelsPerUnit, height / pixelsPerUnit / VIEW_HEIGHT)
 }
 
@@ -103,7 +107,16 @@ const FAILURE_MESSAGES: Record<AvatarFailure, string> = {
   load: 'The avatar model could not be loaded.',
 }
 
-export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId = 0, speed = 1, lowPower = false, onStateChange, onProgress }: AvatarPlayerProps) {
+export function AvatarPlayer({
+  requests,
+  model = 'default',
+  stopId = 0,
+  resetId = 0,
+  speed = 1,
+  lowPower = false,
+  onStateChange,
+  onProgress,
+}: AvatarPlayerProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const runtimeRef = useRef<SignRuntime>({ animations: [], segments: [], shown: [], characters: [], pending: true })
   const readyRef = useRef(false)
@@ -122,19 +135,26 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
   const needsRenderRef = useRef(true)
   const [failure, setFailure] = useState<AvatarFailure | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  useEffect(() => { lowPowerRef.current = lowPower }, [lowPower])
+  useEffect(() => {
+    lowPowerRef.current = lowPower
+  }, [lowPower])
 
   useEffect(() => {
     speedRef.current = speed
   }, [speed])
 
-  const report = useCallback((state: AvatarState) => {
-    statusRef.current = state
-    onStateChange(state)
-  }, [onStateChange])
+  const report = useCallback(
+    (state: AvatarState) => {
+      statusRef.current = state
+      onStateChange(state)
+    },
+    [onStateChange],
+  )
 
   const onProgressRef = useRef(onProgress)
-  useEffect(() => { onProgressRef.current = onProgress }, [onProgress])
+  useEffect(() => {
+    onProgressRef.current = onProgress
+  }, [onProgress])
   const reportProgress = useCallback(() => onProgressRef.current?.(signProgress(runtimeRef.current)), [])
 
   useEffect(() => {
@@ -242,7 +262,8 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       // Layout size, not getBoundingClientRect(): the stage animates between the
       // sign-mode PiP and full size with transforms, and a transformed rect left
       // the drawing buffer at a squashed aspect after returning from sign mode.
-      const width = mount.clientWidth, height = mount.clientHeight
+      const width = mount.clientWidth,
+        height = mount.clientHeight
       if (!width || !height) return
       camera.aspect = width / height
       frameAvatar(camera, mount, width, height)
@@ -267,7 +288,10 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       turn = Math.max(-MAX_TURN, Math.min(MAX_TURN, (event.clientX - turnStart) * TURN_PER_PIXEL))
       needsRenderRef.current = true
     }
-    const onTurnEnd = () => { turnStart = null; needsRenderRef.current = true }
+    const onTurnEnd = () => {
+      turnStart = null
+      needsRenderRef.current = true
+    }
     mount.addEventListener('pointerdown', onTurnStart)
     window.addEventListener('pointermove', onTurn, { passive: true })
     window.addEventListener('pointerup', onTurnEnd)
@@ -278,54 +302,59 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
     // Both avatars are the same ybot rig. "Human" layers a procedural face and
     // warm-toned armour on top at runtime; the model file is untouched.
     const modelPath = '/models/ybot.glb'
-    loader.load(modelPath, (gltf) => {
-      const avatar = gltf.scene
-      // A load that finishes after a switch or unmount still owns GPU buffers.
-      if (disposed) {
-        disposeObject(avatar)
-        return
-      }
-      avatar.traverse((child) => {
-        child.castShadow = true
-        child.frustumCulled = false
-      })
-      runtime.avatar = avatar
-      // Preserve the requested close framing, while placing the face just
-      // above the canvas centre instead of against the top edge.
-      avatar.position.y = -0.85
-      scene.add(avatar)
-      if (model === 'human') {
-        applyWarmArmorColors(avatar)
-        const headBone = getAvatarBone(avatar, 'mixamorig:Head')
-        if (headBone) {
-          const faceLayer = createFaceLayer()
-          // Compensate for ybot's 0.01 rig scale and sit the head on the neck.
-          faceLayer.scale.set(13.5, 13.5, 13.5)
-          faceLayer.position.set(0, 2, 1)
-          headBone.add(faceLayer)
+    loader.load(
+      modelPath,
+      (gltf) => {
+        const avatar = gltf.scene
+        // A load that finishes after a switch or unmount still owns GPU buffers.
+        if (disposed) {
+          disposeObject(avatar)
+          return
         }
-      }
-      // Animation tables author each gesture as a delta rotation from rest.
-      // YBot's rig ships in a pure identity T-pose, so composing the delta onto
-      // each bone's captured rest quaternion reproduces the authored pose.
-      captureRestQuaternions(avatar)
-      // Apply the existing default-pose instructions immediately so every new
-      // instance starts clean. Keeping those instructions in the frame queue
-      // allowed a switch or reset to display an intermediate bone position.
-      resetAvatar(runtime)
-      needsRenderRef.current = true
-      readyRef.current = true
-      const waiting = pendingRef.current
-      pendingRef.current = []
-      for (const { tokens, append } of waiting) enqueueTokens(tokens, runtime, append)
-      reportProgress()
-      report(runtime.animations.length ? 'signing' : 'ready')
-    }, undefined, (error) => {
-      if (disposed) return
-      console.warn('[ISL] avatar model failed to load:', error)
-      setFailure('load')
-      report('error')
-    })
+        avatar.traverse((child) => {
+          child.castShadow = true
+          child.frustumCulled = false
+        })
+        runtime.avatar = avatar
+        // Preserve the requested close framing, while placing the face just
+        // above the canvas centre instead of against the top edge.
+        avatar.position.y = -0.85
+        scene.add(avatar)
+        if (model === 'human') {
+          applyWarmArmorColors(avatar)
+          const headBone = getAvatarBone(avatar, 'mixamorig:Head')
+          if (headBone) {
+            const faceLayer = createFaceLayer()
+            // Compensate for ybot's 0.01 rig scale and sit the head on the neck.
+            faceLayer.scale.set(13.5, 13.5, 13.5)
+            faceLayer.position.set(0, 2, 1)
+            headBone.add(faceLayer)
+          }
+        }
+        // Animation tables author each gesture as a delta rotation from rest.
+        // YBot's rig ships in a pure identity T-pose, so composing the delta onto
+        // each bone's captured rest quaternion reproduces the authored pose.
+        captureRestQuaternions(avatar)
+        // Apply the existing default-pose instructions immediately so every new
+        // instance starts clean. Keeping those instructions in the frame queue
+        // allowed a switch or reset to display an intermediate bone position.
+        resetAvatar(runtime)
+        needsRenderRef.current = true
+        readyRef.current = true
+        const waiting = pendingRef.current
+        pendingRef.current = []
+        for (const { tokens, append } of waiting) enqueueTokens(tokens, runtime, append)
+        reportProgress()
+        report(runtime.animations.length ? 'signing' : 'ready')
+      },
+      undefined,
+      (error) => {
+        if (disposed) return
+        console.warn('[ISL] avatar model failed to load:', error)
+        setFailure('load')
+        report('error')
+      },
+    )
 
     const bones = new Map<string, THREE.Object3D | undefined>()
     const boneFor = (boneName: string) => {
@@ -393,7 +422,7 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         wasSigning = false
         report('ready')
       }
-      if (turnStart === null && turn) turn = Math.abs(turn) < .004 ? 0 : turn * Math.exp(-Math.min(elapsed, 64) / 140)
+      if (turnStart === null && turn) turn = Math.abs(turn) < 0.004 ? 0 : turn * Math.exp(-Math.min(elapsed, 64) / 140)
       if (runtime.avatar) runtime.avatar.rotation.y = turn
       renderer.render(scene, camera)
       // Keep drawing while the avatar is still turning back.
@@ -416,7 +445,8 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
         // phrase) on the new avatar, ahead of anything that arrives meanwhile.
         const remaining = runtime.segments.map((segment) => segment.token)
         const replay = remaining.length ? remaining : lastTokensRef.current
-        if (replay.length && !skipReplayRef.current) pendingRef.current = [{ tokens: replay, append: false }, ...pendingRef.current]
+        if (replay.length && !skipReplayRef.current)
+          pendingRef.current = [{ tokens: replay, append: false }, ...pendingRef.current]
         scene.remove(avatar)
         disposeObject(avatar)
       }
@@ -439,9 +469,25 @@ export function AvatarPlayer({ requests, model = 'default', stopId = 0, resetId 
       <div ref={mountRef} className="avatar-canvas" role="img" aria-label="Animated Indian Sign Language avatar" />
       {failure ? (
         <div className="avatar-load-placeholder" role="alert">
-          <div style={{ display: 'grid', justifyItems: 'center', gap: '.7rem', maxWidth: '18rem', padding: '0 1rem', textAlign: 'center' }}>
+          <div
+            style={{
+              display: 'grid',
+              justifyItems: 'center',
+              gap: '.7rem',
+              maxWidth: '18rem',
+              padding: '0 1rem',
+              textAlign: 'center',
+            }}
+          >
             <span>{FAILURE_MESSAGES[failure]}</span>
-            <button type="button" className="voice-input" style={{ minHeight: 34, background: 'var(--lime)', color: 'var(--primary)' }} onClick={retry}>Retry</button>
+            <button
+              type="button"
+              className="voice-input"
+              style={{ minHeight: 34, background: 'var(--lime)', color: 'var(--primary)' }}
+              onClick={retry}
+            >
+              Retry
+            </button>
           </div>
         </div>
       ) : null}
@@ -570,7 +616,10 @@ function getAvatarBone(avatar: THREE.Object3D, boneName: string) {
   let resolved: THREE.Object3D | undefined
   avatar.traverse((child) => {
     if (resolved || child.type !== 'Bone') return
-    const normalized = child.name.split('|').pop()?.replace(/^mixamorig:?/, '')
+    const normalized = child.name
+      .split('|')
+      .pop()
+      ?.replace(/^mixamorig:?/, '')
     if (normalized === compact) resolved = child
   })
   if (resolved) return resolved
@@ -669,10 +718,11 @@ function enqueueTokens(tokens: string[], runtime: SignRuntime, append = false) {
     const wordAnimation = word.includes('-') ? undefined : wordAnimations[word]
     const parts: number[] = []
     if (wordAnimation) parts.push(appendSignFrames(runtime, wordAnimation))
-    else for (const character of word.replace(/-/g, '')) {
-      const play = alphabetAnimations[character] ?? numberAnimations[character]
-      if (play) parts.push(appendSignFrames(runtime, play))
-    }
+    else
+      for (const character of word.replace(/-/g, '')) {
+        const play = alphabetAnimations[character] ?? numberAnimations[character]
+        if (play) parts.push(appendSignFrames(runtime, play))
+      }
     const frames = parts.reduce((sum, part) => sum + part, 0)
     if (!frames) continue
     const id = nextSignId++

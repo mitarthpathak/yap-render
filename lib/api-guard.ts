@@ -33,14 +33,25 @@ export async function readBodyText(request: Request, maxBytes: number): Promise<
   }
   const bytes = new Uint8Array(size)
   let offset = 0
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
   return new TextDecoder().decode(bytes)
 }
 
 export type RateDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number }
 
 /** Fixed-window request counter per key, with a bounded number of tracked keys. */
-export function createRateLimiter({ limit, windowMs, maxKeys = 5000 }: { limit: number; windowMs: number; maxKeys?: number }) {
+export function createRateLimiter({
+  limit,
+  windowMs,
+  maxKeys = 5000,
+}: {
+  limit: number
+  windowMs: number
+  maxKeys?: number
+}) {
   const windows = new Map<string, { count: number; resetAt: number }>()
   return (key: string, now = Date.now()): RateDecision => {
     let entry = windows.get(key)
@@ -53,7 +64,8 @@ export function createRateLimiter({ limit, windowMs, maxKeys = 5000 }: { limit: 
       entry = { count: 0, resetAt: now + windowMs }
       windows.set(key, entry)
     }
-    if (entry.count >= limit) return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) }
+    if (entry.count >= limit)
+      return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) }
     entry.count += 1
     return { allowed: true }
   }
@@ -67,9 +79,16 @@ export function createConcurrencyLimit(max: number) {
       if (active >= max) return null
       active += 1
       let released = false
-      return () => { if (!released) { released = true; active -= 1 } }
+      return () => {
+        if (!released) {
+          released = true
+          active -= 1
+        }
+      }
     },
-    get active() { return active },
+    get active() {
+      return active
+    },
   }
 }
 
@@ -87,6 +106,11 @@ export function describeError(error: unknown) {
 }
 
 export function isRateLimitError(error: unknown) {
-  const { message, status } = (error && typeof error === 'object' ? error : {}) as { message?: unknown; status?: unknown }
-  return status === 429 || (typeof message === 'string' && /quota|rate.?limit|resource.?exhausted|\b429\b/i.test(message))
+  const { message, status } = (error && typeof error === 'object' ? error : {}) as {
+    message?: unknown
+    status?: unknown
+  }
+  return (
+    status === 429 || (typeof message === 'string' && /quota|rate.?limit|resource.?exhausted|\b429\b/i.test(message))
+  )
 }

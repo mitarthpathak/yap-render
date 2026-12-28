@@ -8,10 +8,15 @@ const cache = new Map()
 function load(name) {
   const file = path.resolve(__dirname, '../lib/sign', `${name}.ts`)
   if (cache.has(file)) return cache.get(file)
-  const exports = {}; cache.set(file, exports)
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-  }).outputText, { exports, require: (relative) => load(relative), Date, Error }, { filename: file })
+  const exports = {}
+  cache.set(file, exports)
+  vm.runInNewContext(
+    ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    }).outputText,
+    { exports, require: (relative) => load(relative), Date, Error },
+    { filename: file },
+  )
   return exports
 }
 const { SampleRecorder } = load('recorder')
@@ -19,9 +24,11 @@ const { extractFeatures } = load('features')
 const { mergeDatasets, emptyDataset } = load('sample-store')
 const { parseDataset } = load('knn-classifier')
 // Synthetic geometry exercises capture gates only; it is not shipped as sign data.
-const hand = (x = .2, variant = 1) => Array.from({ length: 21 }, (_, i) => ({ x: x + i * .01, y: .7 - i * .015 * variant, z: i * .001 }))
-const frame = (timestamp, hands = [hand(), hand(.7)]) => ({ timestamp, hands })
-const recorder = (options = {}) => new SampleRecorder('A', 0, { hands: 2, batchId: 'record-test', recordedAt: () => 1234, ...options })
+const hand = (x = 0.2, variant = 1) =>
+  Array.from({ length: 21 }, (_, i) => ({ x: x + i * 0.01, y: 0.7 - i * 0.015 * variant, z: i * 0.001 }))
+const frame = (timestamp, hands = [hand(), hand(0.7)]) => ({ timestamp, hands })
+const recorder = (options = {}) =>
+  new SampleRecorder('A', 0, { hands: 2, batchId: 'record-test', recordedAt: () => 1234, ...options })
 
 test('3–2–1 countdown never records frames early', () => {
   const r = recorder()
@@ -46,7 +53,8 @@ test('recorder captures exactly twelve steady, real input poses with unique IDs'
 
 test('two-hand recording rejects no hands, missing hands, and invalid landmarks', () => {
   const r = recorder()
-  const invalid = hand(); invalid[2].x = NaN
+  const invalid = hand()
+  invalid[2].x = NaN
   for (let time = 3000; time < 9000; time += 34) r.update(frame(time, time % 3 === 0 ? [] : [hand(), invalid]))
   assert.equal(r.samples.length, 0)
   assert.equal(r.tick(9000).reason, 'Bring both hands into frame')
@@ -63,9 +71,11 @@ test('one-hand capture is explicit and rejects two hands', () => {
 
 test('unstable shapes and long frame gaps cannot silently record transitional poses', () => {
   const r = recorder()
-  for (let i = 0; i < 100; i++) r.update(frame(3000 + i * 34, [hand(.2, i % 2 ? -1 : 1), hand(.7)]))
+  for (let i = 0; i < 100; i++) r.update(frame(3000 + i * 34, [hand(0.2, i % 2 ? -1 : 1), hand(0.7)]))
   assert.equal(r.samples.length, 0)
-  r.update(frame(8000)); r.update(frame(8500)); r.update(frame(9000))
+  r.update(frame(8000))
+  r.update(frame(8500))
+  r.update(frame(9000))
   assert.equal(r.samples.length, 0)
 })
 
@@ -74,7 +84,8 @@ test('a round times out after eight capture seconds without inventing samples', 
   for (let time = 3000; time <= 11000; time += 100) r.update(frame(time, []))
   assert.equal(r.tick(11000).phase, 'complete')
   assert.equal(r.tick(11000).timedOut, true)
-  r.update(frame(12000)); assert.equal(r.samples.length, 0)
+  r.update(frame(12000))
+  assert.equal(r.samples.length, 0)
 })
 
 test('dataset merge is idempotent, preserves metadata, and does not mutate inputs', () => {

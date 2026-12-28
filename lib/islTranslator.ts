@@ -70,10 +70,7 @@ function isOffline(): boolean {
  * Throws `TranslationAbortedError` only when `externalSignal` aborts — that
  * means a newer translation has taken over and this result should be ignored.
  */
-export async function translateToGloss(
-  text: string,
-  externalSignal?: AbortSignal,
-): Promise<TranslationResult> {
+export async function translateToGloss(text: string, externalSignal?: AbortSignal): Promise<TranslationResult> {
   const trimmed = text.trim()
   if (!trimmed) return { tokens: [], glossText: '', mode: 'offline' }
 
@@ -113,9 +110,7 @@ export async function translateToGloss(
 
     const reason = error instanceof Error ? error.message : String(error)
     const timedOut = controller.signal.aborted
-    console.warn(
-      `[ISL] AI translation ${timedOut ? 'timed out' : 'failed'} (${reason}); using offline engine.`,
-    )
+    console.warn(`[ISL] AI translation ${timedOut ? 'timed out' : 'failed'} (${reason}); using offline engine.`)
     return translateOffline(trimmed)
   } finally {
     clearTimeout(timeoutId)

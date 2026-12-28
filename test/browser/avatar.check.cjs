@@ -4,11 +4,30 @@ const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 const fakeSpeech = () => {
   window.__speech = { instances: [], langs: [] }
   class FakeRecognition {
-    constructor() { window.__speech.instances.push(this); this.running = false }
-    start() { this.running = true; window.__speech.langs.push(this.lang); setTimeout(() => this.onstart && this.onstart(), 10) }
-    stop() { if (!this.running) return; this.running = false; setTimeout(() => this.onend && this.onend(), 10) }
-    abort() { this.stop() }
-    emit(segments) { this.onresult && this.onresult({ resultIndex: 0, results: segments.map(([t, f]) => Object.assign([{ transcript: t }], { isFinal: f })) }) }
+    constructor() {
+      window.__speech.instances.push(this)
+      this.running = false
+    }
+    start() {
+      this.running = true
+      window.__speech.langs.push(this.lang)
+      setTimeout(() => this.onstart && this.onstart(), 10)
+    }
+    stop() {
+      if (!this.running) return
+      this.running = false
+      setTimeout(() => this.onend && this.onend(), 10)
+    }
+    abort() {
+      this.stop()
+    }
+    emit(segments) {
+      this.onresult &&
+        this.onresult({
+          resultIndex: 0,
+          results: segments.map(([t, f]) => Object.assign([{ transcript: t }], { isFinal: f })),
+        })
+    }
   }
   window.SpeechRecognition = FakeRecognition
 }
@@ -26,7 +45,9 @@ const readPlayer = () => {
     }
     const runtime = refs.find((value) => value && Array.isArray(value.segments) && Array.isArray(value.animations))
     if (!runtime) continue
-    const pending = refs.find((value) => Array.isArray(value) && value.every((entry) => entry && Array.isArray(entry.tokens)))
+    const pending = refs.find(
+      (value) => Array.isArray(value) && value.every((entry) => entry && Array.isArray(entry.tokens)),
+    )
     return {
       segments: runtime.segments.map((segment) => segment.token),
       frames: runtime.animations.length,
@@ -38,7 +59,10 @@ const readPlayer = () => {
 }
 
 const results = []
-const check = (name, ok, detail = '') => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + JSON.stringify(detail) : ''}`) }
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok })
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + JSON.stringify(detail) : ''}`)
+}
 
 ;(async () => {
   const browser = await chromium.launch(launchOptions())
@@ -49,7 +73,9 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (message) => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text()) })
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text())
+  })
 
   // The GLB can be held, failed or served normally per test.
   let glbMode = 'pass'
@@ -59,17 +85,35 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
     if (glbMode === 'hold') await new Promise((resolve) => releaseHeld.push(resolve))
     return route.continue()
   })
-  const release = () => { glbMode = 'pass'; const held = releaseHeld; releaseHeld = []; held.forEach((resolve) => resolve()) }
+  const release = () => {
+    glbMode = 'pass'
+    const held = releaseHeld
+    releaseHeld = []
+    held.forEach((resolve) => resolve())
+  }
 
   await page.goto(BASE, { waitUntil: 'networkidle' })
   await page.locator('#try-it').scrollIntoViewIfNeeded()
   const badge = () => page.textContent('.canvas-badge')
-  const waitBadge = (pattern, timeout = 30000) => page.waitForFunction((source) => new RegExp(source).test(document.querySelector('.canvas-badge')?.textContent || ''), pattern.source, { timeout }).then(() => true, () => false)
+  const waitBadge = (pattern, timeout = 30000) =>
+    page
+      .waitForFunction(
+        (source) => new RegExp(source).test(document.querySelector('.canvas-badge')?.textContent || ''),
+        pattern.source,
+        { timeout },
+      )
+      .then(
+        () => true,
+        () => false,
+      )
   check('avatar loads to ready', await waitBadge(/ready/))
   await page.click('.engine-selector button:has-text("Offline")')
   const input = page.locator('.translator-controls input')
   const status = () => page.textContent('.terminal-footer-live > span[aria-live]')
-  const play = async (text) => { await input.fill(text); await page.click('.translator-controls .translate-submit') }
+  const play = async (text) => {
+    await input.fill(text)
+    await page.click('.translator-controls .translate-submit')
+  }
   const chooseModel = (name) => page.click(`.avatar-selector button:has-text("${name}")`)
 
   // E028/E029/E030: signs that froze, skipped or leaked before play through.
@@ -77,7 +121,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   check('CONFUSED HELLO starts signing', await waitBadge(/signing/, 3000))
   check('CONFUSED HELLO finishes', await waitBadge(/ready/, 30000))
   await play('time room walk make')
-  check('TIME ROOM WALK MAKE finishes', await waitBadge(/signing/, 3000) && await waitBadge(/ready/, 45000))
+  check('TIME ROOM WALK MAKE finishes', (await waitBadge(/signing/, 3000)) && (await waitBadge(/ready/, 45000)))
 
   // E032: live fragments that arrive while the avatar loads all play, in order.
   glbMode = 'hold'
@@ -88,18 +132,37 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const emit = (segments) => page.evaluate((s) => window.__speech.instances.at(-1).emit(s), segments)
   await emit([['hello', true]])
   await page.waitForTimeout(30)
-  await emit([['hello', true], [' sorry', true]])
+  await emit([
+    ['hello', true],
+    [' sorry', true],
+  ])
   await page.waitForTimeout(30)
-  await emit([['hello', true], [' sorry', true], [' water', true]])
+  await emit([
+    ['hello', true],
+    [' sorry', true],
+    [' water', true],
+  ])
   await page.waitForTimeout(150)
   const whileLoading = await page.evaluate(readPlayer)
   // The switch first replays the finished phrase, then the three fragments queue behind it.
-  const liveWaiting = whileLoading ? whileLoading.pending.filter((entry) => entry.append).map((entry) => entry.tokens.join(' ')) : []
+  const liveWaiting = whileLoading
+    ? whileLoading.pending.filter((entry) => entry.append).map((entry) => entry.tokens.join(' '))
+    : []
   check('three live fragments wait while loading', liveWaiting.join('|') === 'HELLO|SORRY|WATER', whileLoading)
   release()
   check('queued fragments play after load', await waitBadge(/signing/, 15000))
   const afterLoad = await page.evaluate(readPlayer)
-  check('all fragments reach the sign queue in order', afterLoad && afterLoad.pending.length === 0 && ['HELLO', 'SORRY', 'WATER'].every((token, index, all) => afterLoad.segments.indexOf(token) >= 0 && (index === 0 || afterLoad.segments.indexOf(token) > afterLoad.segments.indexOf(all[index - 1]))), afterLoad)
+  check(
+    'all fragments reach the sign queue in order',
+    afterLoad &&
+      afterLoad.pending.length === 0 &&
+      ['HELLO', 'SORRY', 'WATER'].every(
+        (token, index, all) =>
+          afterLoad.segments.indexOf(token) >= 0 &&
+          (index === 0 || afterLoad.segments.indexOf(token) > afterLoad.segments.indexOf(all[index - 1])),
+      ),
+    afterLoad,
+  )
   await page.click('.translator-controls button.live-translation:not(.speech-language)')
   check('live run finishes to ready', await waitBadge(/ready/, 30000))
 
@@ -108,7 +171,10 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await waitBadge(/signing/, 3000)
   await page.waitForTimeout(400)
   await chooseModel('Default')
-  check('switch mid-sign resumes signing on new avatar', await waitBadge(/signing/, 15000) && await waitBadge(/ready/, 45000))
+  check(
+    'switch mid-sign resumes signing on new avatar',
+    (await waitBadge(/signing/, 15000)) && (await waitBadge(/ready/, 45000)),
+  )
 
   // E033: Reset while loading cancels the waiting phrase.
   glbMode = 'hold'
@@ -123,14 +189,20 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   release()
   check('phrase waits during loading', queued && queued.pending.length === 1, queued)
   check('reset during loading clears the waiting phrase', afterReset && afterReset.pending.length === 0, afterReset)
-  check('after load nothing plays', await waitBadge(/ready/, 15000) && (await page.evaluate(readPlayer)).segments.length === 0)
+  check(
+    'after load nothing plays',
+    (await waitBadge(/ready/, 15000)) && (await page.evaluate(readPlayer)).segments.length === 0,
+  )
 
   // E034: load failure shows an error with a working Retry.
   glbMode = 'fail'
   await chooseModel('Default')
   check('load failure reports error', await waitBadge(/error/, 15000), await badge())
   const alert = page.locator('.avatar-canvas-shell [role="alert"]')
-  check('failure notice with Retry is shown', await alert.isVisible() && /could not be loaded/.test(await alert.textContent()))
+  check(
+    'failure notice with Retry is shown',
+    (await alert.isVisible()) && /could not be loaded/.test(await alert.textContent()),
+  )
   check('footer says avatar unavailable', /avatar unavailable/.test(await status()), await status())
   await play('hello')
   await page.waitForTimeout(100)
@@ -138,21 +210,35 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await page.screenshot({ path: `${OUT}/phase3-load-error.png` })
   glbMode = 'pass'
   await alert.locator('button').click()
-  check('retry loads avatar and plays waiting phrase', await waitBadge(/signing/, 15000) && await waitBadge(/ready/, 30000))
+  check(
+    'retry loads avatar and plays waiting phrase',
+    (await waitBadge(/signing/, 15000)) && (await waitBadge(/ready/, 30000)),
+  )
   check('retry removes notice', !(await alert.isVisible()))
 
   // E037: repeated switches keep a single canvas.
-  for (const name of ['Human', 'Default', 'Human', 'Default']) { await chooseModel(name); await waitBadge(/ready/, 15000) }
+  for (const name of ['Human', 'Default', 'Human', 'Default']) {
+    await chooseModel(name)
+    await waitBadge(/ready/, 15000)
+  }
   check('one canvas after repeated switches', (await page.locator('.avatar-canvas canvas').count()) === 1)
 
   // Reset reloads the whole avatar and does not replay what was playing.
   await play('hello thank you sorry please')
   await waitBadge(/signing/, 3000)
-  await page.evaluate(() => { document.querySelector('.avatar-canvas canvas').dataset.marker = 'old' })
+  await page.evaluate(() => {
+    document.querySelector('.avatar-canvas canvas').dataset.marker = 'old'
+  })
   await page.locator('[aria-label="Reset avatar"]:visible').first().click()
-  const reloaded = await waitBadge(/loading/, 3000) && await waitBadge(/ready/, 15000)
+  const reloaded = (await waitBadge(/loading/, 3000)) && (await waitBadge(/ready/, 15000))
   await page.waitForTimeout(1000)
-  check('Reset reloads the avatar without replaying', reloaded && await page.evaluate(() => document.querySelector('.avatar-canvas canvas')?.dataset.marker !== 'old') && /ready/.test(await badge()), await badge())
+  check(
+    'Reset reloads the avatar without replaying',
+    reloaded &&
+      (await page.evaluate(() => document.querySelector('.avatar-canvas canvas')?.dataset.marker !== 'old')) &&
+      /ready/.test(await badge()),
+    await badge(),
+  )
   check('no page errors', errors.length === 0, errors)
   await context.close()
 
@@ -169,10 +255,17 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   glPage.on('pageerror', (error) => glErrors.push(error.message))
   await glPage.goto(BASE, { waitUntil: 'networkidle' })
   await glPage.locator('#try-it').scrollIntoViewIfNeeded()
-  const glState = await glPage.waitForFunction(() => /error/.test(document.querySelector('.canvas-badge')?.textContent || ''), null, { timeout: 15000 }).then(() => true, () => false)
+  const glState = await glPage
+    .waitForFunction(() => /error/.test(document.querySelector('.canvas-badge')?.textContent || ''), null, {
+      timeout: 15000,
+    })
+    .then(
+      () => true,
+      () => false,
+    )
   check('no WebGL reports error state', glState)
   const glAlert = glPage.locator('.avatar-canvas-shell [role="alert"]')
-  check('no WebGL shows recoverable notice', await glAlert.isVisible() && /WebGL/.test(await glAlert.textContent()))
+  check('no WebGL shows recoverable notice', (await glAlert.isVisible()) && /WebGL/.test(await glAlert.textContent()))
   check('page stays usable without WebGL', await glPage.locator('.translator-controls input').isEnabled())
   await glAlert.scrollIntoViewIfNeeded()
   await glPage.screenshot({ path: `${OUT}/phase3-no-webgl-mobile.png` })
@@ -182,4 +275,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const failed = results.filter((r) => !r.ok)
   console.log(`\n${results.length - failed.length}/${results.length} passed`)
   process.exit(failed.length ? 1 : 0)
-})().catch((error) => { console.error(error); process.exit(2) })
+})().catch((error) => {
+  console.error(error)
+  process.exit(2)
+})
