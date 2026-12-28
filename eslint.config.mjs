@@ -30,4 +30,5 @@ export default defineConfig([
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  globalIgnores(['.next/**', 'next-env.d.ts', 'public/**', 'docs/**', '.sign-data-cache/**']),
 ])
