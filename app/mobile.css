@@ -230,6 +230,10 @@
     line-height: 0.83;
     letter-spacing: -0.065em;
   }
+  /* Leave the Human signer's face clear, and the hands too on short phones. */
+  .site-shell[data-avatar='human'] .hero:not(.is-demo-maximized) .hero-copy > .hero-title {
+    font-size: clamp(2.35rem, 14.5svh - 42px, 17.5vw);
+  }
   .hero-title em {
     color: var(--background);
   }

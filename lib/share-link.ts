@@ -10,9 +10,14 @@ export function readSharedText(search: string): string {
   return text.slice(0, MAX_ONLINE_TEXT_LENGTH + 1).replace(/\s*\S*$/, '') || text.slice(0, MAX_ONLINE_TEXT_LENGTH)
 }
 
-/** A link to the translator on this site that signs `text`. */
-export function shareUrl(text: string, pageUrl: string): string {
+export function readSharedAvatar(search: string) {
+  return new URLSearchParams(search).get('avatar') === 'human' ? 'human' : 'default'
+}
+
+/** A link that signs the message with the selected avatar. */
+export function shareUrl(text: string, pageUrl: string, avatar: 'default' | 'human' = 'default'): string {
   const url = new URL('/', pageUrl)
   url.searchParams.set(PARAM, readSharedText(`?${new URLSearchParams({ [PARAM]: text })}`))
+  if (avatar === 'human') url.searchParams.set('avatar', avatar)
   return url.href
 }

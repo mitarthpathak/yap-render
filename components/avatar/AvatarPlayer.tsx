@@ -7,8 +7,8 @@ import * as words from './animations/words'
 import * as alphabets from './animations/alphabets'
 import { NUMBER_ANIMATIONS } from './animations/numbers'
 import { defaultPose } from './animations/defaultPose'
+import { CAMERA_FOV, frameAvatar, handDistance } from './framing'
 import { textToGloss } from './textToGloss'
-import { createFaceLayer } from './humanLayer'
 import { advanceFrame, appendSignFrames, stepForElapsed, type AvatarRequest, type SignRuntimeLike } from './signQueue'
 import { looksPreTranslated } from '@/lib/islVocabulary'
 
@@ -72,34 +72,29 @@ const MAX_LIVE_BACKLOG = 8
 const MAX_SHOWN_SIGNS = 40
 let nextSignId = 1
 
-const CAMERA_FOV = 31
-/** World height visible per unit of camera distance. */
-const VIEW_HEIGHT = 2 * Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180)
-// The resting avatar in world units: top of the head, hips, and the width that
-// keeps both hands on screen while signing.
-const HEAD_TOP = 0.95,
-  HIPS = 0,
-  SIGNING_WIDTH = 1.16
 const TURN_PER_PIXEL = 0.011,
   MAX_TURN = 1.4
 
-/**
- * Places the camera. A container can set --avatar-head and --avatar-hips (px
- * from the canvas's top and bottom, unitless) to fit the avatar between
- * overlays; otherwise it gets the standard head-to-hips framing.
- */
-function frameAvatar(camera: THREE.PerspectiveCamera, mount: HTMLElement, width: number, height: number) {
-  const style = getComputedStyle(mount)
-  const head = parseFloat(style.getPropertyValue('--avatar-head')),
-    hips = parseFloat(style.getPropertyValue('--avatar-hips'))
-  if (!Number.isFinite(head) || !Number.isFinite(hips)) {
-    camera.position.set(0, 0.62, 3)
+function lightAvatar(scene: THREE.Scene, human: boolean) {
+  if (human) {
+    // Soft front light for skin, with a cooler fill and a warm edge on the hair.
+    const key = new THREE.DirectionalLight('#ffefe3', 2)
+    key.position.set(-2.4, 3.4, 4.5)
+    const fill = new THREE.DirectionalLight('#d8e6ff', 0.94)
+    fill.position.set(3, 1, 2.5)
+    const rim = new THREE.DirectionalLight('#ffe1cb', 2.28)
+    rim.position.set(2, 3, -3)
+    scene.add(new THREE.HemisphereLight('#fff9f4', '#ebded7', 1.28), key, fill, rim)
     return
   }
-  const pixelsPerUnit = Math.max(120, Math.min(width / SIGNING_WIDTH, (height - head - hips) / (HEAD_TOP - HIPS)))
-  // Tall screens leave room to spare; most of it goes below the avatar.
-  const top = head + 0.3 * Math.max(0, height - head - hips - pixelsPerUnit * (HEAD_TOP - HIPS))
-  camera.position.set(0, HEAD_TOP + (top - height / 2) / pixelsPerUnit, height / pixelsPerUnit / VIEW_HEIGHT)
+  scene.add(new THREE.HemisphereLight('#fff9ed', '#8f9e82', 2.4))
+  const keyLight = new THREE.DirectionalLight('#ffffff', 3.6)
+  keyLight.position.set(3, 5, 4)
+  keyLight.castShadow = true
+  scene.add(keyLight)
+  const rimLight = new THREE.PointLight('#ef714f', 15, 8)
+  rimLight.position.set(-2.8, 2, 2)
+  scene.add(rimLight)
 }
 
 const FAILURE_MESSAGES: Record<AvatarFailure, string> = {
@@ -222,6 +217,7 @@ export function AvatarPlayer({
     runtime.pending = true
     runtime.avatar = undefined
     reportProgress()
+    setFailure(null)
     readyRef.current = false
     needsRenderRef.current = true
     report('loading')
@@ -237,27 +233,17 @@ export function AvatarPlayer({
       report('error')
       return
     }
+    const human = model === 'human'
     const scene = new THREE.Scene()
-    // Keep the avatar framed from head through the hips, including when the
-    // canvas becomes wider on desktop. The old close-up was centered on the
-    // chest, which cropped the lower body out of the stage. The canvas itself
-    // is transparent; its container supplies the backdrop.
     const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 1000)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.shadowMap.enabled = true
+    renderer.shadowMap.enabled = !human
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
     mount.appendChild(renderer.domElement)
 
-    scene.add(new THREE.HemisphereLight('#fff9ed', '#8f9e82', 2.4))
-    const keyLight = new THREE.DirectionalLight('#ffffff', 3.6)
-    keyLight.position.set(3, 5, 4)
-    keyLight.castShadow = true
-    scene.add(keyLight)
-    const rimLight = new THREE.PointLight('#ef714f', 15, 8)
-    rimLight.position.set(-2.8, 2, 2)
-    scene.add(rimLight)
-
+    lightAvatar(scene, human)
+    let restDistance = 0
     const resize = () => {
       // Layout size, not getBoundingClientRect(): the stage animates between the
       // sign-mode PiP and full size with transforms, and a transformed rect left
@@ -266,7 +252,8 @@ export function AvatarPlayer({
         height = mount.clientHeight
       if (!width || !height) return
       camera.aspect = width / height
-      frameAvatar(camera, mount, width, height)
+      frameAvatar(camera, mount, width, height, human)
+      restDistance = camera.position.z
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
       needsRenderRef.current = true
@@ -299,9 +286,10 @@ export function AvatarPlayer({
 
     let disposed = false
     const loader = new GLTFLoader()
-    // Both avatars are the same ybot rig. "Human" layers a procedural face and
-    // warm-toned armour on top at runtime; the model file is untouched.
-    const modelPath = '/models/ybot.glb'
+    const hands: THREE.Bone[] = []
+    const eyelids: { weights: number[]; index: number }[] = []
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const modelPath = human ? '/models/human.glb' : '/models/ybot.glb'
     loader.load(
       modelPath,
       (gltf) => {
@@ -312,28 +300,18 @@ export function AvatarPlayer({
           return
         }
         avatar.traverse((child) => {
-          child.castShadow = true
+          if (human && child instanceof THREE.Bone && child.name.includes('Hand')) hands.push(child)
+          if (child instanceof THREE.Mesh && child.morphTargetInfluences) {
+            const index = child.morphTargetDictionary?.Blink
+            if (index !== undefined) eyelids.push({ weights: child.morphTargetInfluences, index })
+          }
+          child.castShadow = !human
           child.frustumCulled = false
         })
         runtime.avatar = avatar
-        // Preserve the requested close framing, while placing the face just
-        // above the canvas centre instead of against the top edge.
         avatar.position.y = -0.85
         scene.add(avatar)
-        if (model === 'human') {
-          applyWarmArmorColors(avatar)
-          const headBone = getAvatarBone(avatar, 'mixamorig:Head')
-          if (headBone) {
-            const faceLayer = createFaceLayer()
-            // Compensate for ybot's 0.01 rig scale and sit the head on the neck.
-            faceLayer.scale.set(13.5, 13.5, 13.5)
-            faceLayer.position.set(0, 2, 1)
-            headBone.add(faceLayer)
-          }
-        }
-        // Animation tables author each gesture as a delta rotation from rest.
-        // YBot's rig ships in a pure identity T-pose, so composing the delta onto
-        // each bone's captured rest quaternion reproduces the authored pose.
+        // Both rigs use the signing tables' T-pose and local rotation axes.
         captureRestQuaternions(avatar)
         // Apply the existing default-pose instructions immediately so every new
         // instance starts clean. Keeping those instructions in the frame queue
@@ -374,13 +352,14 @@ export function AvatarPlayer({
     let wasSigning = false
     let lastRender = 0
     let powerSaving = false
+    let blinkAt = lastStepAt + 3200
     const animate = (now: number) => {
       animationFrame = requestAnimationFrame(animate)
       if (document.hidden) return
       if (powerSaving !== lowPowerRef.current) {
         powerSaving = lowPowerRef.current
         renderer.setPixelRatio(powerSaving ? 1 : Math.min(window.devicePixelRatio, 2))
-        renderer.shadowMap.enabled = !powerSaving
+        renderer.shadowMap.enabled = !human && !powerSaving
         resize()
       }
       // A resting rig needs no repeated WebGL draws. Resize, loading, reset,
@@ -424,9 +403,27 @@ export function AvatarPlayer({
       }
       if (turnStart === null && turn) turn = Math.abs(turn) < 0.004 ? 0 : turn * Math.exp(-Math.min(elapsed, 64) / 140)
       if (runtime.avatar) runtime.avatar.rotation.y = turn
-      renderer.render(scene, camera)
-      // Keep drawing while the avatar is still turning back.
       needsRenderRef.current = turnStart === null && turn !== 0
+      if (human && runtime.avatar) {
+        runtime.avatar.updateMatrixWorld()
+        const distance = handDistance(hands, camera, restDistance)
+        // Pull back with a wide gesture, then ease back after the hands come in.
+        const excess = camera.position.z - distance
+        const easing = excess > 0.001 && !reducedMotion.matches
+        camera.position.z = easing ? distance + excess * Math.exp(-elapsed / 320) : distance
+        if (easing) needsRenderRef.current = true
+
+        // Blink only during active playback. Stop and the last frame always
+        // reopen the eyes, so a resting canvas still needs no redraws.
+        const age = now - blinkAt
+        if (age > 210) blinkAt = now + 3400 + Math.random() * 1800
+        const blink =
+          queue.length && !powerSaving && !reducedMotion.matches
+            ? Math.max(0, Math.min(age / 75, (210 - age) / 135))
+            : 0
+        for (const { weights, index } of eyelids) weights[index] = blink
+      }
+      renderer.render(scene, camera)
     }
     animationFrame = requestAnimationFrame(animate)
 
@@ -495,81 +492,15 @@ export function AvatarPlayer({
   )
 }
 
-// Applies colour only to the existing skinned robot mesh. No vertices, bones,
-// weights, or animation instructions are changed, so the ISL movements remain
-// exactly the same while the body adopts the requested warm armour palette.
-function applyWarmArmorColors(avatar: THREE.Object3D) {
-  const chestCream = new THREE.Color('#e2d3bc')
-  const warmBeige = new THREE.Color('#d4bea1')
-  const limbBeige = new THREE.Color('#c8b093')
-  const lowerBeige = new THREE.Color('#bfa88c')
-  const neckCream = new THREE.Color('#d9c7ae')
-  const jointCharcoal = new THREE.Color('#4a4641')
-
-  avatar.traverse((child) => {
-    if (!(child as THREE.Mesh).isMesh) return
-    const mesh = child as THREE.Mesh
-    const positions = mesh.geometry?.attributes.position
-    if (!positions) return
-
-    if (mesh.name === 'Alpha_Surface') {
-      const colors = new Float32Array(positions.count * 3)
-      for (let index = 0; index < positions.count; index += 1) {
-        const x = positions.getX(index)
-        const y = positions.getY(index)
-        const z = positions.getZ(index)
-        const isNeck = y > 1.48 && Math.abs(x) < 0.12 && z > -0.1
-        const isChest = y >= 1.18 && Math.abs(x) <= 0.38
-        const isWaistOrHip = y >= 0.78 && y < 1.18 && Math.abs(x) <= 0.36
-        const isArm = Math.abs(x) > 0.34 && y > 0.82
-        const isCalfOrFoot = y < 0.42
-        const color = isNeck
-          ? neckCream
-          : isChest
-            ? chestCream
-            : isWaistOrHip
-              ? warmBeige
-              : isArm
-                ? limbBeige
-                : isCalfOrFoot
-                  ? lowerBeige
-                  : warmBeige
-        colors[index * 3] = color.r
-        colors[index * 3 + 1] = color.g
-        colors[index * 3 + 2] = color.b
-      }
-      mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-      disposeMaterials(mesh.material)
-      mesh.material = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.63,
-        metalness: 0.04,
-      })
-    }
-
-    if (mesh.name === 'Alpha_Joints') {
-      const colors = new Float32Array(positions.count * 3)
-      for (let index = 0; index < positions.count; index += 1) {
-        colors[index * 3] = jointCharcoal.r
-        colors[index * 3 + 1] = jointCharcoal.g
-        colors[index * 3 + 2] = jointCharcoal.b
-      }
-      mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-      disposeMaterials(mesh.material)
-      mesh.material = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.72,
-        metalness: 0.07,
-      })
-    }
-  })
-}
-
 // Frees the GPU buffers, programs and textures an object tree holds. Renderer
 // disposal alone leaves these behind, so every avatar switch used to leak them.
 function disposeMaterials(material: THREE.Material | THREE.Material[] | undefined) {
   for (const entry of Array.isArray(material) ? material : material ? [material] : []) {
-    for (const value of Object.values(entry)) if (value instanceof THREE.Texture) value.dispose()
+    for (const value of Object.values(entry)) {
+      if (!(value instanceof THREE.Texture)) continue
+      value.dispose()
+      if (typeof ImageBitmap !== 'undefined' && value.image instanceof ImageBitmap) value.image.close()
+    }
     entry.dispose()
   }
 }
@@ -578,6 +509,7 @@ function disposeObject(root: THREE.Object3D) {
   root.traverse((child) => {
     const mesh = child as THREE.Mesh
     if (!mesh.isMesh) return
+    if (mesh instanceof THREE.SkinnedMesh) mesh.skeleton.dispose()
     mesh.geometry?.dispose()
     disposeMaterials(mesh.material)
   })
@@ -604,7 +536,7 @@ function applyBoneDelta(bone: THREE.Object3D) {
 
 function getAvatarBone(avatar: THREE.Object3D, boneName: string) {
   // Animation tables use compact Mixamo names. YBot stores
-  // `mixamorig:RightArm`; the Ready Player Me human stores `RightArm`.
+  // `mixamorig:RightArm`; the Human rig stores `RightArm`.
   // Resolve both forms (and armature-prefixed exporter variants) so the same
   // proven animation files work for both avatars.
   const compact = boneName.replace(/^mixamorig:?/, '')

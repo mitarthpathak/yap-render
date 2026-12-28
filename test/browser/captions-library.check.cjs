@@ -110,8 +110,15 @@ const check = (name, ok, detail = '') => {
   const phone = await open('/signs', { width: 390, height: 844 })
   check('library fits a phone', await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await phone.screenshot({ path: `${OUT}/library-mobile.png` })
-  const shared = await open('/?text=hello', { width: 390, height: 844 })
+  const shared = await open('/?text=hello&avatar=human', { width: 390, height: 844 })
   await badge(shared, 'signing')
+  check(
+    'a shared Human sign loads only the human model on a phone',
+    await shared.evaluate(() => {
+      const models = performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.glb'))
+      return models.length === 1 && models[0].name.endsWith('/models/human.glb')
+    }),
+  )
   check(
     'shared link brings the avatar into view on a phone',
     await shared.evaluate(() => {
