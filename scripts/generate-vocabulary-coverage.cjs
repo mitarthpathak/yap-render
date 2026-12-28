@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { loadModule } = require('../test/load-module.cjs')
+const { readReviewStatuses } = require('./sign-reviews.cjs')
 const cache = new Map(),
   load = (file) => loadModule(file, {}, cache)
 const { SIGN_VOCABULARY } = load('lib/islVocabulary.ts')
@@ -23,6 +24,7 @@ if (evaluation.model !== model.sha256 || evaluation.datasetSha256 !== model.data
 const NEED = { trainSigners: 10, testSigners: 3, testClips: 15 }
 const PROMOTION = { testSigners: 3, testClips: 15, precision: 0.95 }
 const autoAccept = new Set(model.autoAccept)
+const reviews = readReviewStatuses()
 const ratio = (part, whole) => (whole ? +(part / whole).toFixed(3) : null)
 
 function wordEvidence(target, observations) {
@@ -158,7 +160,7 @@ const entries = SIGN_VOCABULARY.map((sign) => {
       independentEvaluation: evidence.test
         ? `signer-disjoint test: ${evidence.test.observations} clips, ${evidence.test.signers} signers`
         : 'not-established',
-      linguisticReview: 'pending-Deaf-ISL-review',
+      linguisticReview: reviews.get(sign.id),
       autoAccept: !trained
         ? 'unavailable-without-personal-data'
         : numbersOnly
@@ -202,11 +204,15 @@ const report = {
   },
   entries,
 }
+const reviewed = entries.filter((e) => e.recognition.linguisticReview === 'reviewed').length
+const reviewNote = reviewed
+  ? `${reviewed} of ${entries.length} signs have been reviewed by ISL signers ([how](isl-review.md)).`
+  : 'All linguistic reviews are pending.'
 const json = JSON.stringify(report, null, 2) + '\n'
 const markdown =
   `# Shared sign vocabulary coverage\n\nGenerated with \`npm run coverage:sign\`. ${report.note}\n\n` +
   `${report.summary.words} word entries; ${report.summary.bundledWordEntries} bundled word entries (${report.summary.learnedWordClasses} distinct model classes); 26 letters and 10 digits, of which ${report.summary.bundledStaticEntries} have bundled pose data.\n\n` +
-  'Every animation below passes the YBot bone, completion and return-to-rest check. All linguistic reviews are pending. Runtime gates are experimental, not approval for general use. Source holdouts do not establish per-class webcam accuracy. Empty Hindi aliases mean unreviewed, not that Hindi translation was removed.\n\n' +
+  `Every animation below passes the YBot bone, completion and return-to-rest check. ${reviewNote} Runtime gates are experimental, not approval for general use. Source holdouts do not establish per-class webcam accuracy. Empty Hindi aliases mean unreviewed, not that Hindi translation was removed.\n\n` +
   `Word status: ${Object.entries(report.summary.wordStatus)
     .map(([status, count]) => `${count} ${status}`)
     .join(
