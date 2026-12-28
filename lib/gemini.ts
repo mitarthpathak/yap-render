@@ -13,14 +13,19 @@ export function geminiModel() {
   return chosen === retired ? FALLBACK_MODEL : chosen
 }
 
-const isMissingModel = (error: unknown) => !!error && typeof error === 'object' && (error as { status?: unknown }).status === 404
+const isMissingModel = (error: unknown) =>
+  !!error && typeof error === 'object' && (error as { status?: unknown }).status === 404
 
 /** Turning thinking off keeps 2.5 models fast; later families reject or ignore that budget. */
 const configFor = (model: string, config: GenerateContentConfig): GenerateContentConfig =>
-  (/^gemini-2\.5-flash/.test(model) ? { ...config, thinkingConfig: { thinkingBudget: 0 } } : config)
+  /^gemini-2\.5-flash/.test(model) ? { ...config, thinkingConfig: { thinkingBudget: 0 } } : config
 
 /** One Gemini call for the server routes. Throws provider errors to the caller. */
-export async function generateContent(apiKey: string, contents: string, config: GenerateContentConfig): Promise<{ response: GenerateContentResponse; model: string }> {
+export async function generateContent(
+  apiKey: string,
+  contents: string,
+  config: GenerateContentConfig,
+): Promise<{ response: GenerateContentResponse; model: string }> {
   const ai = new GoogleGenAI({ apiKey })
   const model = geminiModel()
   try {
@@ -29,6 +34,13 @@ export async function generateContent(apiKey: string, contents: string, config: 
     if (!isMissingModel(error) || model === FALLBACK_MODEL) throw error
     console.warn(`[gemini] model ${model} is unavailable; using ${FALLBACK_MODEL}. Set GEMINI_MODEL to choose another.`)
     retired = model
-    return { response: await ai.models.generateContent({ model: FALLBACK_MODEL, contents, config: configFor(FALLBACK_MODEL, config) }), model: FALLBACK_MODEL }
+    return {
+      response: await ai.models.generateContent({
+        model: FALLBACK_MODEL,
+        contents,
+        config: configFor(FALLBACK_MODEL, config),
+      }),
+      model: FALLBACK_MODEL,
+    }
   }
 }

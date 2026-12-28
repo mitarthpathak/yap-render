@@ -23,14 +23,22 @@ export function normalizeEmail(email: string) {
 function isAccount(value: unknown): value is LocalAccount {
   if (!value || typeof value !== 'object') return false
   const { name, email } = value as Record<string, unknown>
-  return typeof name === 'string' && name.trim().length > 0 && name.length <= 80
-    && typeof email === 'string' && EMAIL_PATTERN.test(email) && email.length <= 254
+  return (
+    typeof name === 'string' &&
+    name.trim().length > 0 &&
+    name.length <= 80 &&
+    typeof email === 'string' &&
+    EMAIL_PATTERN.test(email) &&
+    email.length <= 254
+  )
 }
 
 function isProfile(value: unknown): value is StoredProfile {
   if (!isAccount(value)) return false
   const { salt, hash } = value as Record<string, unknown>
-  return typeof salt === 'string' && /^[0-9a-f]{32}$/.test(salt) && typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)
+  return (
+    typeof salt === 'string' && /^[0-9a-f]{32}$/.test(salt) && typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)
+  )
 }
 
 function readJson(key: string): unknown {
@@ -66,7 +74,11 @@ const fromHex = (hex: string) => new Uint8Array((hex.match(/../g) ?? []).map((pa
 
 async function hashPassword(password: string, salt: Uint8Array<ArrayBuffer>) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: HASH_ITERATIONS }, key, 256)
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: HASH_ITERATIONS },
+    key,
+    256,
+  )
   return toHex(new Uint8Array(bits))
 }
 
@@ -84,9 +96,11 @@ export async function registerLocalAccount(name: string, email: string, password
   const account = { name: name.trim().slice(0, 80) || 'Member', email: normalizeEmail(email) }
   if (!isAccount(account)) return { ok: false, error: 'Enter a valid name and email address.' }
   if (password.length < 6) return { ok: false, error: 'Use a password with at least 6 characters.' }
-  if (!cryptoAvailable()) return { ok: false, error: 'This browser cannot protect a password here. Open the site over HTTPS or localhost.' }
+  if (!cryptoAvailable())
+    return { ok: false, error: 'This browser cannot protect a password here. Open the site over HTTPS or localhost.' }
   const profiles = readProfiles()
-  if (profiles[account.email]) return { ok: false, error: 'A profile with this email already exists on this device. Sign in instead.' }
+  if (profiles[account.email])
+    return { ok: false, error: 'A profile with this email already exists on this device. Sign in instead.' }
   const salt = crypto.getRandomValues(new Uint8Array(16))
   profiles[account.email] = { ...account, salt: toHex(salt), hash: await hashPassword(password, salt) }
   if (!writeJson(PROFILES_KEY, profiles)) return { ok: false, error: STORAGE_ERROR }
@@ -102,8 +116,10 @@ export async function registerLocalAccount(name: string, email: string, password
 export async function signInLocalAccount(email: string, password: string): Promise<AccountResult> {
   const profile = readProfiles()[normalizeEmail(email)]
   if (!profile) return { ok: false, error: 'No profile with this email exists on this device. Create one first.' }
-  if (!cryptoAvailable()) return { ok: false, error: 'This browser cannot check a password here. Open the site over HTTPS or localhost.' }
-  if (await hashPassword(password, fromHex(profile.salt)) !== profile.hash) return { ok: false, error: 'That password does not match this profile.' }
+  if (!cryptoAvailable())
+    return { ok: false, error: 'This browser cannot check a password here. Open the site over HTTPS or localhost.' }
+  if ((await hashPassword(password, fromHex(profile.salt))) !== profile.hash)
+    return { ok: false, error: 'That password does not match this profile.' }
   const account = { name: profile.name, email: profile.email }
   if (!writeJson(SESSION_KEY, account)) return { ok: false, error: STORAGE_ERROR }
   return { ok: true, account }

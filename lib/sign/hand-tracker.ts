@@ -21,10 +21,21 @@ function quietRuntimeInfo<T>(run: () => T): T {
       report.apply(sink, args)
     }
   }
-  const leave = () => { if (--quietDepth === 0 && reportError) { sink.error = reportError; reportError = null } }
+  const leave = () => {
+    if (--quietDepth === 0 && reportError) {
+      sink.error = reportError
+      reportError = null
+    }
+  }
   let result: T
-  try { result = run() } catch (error) { leave(); throw error }
-  if (typeof (result as { then?: unknown } | null)?.then === "function") return (result as Promise<unknown>).finally(leave) as T
+  try {
+    result = run()
+  } catch (error) {
+    leave()
+    throw error
+  }
+  if (typeof (result as { then?: unknown } | null)?.then === 'function')
+    return (result as Promise<unknown>).finally(leave) as T
   leave()
   return result
 }
@@ -35,13 +46,23 @@ export function warmHandTracker(): Promise<GestureRecognizer> {
     task = (async () => {
       const { FilesetResolver, GestureRecognizer } = await import('@mediapipe/tasks-vision')
       const files = await FilesetResolver.forVisionTasks('/mediapipe/wasm')
-      const create = (delegate: 'GPU' | 'CPU') => quietRuntimeInfo(() => GestureRecognizer.createFromOptions(files, {
-        baseOptions: { modelAssetPath: '/mediapipe/gesture_recognizer.task', delegate },
-        runningMode: 'VIDEO',
-        numHands: 2,
-      }))
-      try { return await create('GPU') } catch { return await create('CPU') }
-    })().catch((error) => { task = null; throw error })
+      const create = (delegate: 'GPU' | 'CPU') =>
+        quietRuntimeInfo(() =>
+          GestureRecognizer.createFromOptions(files, {
+            baseOptions: { modelAssetPath: '/mediapipe/gesture_recognizer.task', delegate },
+            runningMode: 'VIDEO',
+            numHands: 2,
+          }),
+        )
+      try {
+        return await create('GPU')
+      } catch {
+        return await create('CPU')
+      }
+    })().catch((error) => {
+      task = null
+      throw error
+    })
   }
   return task
 }
@@ -49,16 +70,28 @@ export function warmHandTracker(): Promise<GestureRecognizer> {
 export async function resetHandTracker() {
   const previous = task
   task = null
-  try { (await previous)?.close() } catch { /* A failed initialization has nothing to dispose. */ }
+  try {
+    ;(await previous)?.close()
+  } catch {
+    /* A failed initialization has nothing to dispose. */
+  }
 }
 
 /** Decoded video frames only; one synchronous inference at a time, outside React. */
-export async function startHandTracking(video: HTMLVideoElement, options: {
-  signal: AbortSignal; onFrame: (frame: SignFrame) => void; onError: (error: unknown) => void
-}) {
+export async function startHandTracking(
+  video: HTMLVideoElement,
+  options: {
+    signal: AbortSignal
+    onFrame: (frame: SignFrame) => void
+    onError: (error: unknown) => void
+  },
+) {
   const tracker = await warmHandTracker()
   if (options.signal.aborted || document.hidden) return () => {}
-  let stopped = false, callback = 0, lastFrameAt = -Infinity, lastVideoTime = -1
+  let stopped = false,
+    callback = 0,
+    lastFrameAt = -Infinity,
+    lastVideoTime = -1
   const videoCallbacks = typeof video.requestVideoFrameCallback === 'function'
   const stop = () => {
     stopped = true
@@ -67,21 +100,40 @@ export async function startHandTracking(video: HTMLVideoElement, options: {
     options.signal.removeEventListener('abort', stop)
     document.removeEventListener('visibilitychange', visibility)
   }
-  const visibility = () => { if (document.hidden) stop() }
+  const visibility = () => {
+    if (document.hidden) stop()
+  }
   const schedule = () => {
     if (!stopped) callback = videoCallbacks ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)
   }
   const tick = (now: number) => {
-    if (stopped || options.signal.aborted || document.hidden) { stop(); return }
-    if (video.readyState >= 2 && video.videoWidth && video.currentTime !== lastVideoTime && now - lastFrameAt >= 1000 / 30 - .5) {
-      lastFrameAt = now; lastVideoTime = video.currentTime
+    if (stopped || options.signal.aborted || document.hidden) {
+      stop()
+      return
+    }
+    if (
+      video.readyState >= 2 &&
+      video.videoWidth &&
+      video.currentTime !== lastVideoTime &&
+      now - lastFrameAt >= 1000 / 30 - 0.5
+    ) {
+      lastFrameAt = now
+      lastVideoTime = video.currentTime
       try {
         // The element is mirrored by CSS; inference receives original pixels.
         const result = quietRuntimeInfo(() => tracker.recognizeForVideo(video, performance.now()))
-        options.onFrame({ hands: result.landmarks, timestamp: now,
-          gestures: result.gestures.flatMap(categories => categories[0] ? [{ name: categories[0].categoryName, score: categories[0].score }] : []),
+        options.onFrame({
+          hands: result.landmarks,
+          timestamp: now,
+          gestures: result.gestures.flatMap((categories) =>
+            categories[0] ? [{ name: categories[0].categoryName, score: categories[0].score }] : [],
+          ),
         })
-      } catch (error) { stop(); options.onError(error); return }
+      } catch (error) {
+        stop()
+        options.onError(error)
+        return
+      }
     }
     schedule()
   }

@@ -1,0 +1,5 @@
+# Commits that only change formatting. GitHub skips them in blame; locally run:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the code with Prettier
+9b1529e23aa6e17592d5d5789cc77bdae274d904

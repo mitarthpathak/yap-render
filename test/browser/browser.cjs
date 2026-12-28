@@ -14,7 +14,10 @@ function loadPlaywright() {
 
 module.exports = {
   chromium: loadPlaywright().chromium,
-  launchOptions: (extra = {}) => ({ ...(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}), ...extra }),
+  launchOptions: (extra = {}) => ({
+    ...(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}),
+    ...extra,
+  }),
   BASE: process.argv[2] || process.env.BASE_URL || 'http://localhost:3000',
   OUT: process.argv[3] || os.tmpdir(),
 }

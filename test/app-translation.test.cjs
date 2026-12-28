@@ -60,8 +60,8 @@ test('greeting aliases retain HELLO inside mixed phrases', () => {
 
 test('shared vocabulary keeps word I distinct from fingerspelled I', () => {
   assert.equal(vocabulary.SIGN_VOCABULARY.length, 200)
-  const pronoun = vocabulary.SIGN_VOCABULARY.find(sign => sign.id === 'word:I')
-  const letter = vocabulary.SIGN_VOCABULARY.find(sign => sign.id === 'letter:I')
+  const pronoun = vocabulary.SIGN_VOCABULARY.find((sign) => sign.id === 'word:I')
+  const letter = vocabulary.SIGN_VOCABULARY.find((sign) => sign.id === 'letter:I')
   assert.equal(pronoun.kind, 'word')
   assert.equal(letter.kind, 'letter')
   assert.notEqual(pronoun.animation.module, letter.animation.module)
@@ -170,7 +170,9 @@ const sentences = {
   ],
 }
 for (const [name, cases] of Object.entries(sentences)) {
-  test(name, () => { for (const [text, expected] of cases) assert.equal(translateOffline(text).glossText, expected, text) })
+  test(name, () => {
+    for (const [text, expected] of cases) assert.equal(translateOffline(text).glossText, expected, text)
+  })
 }
 
 test('synonyms only point at signs the avatar has', () => {
@@ -187,7 +189,8 @@ test('synonyms only point at signs the avatar has', () => {
 })
 
 test('filler words arriving alone in live speech sign nothing', () => {
-  for (const word of ['the', 'is', 'a', 'it', 'have', 'do']) assert.deepEqual([...translateOffline(word, { fragment: true }).tokens], [], word)
+  for (const word of ['the', 'is', 'a', 'it', 'have', 'do'])
+    assert.deepEqual([...translateOffline(word, { fragment: true }).tokens], [], word)
   assert.deepEqual([...translateOffline('water', { fragment: true }).tokens], ['WATER'])
   assert.deepEqual([...translateOffline('I', { fragment: true }).tokens], ['I'])
 })
@@ -200,11 +203,43 @@ test('accents do not cut letters out of spelled names', () => {
 test('any text gives playable tokens, including JavaScript property names', () => {
   assert.deepEqual(gloss('constructor'), [Array.from('CONSTRUCTOR').join('-')])
   assert.deepEqual(gloss('I need __proto__'), ['I', 'P-R-O-T-O', 'NEED'])
-  const parts = ['I', 'the', 'hundred', 'and', 'five', 'twenty', ',', '.', "'", "'s", 'not', 'to', 'have', 'going', 'last', 'week', 'in', 'on', 'who', '9:30', '₹5', '-', 'क्या', 'दो', 'pani', 'मैं', 'a', 'A', 'toString', '👍']
+  const parts = [
+    'I',
+    'the',
+    'hundred',
+    'and',
+    'five',
+    'twenty',
+    ',',
+    '.',
+    "'",
+    "'s",
+    'not',
+    'to',
+    'have',
+    'going',
+    'last',
+    'week',
+    'in',
+    'on',
+    'who',
+    '9:30',
+    '₹5',
+    '-',
+    'क्या',
+    'दो',
+    'pani',
+    'मैं',
+    'a',
+    'A',
+    'toString',
+    '👍',
+  ]
   let seed = 7
   const next = () => (seed = (seed * 48271) % 2147483647)
   for (let run = 0; run < 3000; run += 1) {
     const text = Array.from({ length: 1 + (next() % 7) }, () => parts[next() % parts.length]).join(' ')
-    for (const token of translateOffline(text).tokens) assert.ok(vocabulary.isPlayableToken(token), `${text} -> ${token}`)
+    for (const token of translateOffline(text).tokens)
+      assert.ok(vocabulary.isPlayableToken(token), `${text} -> ${token}`)
   }
 })

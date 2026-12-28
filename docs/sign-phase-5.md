@@ -71,7 +71,7 @@ the shared dependencies. No environment file was copied into it.
 
 The comparison uses Lighthouse's mobile defaults and desktop preset, running
 sequentially without builds or other browser tests in parallel. Reports are
-saved under `.playwright-mcp/phase5-{original,final}-{mobile,desktop}.json`.
+saved under `docs/history/lighthouse/phase5-{original,final}-{mobile,desktop}.json`.
 These are local lab snapshots, not device frame-rate or universal score guarantees.
 
 | Measurement | Original desktop | Phase 5 desktop | Original mobile | Phase 5 mobile |

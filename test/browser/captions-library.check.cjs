@@ -2,11 +2,17 @@
 const { chromium, launchOptions, BASE, OUT } = require('./browser.cjs')
 
 const results = []
-const check = (name, ok, detail = '') => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`) }
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok })
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`)
+}
 
 ;(async () => {
   const browser = await chromium.launch(launchOptions())
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] })
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+  })
   const errors = []
   const open = async (path, viewport) => {
     const page = await context.newPage()
@@ -15,18 +21,41 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
     await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' })
     return page
   }
-  const badge = (page, state) => page.waitForFunction((text) => document.querySelector('.canvas-badge')?.textContent.includes(text), state, { timeout: 30000 })
-  const strip = (page) => page.locator('.gloss-strip li').evaluateAll((items) => items.map((item) => (item.querySelector('[aria-hidden]') ?? item).textContent))
+  const badge = (page, state) =>
+    page.waitForFunction((text) => document.querySelector('.canvas-badge')?.textContent.includes(text), state, {
+      timeout: 30000,
+    })
+  const strip = (page) =>
+    page
+      .locator('.gloss-strip li')
+      .evaluateAll((items) => items.map((item) => (item.querySelector('[aria-hidden]') ?? item).textContent))
 
   // A shared link fills the message and signs it, captioned in ISL order.
   const page = await open(`/?${new URLSearchParams({ text: 'I need water, Om' })}`)
-  check('shared link fills the message', await page.locator('.translator-controls input').inputValue() === 'I need water, Om')
+  check(
+    'shared link fills the message',
+    (await page.locator('.translator-controls input').inputValue()) === 'I need water, Om',
+  )
   await badge(page, 'signing')
-  check('caption lists the signs in ISL order', (await strip(page)).join(' ') === 'I WATER OM NEED', (await strip(page)).join(' '))
-  check('one sign is marked current', await page.locator('.gloss-strip [aria-current="step"]').count() === 1)
-  check('fingerspelling marks its letter', await page.waitForFunction(() => document.querySelector('.gloss-strip .is-spelled .is-letter')?.textContent === 'M', null, { timeout: 30000 }).then(() => true, () => false))
+  check(
+    'caption lists the signs in ISL order',
+    (await strip(page)).join(' ') === 'I WATER OM NEED',
+    (await strip(page)).join(' '),
+  )
+  check('one sign is marked current', (await page.locator('.gloss-strip [aria-current="step"]').count()) === 1)
+  check(
+    'fingerspelling marks its letter',
+    await page
+      .waitForFunction(() => document.querySelector('.gloss-strip .is-spelled .is-letter')?.textContent === 'M', null, {
+        timeout: 30000,
+      })
+      .then(
+        () => true,
+        () => false,
+      ),
+  )
   await badge(page, 'ready')
-  check('every sign ends as played', await page.locator('.gloss-strip li.is-played').count() === 4)
+  check('every sign ends as played', (await page.locator('.gloss-strip li.is-played').count()) === 4)
 
   const footer = page.locator('.terminal-footer-live')
   await footer.getByRole('button', { name: 'Replay the last signs' }).click()
@@ -38,27 +67,44 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await page.locator('.translator-controls input').fill('hello friend')
   await footer.getByRole('button', { name: 'Copy a link to this message' }).click()
   await footer.getByRole('button', { name: 'Link copied' }).waitFor({ timeout: 3000 })
-  check('copied link carries the message', await page.evaluate(() => navigator.clipboard.readText()) === `${new URL(BASE).origin}/?text=hello+friend`)
+  check(
+    'copied link carries the message',
+    (await page.evaluate(() => navigator.clipboard.readText())) === `${new URL(BASE).origin}/?text=hello+friend`,
+  )
 
   await footer.getByRole('button', { name: 'Reset avatar' }).click()
   await badge(page, 'ready')
-  check('reset clears the caption', await page.locator('.gloss-strip').count() === 0)
+  check('reset clears the caption', (await page.locator('.gloss-strip').count()) === 0)
   await page.close()
 
   // Sign library: search in Hindi, play, and tell the letter I from the pronoun.
   const signs = await open('/signs')
   await signs.locator('.signs-search input').fill('पानी')
-  check('Hindi search finds WATER', await signs.locator('.signs-group button').allTextContents().then((labels) => labels.join() === 'WATER'))
+  check(
+    'Hindi search finds WATER',
+    await signs
+      .locator('.signs-group button')
+      .allTextContents()
+      .then((labels) => labels.join() === 'WATER'),
+  )
   await badge(signs, 'ready')
   await signs.getByRole('button', { name: 'WATER', exact: true }).click()
   await badge(signs, 'signing')
-  check('library plays a sign', await signs.locator('.signs-now strong').textContent() === 'WATER')
+  check('library plays a sign', (await signs.locator('.signs-now strong').textContent()) === 'WATER')
   await signs.locator('.signs-search input').fill('')
   await signs.getByRole('button', { name: 'Letter I', exact: true }).click()
   await badge(signs, 'signing')
-  check('only the letter I is selected', await signs.locator('.signs-group [aria-pressed="true"]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')).join()) === 'Letter I')
+  check(
+    'only the letter I is selected',
+    (await signs
+      .locator('.signs-group [aria-pressed="true"]')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')).join())) === 'Letter I',
+  )
   await signs.locator('.signs-search input').fill('zzz')
-  check('an unknown word links to the translator', await signs.locator('.signs-empty a').getAttribute('href') === '/?text=zzz')
+  check(
+    'an unknown word links to the translator',
+    (await signs.locator('.signs-empty a').getAttribute('href')) === '/?text=zzz',
+  )
   await signs.close()
 
   const phone = await open('/signs', { width: 390, height: 844 })
@@ -66,11 +112,25 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   await phone.screenshot({ path: `${OUT}/library-mobile.png` })
   const shared = await open('/?text=hello', { width: 390, height: 844 })
   await badge(shared, 'signing')
-  check('shared link brings the avatar into view on a phone', await shared.evaluate(() => { const box = document.querySelector('.avatar-canvas').getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0 }))
-  check('caption clears the quick signs and message box', await shared.evaluate(() => {
-    const caption = document.querySelector('.gloss-strip').getBoundingClientRect()
-    return caption.height > 0 && ['.quick-phrases', '.translator-controls'].every((selector) => caption.bottom <= document.querySelector(selector).getBoundingClientRect().top)
-  }))
+  check(
+    'shared link brings the avatar into view on a phone',
+    await shared.evaluate(() => {
+      const box = document.querySelector('.avatar-canvas').getBoundingClientRect()
+      return box.top < innerHeight && box.bottom > 0
+    }),
+  )
+  check(
+    'caption clears the quick signs and message box',
+    await shared.evaluate(() => {
+      const caption = document.querySelector('.gloss-strip').getBoundingClientRect()
+      return (
+        caption.height > 0 &&
+        ['.quick-phrases', '.translator-controls'].every(
+          (selector) => caption.bottom <= document.querySelector(selector).getBoundingClientRect().top,
+        )
+      )
+    }),
+  )
   await shared.screenshot({ path: `${OUT}/captions-mobile.png` })
 
   check('no uncaught page errors', errors.length === 0, errors.join('; '))
@@ -78,4 +138,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok }); console.l
   const failed = results.filter((result) => !result.ok)
   console.log(`\n${results.length - failed.length}/${results.length} passed`)
   process.exit(failed.length ? 1 : 0)
-})().catch((error) => { console.error(error); process.exit(2) })
+})().catch((error) => {
+  console.error(error)
+  process.exit(2)
+})

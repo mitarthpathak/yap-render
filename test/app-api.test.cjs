@@ -24,10 +24,12 @@ test('the limiter tracks a bounded number of clients', () => {
 
 test('concurrent provider calls are capped and released once', () => {
   const calls = guard.createConcurrencyLimit(2)
-  const first = calls.acquire(), second = calls.acquire()
+  const first = calls.acquire(),
+    second = calls.acquire()
   assert.ok(first && second)
   assert.equal(calls.acquire(), null)
-  first(); first()
+  first()
+  first()
   assert.equal(calls.active, 1, 'Releasing twice frees one slot only')
   assert.ok(calls.acquire())
 })
@@ -40,8 +42,17 @@ test('request bodies are refused before an oversized body is buffered', async ()
   await assert.rejects(guard.readBodyText(declared, 100), (error) => error.name === 'BodyTooLargeError')
   // A streamed body without a length header stops at the limit.
   let pulled = 0
-  const stream = new ReadableStream({ pull(controller) { pulled++; controller.enqueue(new Uint8Array(64)); if (pulled > 1000) controller.close() } })
-  await assert.rejects(guard.readBodyText(new Request('http://local/api', { method: 'POST', body: stream, duplex: 'half' }), 256), (error) => error.name === 'BodyTooLargeError')
+  const stream = new ReadableStream({
+    pull(controller) {
+      pulled++
+      controller.enqueue(new Uint8Array(64))
+      if (pulled > 1000) controller.close()
+    },
+  })
+  await assert.rejects(
+    guard.readBodyText(new Request('http://local/api', { method: 'POST', body: stream, duplex: 'half' }), 256),
+    (error) => error.name === 'BodyTooLargeError',
+  )
   assert.ok(pulled < 20, `stopped after ${pulled} chunks`)
 })
 
@@ -55,7 +66,9 @@ test('rate-limit keys come from the proxy address headers', () => {
 })
 
 test('logged errors name the failure without provider text', () => {
-  const error = Object.assign(new Error('quota exceeded for project 1234 while translating "my secret"'), { status: 429 })
+  const error = Object.assign(new Error('quota exceeded for project 1234 while translating "my secret"'), {
+    status: 429,
+  })
   assert.equal(guard.describeError(error), 'Error (status 429)')
   assert.equal(guard.isRateLimitError(error), true)
   assert.equal(guard.isRateLimitError(new Error('socket hang up')), false)
@@ -63,7 +76,16 @@ test('logged errors name the failure without provider text', () => {
 
 test('text longer than the online limit is signed offline in full, never sent', async () => {
   let requests = 0
-  const { translateToGloss } = loadModule('lib/islTranslator.ts', { navigator: { onLine: true }, fetch: async () => { requests++; throw new Error('should not be called') }, setTimeout, clearTimeout, AbortController })
+  const { translateToGloss } = loadModule('lib/islTranslator.ts', {
+    navigator: { onLine: true },
+    fetch: async () => {
+      requests++
+      throw new Error('should not be called')
+    },
+    setTimeout,
+    clearTimeout,
+    AbortController,
+  })
   const { MAX_ONLINE_TEXT_LENGTH } = loadModule('lib/islVocabulary.ts')
   const words = Array.from({ length: Math.ceil(MAX_ONLINE_TEXT_LENGTH / 5) + 10 }, () => 'home').join(' ')
   const result = await translateToGloss(`${words} water`)

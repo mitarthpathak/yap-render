@@ -1,0 +1,35 @@
+# Changelog
+
+What changed in each [release](https://github.com/mitarthpathak/yap-render/releases).
+Versions follow [semantic versioning](https://semver.org/). Add new changes under
+an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
+
+## 1.0.0
+
+The first formal release.
+
+### Speech and text to sign
+
+- Type or speak English or Hindi and a 3D avatar signs it, with two avatar looks, adjustable speed and a full-canvas view.
+- Online translation through Google Gemini, and an offline rule-based translator that needs no key.
+- Fingerspelling for words without a sign, and signs for the digits 0–9.
+- Captions that follow the sign being played, replay, and links that open the app and sign a sentence.
+- A searchable library of every sign at `/signs`.
+- A phone layout built around a full-screen avatar.
+
+### Sign to text (experimental)
+
+- Camera recognition of letters, digits and 152 words, running entirely in the browser.
+- An editable transcript with undo, and an optional step that turns signs into a sentence.
+- Training studios for recording your own signs, stored only in your browser.
+
+### Running it
+
+- A Docker image with a health check that runs as an unprivileged user.
+- ESLint and Prettier, run in CI with the type check, tests and build.
+
+### Known limits
+
+- No sign or offline translation has been reviewed by a fluent ISL signer.
+- Camera recognition has not been tested with independent signers.
+- The bundled word recognition model is for research and academic use only. The code is MIT licensed, but some bundled files keep other terms: see [THIRD_PARTY_NOTICES.md](https://github.com/mitarthpathak/yap-render/blob/main/THIRD_PARTY_NOTICES.md).

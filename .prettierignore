@@ -1,0 +1,16 @@
+# Only code is formatted. Prose, data and workflow files are laid out by hand.
+*.md
+*.json
+*.yml
+*.html
+next-env.d.ts
+
+# Copied, generated or temporary files
+public/
+docs/
+.playwright-mcp/
+.sign-data-cache/
+
+# test/app-avatar.test.cjs pins these by SHA-256 (components/avatar/animation-source.json)
+components/avatar/animations/
+components/avatar/humanLayer.ts

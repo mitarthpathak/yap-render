@@ -26,7 +26,12 @@ const SPEECH_ERROR_MESSAGES: Record<string, string> = {
   'language-not-supported': 'This browser cannot recognise speech in the selected voice language.',
   network: 'Voice recognition lost its network connection. Check your connection and try again.',
 }
-const TERMINAL_SPEECH_ERRORS = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'])
+const TERMINAL_SPEECH_ERRORS = new Set([
+  'not-allowed',
+  'service-not-allowed',
+  'audio-capture',
+  'language-not-supported',
+])
 const MAX_SPEECH_RETRIES = 3
 
 export type SpeechLang = 'en-IN' | 'hi-IN'
@@ -42,7 +47,10 @@ export type SpeechInput = ReturnType<typeof useSpeechInput>
  * "Live" keeps listening, restarts the service when it times out, and hands
  * over words as soon as they are stable.
  */
-export function useSpeechInput({ onTranscript, onLiveChunk }: {
+export function useSpeechInput({
+  onTranscript,
+  onLiveChunk,
+}: {
   /** Everything heard so far in this run. */
   onTranscript: (text: string) => void
   /** Newly settled words in live mode, in spoken order. */
@@ -66,7 +74,9 @@ export function useSpeechInput({ onTranscript, onLiveChunk }: {
   // The words of the current recognition session already handed to the avatar.
   const committedRef = useRef<string[]>([])
   const handlersRef = useRef({ onTranscript, onLiveChunk })
-  useEffect(() => { handlersRef.current = { onTranscript, onLiveChunk } }, [onTranscript, onLiveChunk])
+  useEffect(() => {
+    handlersRef.current = { onTranscript, onLiveChunk }
+  }, [onTranscript, onLiveChunk])
 
   const setLiveMode = useCallback((next: boolean) => {
     liveRef.current = next
@@ -81,18 +91,23 @@ export function useSpeechInput({ onTranscript, onLiveChunk }: {
 
   // Ends voice capture of either kind. Live mode is cleared first so neither
   // onend nor an already scheduled restart can bring the microphone back.
-  const end = useCallback((how: 'stop' | 'abort' = 'stop') => {
-    setLiveMode(false)
-    committedRef.current = []
-    clearRestart()
-    const recognition = recognitionRef.current
-    if (!recognition || stateRef.current === 'idle') return
-    stateRef.current = 'stopping'
-    try {
-      if (how === 'abort') recognition.abort()
-      else recognition.stop()
-    } catch { /* Already ended. */ }
-  }, [clearRestart, setLiveMode])
+  const end = useCallback(
+    (how: 'stop' | 'abort' = 'stop') => {
+      setLiveMode(false)
+      committedRef.current = []
+      clearRestart()
+      const recognition = recognitionRef.current
+      if (!recognition || stateRef.current === 'idle') return
+      stateRef.current = 'stopping'
+      try {
+        if (how === 'abort') recognition.abort()
+        else recognition.stop()
+      } catch {
+        /* Already ended. */
+      }
+    },
+    [clearRestart, setLiveMode],
+  )
 
   const start = () => {
     const recognition = recognitionRef.current
@@ -151,17 +166,20 @@ export function useSpeechInput({ onTranscript, onLiveChunk }: {
       }
       if (!liveRef.current) return
       clearRestart()
-      restartTimerRef.current = window.setTimeout(() => {
-        restartTimerRef.current = null
-        // Re-check: Stop, camera mode or unmount may have happened in the gap.
-        if (!liveRef.current || stateRef.current !== 'idle') return
-        stateRef.current = 'starting'
-        try {
-          recognition.start()
-        } catch {
-          stateRef.current = 'idle'
-        }
-      }, 220 * 2 ** restartFailuresRef.current)
+      restartTimerRef.current = window.setTimeout(
+        () => {
+          restartTimerRef.current = null
+          // Re-check: Stop, camera mode or unmount may have happened in the gap.
+          if (!liveRef.current || stateRef.current !== 'idle') return
+          stateRef.current = 'starting'
+          try {
+            recognition.start()
+          } catch {
+            stateRef.current = 'idle'
+          }
+        },
+        220 * 2 ** restartFailuresRef.current,
+      )
     }
     recognition.onerror = (event) => {
       const code = event.error ?? 'unknown'

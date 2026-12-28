@@ -6,7 +6,10 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()' },
   // Only directives that need no per-request nonce, so pages stay static.
-  { key: 'Content-Security-Policy', value: "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'" },
+  {
+    key: 'Content-Security-Policy',
+    value: "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'",
+  },
 ]
 
 // The avatar rig and MediaPipe task files stand alone, so browsers may reuse them

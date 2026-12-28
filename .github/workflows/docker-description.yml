@@ -1,0 +1,30 @@
+name: Update Docker Hub page
+
+# Copies docs/docker-hub.md to the repository's page on Docker Hub.
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/docker-hub.md
+      - .github/workflows/docker-description.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  description:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # Docker Hub accepts this only from an access token with the
+      # Read, Write & Delete scope; pushing images needs less.
+      - uses: peter-evans/dockerhub-description@v4
+        with:
+          username: mitarthpathak
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: mitarthpathak/yap-render
+          # Docker Hub allows at most 100 characters here.
+          short-description: Speech and text to Indian Sign Language, signed live by a 3D avatar. Built for SIH 2026.
+          readme-filepath: docs/docker-hub.md
