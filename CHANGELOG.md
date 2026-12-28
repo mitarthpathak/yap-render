@@ -27,6 +27,7 @@ The first formal release.
 
 - A Docker image with a health check that runs as an unprivileged user.
 - ESLint and Prettier, run in CI with the type check, tests and build.
+- A review log for ISL signers, and guides for reviewers and developers.
 
 ### Known limits
 

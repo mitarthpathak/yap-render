@@ -2,6 +2,14 @@
 
 Start with the [project README](../README.md) for setup and an overview.
 
+## Taking part
+
+- [Reviewing signs](isl-review.md), for people who sign ISL
+- [Developer guide](development.md): how the code fits together and how to test it
+- [Inviting people to help](outreach.md)
+- [What a validated stable version needs](stable-release.md)
+- [Articles](articles/README.md) about how the project works
+
 ## Current
 
 - [Sign → Text status](sign-status.md): what camera recognition does today and its limits
