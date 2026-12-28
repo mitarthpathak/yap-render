@@ -15,6 +15,9 @@ ready yet: run it again later.
 Choose the version by what changed: the last number for fixes, the middle one for
 new features, and the first one when something people rely on stops working the same way.
 
+Do not call a release validated or stable in its notes until it meets
+[these requirements](stable-release.md).
+
 ## Docker Hub page
 
 The text on [Docker Hub](https://hub.docker.com/r/mitarthpathak/yap-render) comes from

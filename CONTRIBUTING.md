@@ -5,19 +5,36 @@ Language, telling us which signs are wrong is the most useful thing you can do.
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
+## If you sign ISL
+
+[Review some of our signs](docs/isl-review.md). It takes a browser and about ten minutes,
+and no sign can be called correct without it.
+
 ## Report a problem
 
 - **A sign or sentence is wrong:** [open a sign report](https://github.com/mitarthpathak/yap-render/issues/new?template=wrong_sign.yml).
-  No sign in the app has been reviewed by a fluent ISL signer yet.
 - **Something is broken:** [open a bug report](https://github.com/mitarthpathak/yap-render/issues/new?template=bug_report.yml).
 - **A security problem:** follow the [security policy](SECURITY.md), not a public issue.
 
+## Your first contribution
+
+1. Pick a [good first issue](https://github.com/mitarthpathak/yap-render/labels/good%20first%20issue).
+   Each one names the files to open and how to check the result.
+2. Comment on it to say you are working on it. If someone else said so and two weeks
+   have passed without news, ask whether you can take over.
+3. Fork the repository, set it up as below, and make the change on a new branch.
+4. Open a pull request, even an unfinished one marked as a draft, and ask questions there.
+
+Larger tasks are labelled [help wanted](https://github.com/mitarthpathak/yap-render/labels/help%20wanted).
+For an idea without an issue, open one before writing much code, so nobody's work is wasted.
+
 ## Set up
 
-You need Node.js 20.9 or later.
+You need Git and Node.js 20.9 or later (CI uses 22, also set in `.nvmrc`). Fork the
+repository on GitHub, then:
 
 ```bash
-git clone https://github.com/mitarthpathak/yap-render.git
+git clone https://github.com/<your-username>/yap-render.git
 cd yap-render
 npm install
 npm run dev
@@ -26,8 +43,8 @@ npm run dev
 The app works without any keys. To use the online translator, copy `.env.example`
 to `.env.local` and add a Gemini key. Never commit that file.
 
-This project uses Next.js 16, which differs from older versions. Its guides are in
-`node_modules/next/dist/docs/` after installing.
+The [developer guide](docs/development.md) explains how the code fits together, how to run
+one test, and what tends to surprise people.
 
 ## Make a change
 

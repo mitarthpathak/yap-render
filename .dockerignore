@@ -5,6 +5,5 @@ node_modules
 
 # Not needed to build or run the app: keeps ~30 MB out of the build context.
 .github
-.playwright-mcp
 docs
 test

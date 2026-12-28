@@ -16,6 +16,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit --incremental false",
     "coverage:sign": "node scripts/generate-vocabulary-coverage.cjs",
+    "review:status": "node scripts/sign-reviews.cjs",
+    "review:add": "node scripts/sign-reviews.cjs add",
     "check": "npm run coverage:sign -- --check && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "dev": "next dev",
     "build": "next build",

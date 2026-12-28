@@ -99,7 +99,11 @@ Built by Mitarth Pathak, Navneet Singh, Gaurav Soni, Deep Panchal, and Nooren Qu
 
 ## Contributing
 
-Bug reports, code and especially corrections from ISL signers are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in the [security policy](SECURITY.md).
+- **You sign ISL:** [review some of our signs](docs/isl-review.md). No fluent signer has checked them yet, so this helps most. You need only a browser.
+- **You write code:** pick a [good first issue](https://github.com/mitarthpathak/yap-render/labels/good%20first%20issue) and read [CONTRIBUTING.md](CONTRIBUTING.md). The [developer guide](docs/development.md) explains the code.
+- **Something is wrong:** [open an issue](https://github.com/mitarthpathak/yap-render/issues/new/choose).
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in the [security policy](SECURITY.md).
 
 ## License
 

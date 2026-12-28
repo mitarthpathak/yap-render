@@ -1,0 +1,41 @@
+name: ISL sign review
+description: For Deaf and fluent ISL signers and interpreters who have checked some of our signs
+title: "Review: "
+labels: [isl review]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Play the signs in the [sign library](https://yap-render.vercel.app/signs); the [review guide](https://github.com/mitarthpathak/yap-render/blob/main/docs/isl-review.md) says what to look for. You can answer in English or Hindi. This page is public.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Who are you?
+      options:
+        - Deaf ISL signer
+        - Fluent hearing signer
+        - ISL interpreter
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: Where did you learn or use ISL?
+      placeholder: Delhi
+  - type: textarea
+    id: correct
+    attributes:
+      label: Signs that are correct
+      placeholder: HELLO, THANK YOU, WATER
+  - type: textarea
+    id: wrong
+    attributes:
+      label: Signs that are wrong, and how to sign them
+      description: Describe the handshape, place and movement, or link a video or an ISLRTC dictionary entry.
+      placeholder: |
+        PLEASE: the palm should face ...
+  - type: input
+    id: name
+    attributes:
+      label: Name to publish with your review
+      description: Your name, or leave this empty and we will use a code.

@@ -8,7 +8,6 @@ next-env.d.ts
 # Copied, generated or temporary files
 public/
 docs/
-.playwright-mcp/
 .sign-data-cache/
 
 # test/app-avatar.test.cjs pins these by SHA-256 (components/avatar/animation-source.json)
