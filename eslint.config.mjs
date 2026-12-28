@@ -30,5 +30,4 @@ export default defineConfig([
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
-  globalIgnores(['.next/**', 'next-env.d.ts', 'public/**', 'docs/**', '.playwright-mcp/**', '.sign-data-cache/**']),
 ])
