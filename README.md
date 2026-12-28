@@ -6,7 +6,7 @@ Yap converts spoken or typed English/Hindi into Indian Sign Language, signed liv
 [![Release](https://img.shields.io/github/v/release/mitarthpathak/yap-render)](https://github.com/mitarthpathak/yap-render/releases)
 [![Code license: MIT](https://img.shields.io/badge/code_license-MIT-blue)](LICENSE)
 
-**[Open the app](https://yap-render.vercel.app)** · [Releases](https://github.com/mitarthpathak/yap-render/releases) · [Contributing](CONTRIBUTING.md) · [Report a wrong sign](https://github.com/mitarthpathak/yap-render/issues/new?template=wrong_sign.yml)
+**[Open the app](https://yap-render.vercel.app)** · [Releases](https://github.com/mitarthpathak/yap-render/releases) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report a wrong sign](https://github.com/mitarthpathak/yap-render/issues/new?template=wrong_sign.yml)
 
 ## Demo
 
@@ -60,7 +60,7 @@ Optional: copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (get one 
 npm run check
 ```
 
-This checks the vocabulary coverage file, types, unit tests and the production build. The browser checks need a running server (`npm run build && npm start`) and Playwright's Chromium (`npx playwright install chromium`):
+This checks the vocabulary coverage file, formatting, lint, types, unit tests and the production build. `npm run format` fixes the formatting. The browser checks need a running server (`npm run build && npm start`) and Playwright's Chromium (`npx playwright install chromium`):
 
 ```bash
 npm run test:browser
@@ -70,7 +70,7 @@ Set `PLAYWRIGHT_CHROMIUM` to use a Chromium that is already installed.
 
 ### Docker
 
-Every merge to `main` publishes an image to Docker Hub as `mitarthpathak/yap-render:latest` and `mitarthpathak/yap-render:<commit sha>`.
+Every merge to `main` publishes an image to Docker Hub as `mitarthpathak/yap-render:latest` and `mitarthpathak/yap-render:<commit sha>`. Releases are also tagged with their version.
 
 ```bash
 docker run --rm -p 3000:3000 -e GEMINI_API_KEY=your-key mitarthpathak/yap-render:latest
@@ -90,6 +90,8 @@ Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemin
 - `components/sign/`, `lib/sign/` — camera recognition (Sign → Text)
 - `lib/` — ISL translation logic, vocabulary, speech input and the Gemini client
 - `test/` — unit tests; `test/browser/` holds the browser checks
+- `scripts/` — data preparation, model evaluation and release notes
+- `docs/` — [guides, design notes and project history](docs/README.md)
 
 ## Team
 
@@ -101,4 +103,4 @@ Bug reports, code and especially corrections from ISL signers are welcome. Start
 
 ## License
 
-The code is released under the [MIT license](LICENSE). The bundled avatar, recognition models and sign data keep their own terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). In particular, the camera's word recognition model is for research and academic use only.
+The code is released under the [MIT license](LICENSE). The bundled avatar, some animation code, the recognition models and the sign data keep their own terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). In particular, the camera's word recognition model is for research and academic use only.

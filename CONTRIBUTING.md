@@ -34,12 +34,19 @@ This project uses Next.js 16, which differs from older versions. Its guides are 
 1. Branch from `main`.
 2. Keep each pull request to one topic.
 3. Add or update a test when behaviour changes.
-4. Run `npm run check`. It covers the vocabulary file, types, unit tests and build.
+4. Run `npm run format`, then `npm run check`. The check covers the vocabulary file,
+   formatting, lint, types, unit tests and build. Fix lint errors; do not add new warnings.
 5. If you touched the interface, also run the [browser checks](README.md#tests) and
    look at it at phone width. The phone layout is in `app/mobile.css`.
-6. Open a pull request that says what changed and why. Add screenshots for visual changes.
+6. Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) if users would notice the change.
+7. Open a pull request that says what changed and why. Add screenshots for visual changes.
 
 Every merge to `main` goes live on the site and publishes a Docker image.
+Maintainers publish versions as described in [releasing.md](docs/releasing.md).
+
+One commit reformatted the whole codebase. To keep it out of `git blame`, run
+`git config blame.ignoreRevsFile .git-blame-ignore-revs` once. If your branch is
+older than that commit, run `npm run format` on it before merging `main`.
 
 ## Add or correct a sign
 
