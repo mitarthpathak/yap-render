@@ -1,6 +1,8 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 
+const ONE_DAY_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
+
 async function loadHeaders() {
   const { default: nextConfig } = await import('../next.config.mjs')
   return nextConfig.headers()
@@ -44,8 +46,19 @@ test('camera and microphone are allowed for this site only', async () => {
 test('the avatar and MediaPipe models are cached for one day', async () => {
   const rules = await loadHeaders()
 
-  for (const source of ['/models/ybot.glb', '/mediapipe/:model.task']) {
+  for (const source of ['/models/ybot.glb', '/models/human.glb', '/mediapipe/:model.task']) {
     const headers = headersFor(rules, source)
-    assert.equal(headers.get('cache-control'), 'public, max-age=86400, stale-while-revalidate=604800', source)
+    assert.equal(headers.get('cache-control'), ONE_DAY_CACHE, source)
   }
+})
+
+test('the one-day cache policy is limited to the standalone avatar and task assets', async () => {
+  const rules = await loadHeaders()
+  const cachedSources = rules
+    .filter((rule) => rule.headers.some(({ key }) => key.toLowerCase() === 'cache-control'))
+    .map((rule) => rule.source)
+
+  // Keep this exact: broadening a source to /models/:path* or
+  // /mediapipe/:path* would also cache the word model or WASM runtime.
+  assert.deepEqual(cachedSources, ['/models/ybot.glb', '/models/human.glb', '/mediapipe/:model.task'])
 })
