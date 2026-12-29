@@ -82,6 +82,14 @@ test('pronouns are kept as participants', () => {
   assert.deepEqual(gloss('he and she'), ['PERSON'])
 })
 
+test('US is spelled as a country unless the whole text is capitals', () => {
+  assert.deepEqual(gloss('I live in the US'), ['I', 'U-S', 'LIVE'])
+  assert.deepEqual(gloss('the US army'), ['U-S', 'A-R-M-Y'])
+  assert.deepEqual(gloss('help us'), ['I', 'HELP'])
+  assert.deepEqual(gloss('call us'), ['I', 'PHONE'])
+  assert.deepEqual(gloss('HELP US'), ['I', 'HELP'])
+})
+
 test('negation uses the NO sign', () => {
   assert.deepEqual(gloss('I do not know'), ['I', 'KNOW', 'NO'])
   assert.ok(gloss("I can't go").includes('NO'))
