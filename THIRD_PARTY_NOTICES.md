@@ -20,6 +20,7 @@ work. Each keeps its own terms.
 | `public/mediapipe/wasm/` | [Google MediaPipe](https://github.com/google-ai-edge/mediapipe) | [Apache License 2.0](public/mediapipe/wasm/LICENSE) |
 | `public/mediapipe/*.task` | [Google MediaPipe models](https://developers.google.com/edge/mediapipe/solutions/guide) | Google's terms for each model, given in its model card |
 | `test/fixtures/thumb-up-detection.json` | Hand positions detected in a [MediaPipe sample photo](https://storage.googleapis.com/mediapipe-assets/thumb_up.jpg) | Google's terms |
+| `docs/demo/yap-render-film.mp4`, `yap-render-film.webp` | Rendered from this app's own signs and Y Bot avatar. The voice was made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M); the lettering uses DM Sans, DM Serif Display and [Rozha One](https://fonts.google.com/specimen/Rozha+One) | Voice model: Apache License 2.0. Fonts: SIL Open Font License 1.1. Avatar: see `ybot.glb` above |
 | DM Sans and DM Serif Display, downloaded by the build and served with the site | [Google Fonts](https://fonts.google.com/specimen/DM+Sans) | [SIL Open Font License 1.1](https://openfontlicense.org/) |
 
 How the data was prepared, changed and evaluated is in
