@@ -1,6 +1,6 @@
-# Yap & Render — Speech/Text to Indian Sign Language (ISL) Translator
+# Yap & Render: Speech and Text to Indian Sign Language (ISL)
 
-Yap converts spoken or typed English/Hindi into Indian Sign Language, signed live by a 3D avatar in the browser. Built for SIH 2026.
+Say or type something in English or Hindi, and a 3D avatar signs it in your browser. Sign back to the camera, and it writes what it recognises. Built for SIH 2026.
 
 [![CI](https://github.com/mitarthpathak/yap-render/actions/workflows/node.js.yml/badge.svg?branch=main)](https://github.com/mitarthpathak/yap-render/actions/workflows/node.js.yml)
 [![Release](https://img.shields.io/github/v/release/mitarthpathak/yap-render)](https://github.com/mitarthpathak/yap-render/releases)
@@ -8,25 +8,44 @@ Yap converts spoken or typed English/Hindi into Indian Sign Language, signed liv
 
 **[Open the app](https://yap-render.vercel.app)** · [Releases](https://github.com/mitarthpathak/yap-render/releases) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report a wrong sign](https://github.com/mitarthpathak/yap-render/issues/new?template=wrong_sign.yml)
 
-## Demo
+[![Yap & Render film: the spoken question "Where is the hospital?" turns into 3D letters, the avatar signs HOSPITAL, and 200 avatars form the number 200](docs/demo/yap-render-film.webp)](docs/demo/yap-render-film.mp4)
 
-[![Yap & Render demo: typed English is translated to ISL gloss and signed by the 3D avatar](docs/demo/yap-render-demo.gif)](docs/demo/yap-render-demo.mp4)
+▶ **[Watch the film (45 s, with sound)](docs/demo/yap-render-film.mp4)** · [See the app in use (2 min, recorded before the new Human signer)](docs/demo/yap-render-demo.mp4)
 
-▶ **[Watch the full demo video (MP4, 2 min)](docs/demo/yap-render-demo.mp4)** — typing sentences, quick signs, A–Z fingerspelling for unknown words, the earlier Human avatar, and the full-canvas view. Recorded with the built-in offline translator (no Gemini key).
+## What it does
 
-Choose **Human** in the bottom-right corner of the canvas to use the [new 3D signer](docs/demo/human-signer.png). On phones, open **Stage settings** and choose **Human** under **Signer**. [Try HELLO with Human](https://yap-render.vercel.app/?avatar=human&text=HELLO).
+**Speak → Sign**
+
+- **Speak or type** in English or Hindi. **Live** keeps listening and signs as you talk.
+- **ISL word order.** "Where is the hospital?" becomes `HOSPITAL WHERE`.
+- **200 signs:** 164 words, 26 letters and 10 digits. Words without a sign are fingerspelled.
+- **Easy to follow:** captions highlight the current sign, and you can change the speed or replay.
+- **Two signers:** the default avatar, or the [Human signer](docs/demo/human-signer.png). [Try HELLO with Human](https://yap-render.vercel.app/?avatar=human&text=HELLO).
+- **Share a sentence** as a link that opens the app and signs it. The text is part of the link, so anyone with the link can read it.
+- **[Sign library](https://yap-render.vercel.app/signs):** search every sign in English or Hindi and play it.
+
+**Sign → Text (experimental)**
+
+- **The camera reads** letters, digits and 152 words, and builds a transcript you can edit.
+- **Recognition runs in your browser.** The camera video is not uploaded.
+- **Teach it your own signs** in the training studio. Your samples stay in your browser.
+
+On phones the avatar fills the screen, with each sign in giant type behind it. Swipe to see a sign from another angle.
+
+### Known limits
+
+- No fluent ISL signer has reviewed the signs or the offline translator yet. Treat the output as an approximation, and do not rely on it for medical, legal or emergency use. [You can help review](docs/isl-review.md).
+- Camera recognition makes mistakes and works better for some people than others. See [its status and measurements](docs/sign-status.md).
+- Voice input needs a browser with the Web Speech API, which may send audio to the browser maker's speech service. Typing works everywhere.
 
 ## How it works
 
-- **Input**: live speech (Web Speech API streaming) or typed text.
-- **Translation**: `app/api/translate-isl` calls Gemini to convert text into ISL gloss. If no `GEMINI_API_KEY` is set (or the API is unreachable), the app falls back to an offline rule-based gloss engine (`lib/islTranslator.ts`, `components/avatar/textToGloss.js`).
-- **Signing**: the gloss sequence drives a 3D avatar (`components/avatar/AvatarPlayer.tsx`) built with `three.js`, playing per-word/per-letter sign animations (including first-person signs and fingerspelling for unknown words).
-- **Captions**: a strip over the avatar shows the gloss, highlighting the sign being played and, for a fingerspelled word, the current letter.
-- **On phones**: the avatar fills the opening screen. Each sign appears in giant type behind it and changes the stage colour; swipe the avatar sideways to see a sign from another angle. The layout lives in `app/mobile.css`.
-- **Replay and share**: replay the last sentence, or copy a link that signs it with the selected avatar (`/?text=HELLO&avatar=human`). The text is part of the link, so anyone with the link can read it.
-- **Sign library**: [`/signs`](app/signs/page.tsx) lists every sign the avatar knows. Search in English or Hindi and play any of them.
+1. **Input:** typed text, or speech through the Web Speech API (`lib/use-speech-input.ts`).
+2. **Translation:** `app/api/translate-isl` asks Gemini for an ISL gloss, a list of signs in order. Without a `GEMINI_API_KEY`, or when Gemini does not answer in time, a built-in rule-based translator does it in the browser (`lib/islTranslator.ts`, `components/avatar/textToGloss.js`, `hindiToGloss.js`).
+3. **Signing:** `components/avatar/AvatarPlayer.tsx` plays each sign on the 3D avatar with three.js.
+4. **Camera:** MediaPipe finds the hands, and models that run in the browser match letters, digits and words (`lib/sign/`). An optional button sends the recognised text, not the video, to Gemini to turn it into a sentence.
 
-The offline translator is a set of hand-written rules, and its glosses have not been reviewed by a fluent ISL signer. Treat them as an approximation.
+The [developer guide](docs/development.md) goes into more detail.
 
 ## Architecture
 
@@ -43,18 +62,26 @@ Generated with [Archify](https://github.com/tt-a1i/archify) from this repository
 - **[Interactive diagram](docs/architecture/yap-render.html)**: download it and open it in a browser to click components, trace paths and export PNG/SVG.
 - Static exports: [light PNG](docs/architecture/yap-render-architecture-light.png) · [dark PNG](docs/architecture/yap-render-architecture-dark.png) · typed source: [`yap-render.architecture.json`](docs/architecture/yap-render.architecture.json)
 
-## Getting Started
+## Run it yourself
 
 Requires Node.js 20.9 or later (the minimum for Next.js 16).
 
 ```bash
+git clone https://github.com/mitarthpathak/yap-render.git
+cd yap-render
 npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Optional: copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (get one at https://aistudio.google.com/apikey) to enable the online translator. Without it, the app still works via the offline fallback. `GEMINI_MODEL` picks the model (default `gemini-2.5-flash`); if Google no longer serves it, the app switches to `gemini-3.5-flash`.
+The app works without any setup. To change the defaults, copy `.env.example` to `.env.local`:
+
+| Variable | What it does |
+| --- | --- |
+| `GEMINI_API_KEY` | Turns on online translation. [Get a key](https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` | Picks the model (default `gemini-2.5-flash`). If Google no longer serves it, the app switches to `gemini-3.5-flash` |
+| `SITE_URL` | Public address of your own deployment, used in link previews, `robots.txt` and the sitemap. Read when you build |
 
 ### Tests
 
@@ -82,15 +109,16 @@ Leave out `-e GEMINI_API_KEY=…` to use only the offline translator. To build t
 
 ## Tech stack
 
-Next.js 16 · React 19 · TypeScript · three.js · Tailwind CSS · Google Gemini API
+Next.js 16 · React 19 · TypeScript · three.js · MediaPipe · Tailwind CSS · Motion · Google Gemini API
 
 ## Project structure
 
-- `app/` — Next.js app router pages and API routes
+- `app/` — pages (`/`, `/signs`, `/sign/train`, `/sign/validate`) and API routes
 - `components/avatar/` — 3D avatar, sign animations, gloss/text conversion
 - `components/translator/`, `components/landing/`, `components/signs/` — translator controls and captions, landing page sections, sign library
 - `components/sign/`, `lib/sign/` — camera recognition (Sign → Text)
 - `lib/` — ISL translation logic, vocabulary, speech input and the Gemini client
+- `public/models/`, `public/mediapipe/` — avatars, recognition models and hand tracking files
 - `test/` — unit tests; `test/browser/` holds the browser checks
 - `scripts/` — data preparation, model evaluation and release notes
 - `docs/` — [guides, design notes and project history](docs/README.md)
