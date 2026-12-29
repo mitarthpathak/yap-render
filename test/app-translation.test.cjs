@@ -207,6 +207,69 @@ test('everyday synonyms play the sign they mean', () => {
   assert.deepEqual(gloss('we eat supper'), ['I', 'DINNER', 'EAT'])
 })
 
+test('everyday verbs play the sign they mean, including inflected forms', () => {
+  const cases = {
+    ANSWER: 'reply respond response replied replies replying responded responds responding responses',
+    CHANGE: 'modify alter modified modifies modifying altered alters altering',
+    TRY: 'attempt attempted attempts attempting',
+    SEND: 'dispatch dispatched dispatches dispatching',
+    UNDERSTAND: 'comprehend comprehended comprehends comprehending',
+    REMEMBER: 'recall recalled recalls recalling',
+    BEGIN: 'commence commenced commences commencing',
+    LIVE: 'reside dwell resided resides residing dwelled dwelt dwells',
+    USE: 'utilise utilize utilised utilises utilising utilized utilizes utilizing',
+  }
+  for (const [token, words] of Object.entries(cases))
+    for (const word of words.split(' ')) assert.deepEqual(gloss(word), [token], word)
+  assert.deepEqual(gloss('I will reply to your question'), ['I', 'YOUR', 'QUESTION', 'ANSWER'])
+  assert.deepEqual(gloss('We reside in the city'), ['I', 'CITY', 'LIVE'])
+  assert.deepEqual(gloss('she attempted the exam'), ['PERSON', 'EXAM', 'TRY'])
+  assert.deepEqual(gloss('I cannot recall your name'), ['I', 'YOUR', 'NAME', 'REMEMBER', 'NO'])
+})
+
+test('everyday verb synonyms are read as verbs inside sentences', () => {
+  assert.deepEqual(gloss('Did you reply?'), ['YOU', 'ANSWER'])
+  assert.deepEqual(gloss('I am going to attempt the exam'), ['I', 'EXAM', 'TRY'])
+  assert.deepEqual(gloss('I comprehend that you are good'), ['I', 'YOU', 'GOOD', 'UNDERSTAND'])
+  assert.deepEqual(gloss('He dwelt in the city'), ['PERSON', 'CITY', 'LIVE'])
+  const pairs = {
+    reply: 'answer',
+    respond: 'answer',
+    modify: 'change',
+    alter: 'change',
+    attempt: 'try',
+    dispatch: 'send',
+    comprehend: 'understand',
+    recall: 'remember',
+    commence: 'begin',
+    reside: 'live',
+    dwell: 'live',
+    utilise: 'use',
+    utilize: 'use',
+  }
+  const frames = [
+    'Did you VERB?',
+    'I am going to VERB the exam',
+    'we VERB in the city',
+    'I want to VERB',
+    'the doctor did not VERB',
+    'Please VERB, then sleep',
+    'I VERB that you are good',
+    'When I VERB, you go',
+  ]
+  for (const [synonym, verb] of Object.entries(pairs))
+    for (const frame of frames) {
+      const text = frame.replace('VERB', synonym)
+      assert.deepEqual(gloss(text), gloss(frame.replace('VERB', verb)), text)
+    }
+})
+
+test('the noun "dwelling" is spelled rather than signed as LIVE', () => {
+  assert.deepEqual(gloss('a dwelling'), ['D-W-E-L-L-I-N-G'])
+  assert.deepEqual(gloss('the old dwelling'), ['O-L-D', 'D-W-E-L-L-I-N-G'])
+  assert.deepEqual(gloss('dwellings'), ['D-W-E-L-L-I-N-G-S'])
+})
+
 test('filler words arriving alone in live speech sign nothing', () => {
   for (const word of ['the', 'is', 'a', 'it', 'have', 'do'])
     assert.deepEqual([...translateOffline(word, { fragment: true }).tokens], [], word)

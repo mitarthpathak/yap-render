@@ -7,6 +7,7 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 ## Unreleased
 
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
+- More everyday verbs such as "reply", "modify", "attempt", "recall", "reside" and "utilise" (and "utilize") now play the matching sign.
 
 ## 1.0.0
 
