@@ -1,0 +1,9 @@
+"""Lists the real notes that sound in each part, by measuring spectral peaks."""
+import numpy as np, soundfile as sf
+x, sr = sf.read('build/bed-only.wav'); m = x.mean(1); names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']; key = {'D', 'E', 'F#', 'G', 'A', 'B', 'C#'}
+for a, b, what in [(2.5, 3.9, 'D'), (5.5, 6.5, 'G'), (6.5, 7.4, 'A13'), (8, 9, 'D'), (9, 10, 'Bm'), (10, 11, 'G'), (12, 13, 'G'), (14.2, 17.4, 'D drone'), (19, 20, 'A'), (20.5, 21.5, 'D'), (22, 22.5, 'Em'), (25, 26, 'D'), (26, 27, 'Bm'), (27, 28, 'G'), (28, 29, 'D/F#'), (30.6, 32, 'Bm'), (32, 33.5, 'G'), (33.5, 35, 'Em'), (36.6, 37.9, 'D6'), (38, 39, 'G'), (39.5, 40.5, 'D/F#'), (41.5, 42.5, 'Bm'), (43, 44.5, 'D6')]:
+    s = m[int(a * sr):int(b * sr)]; n = 1 << 18; S = np.abs(np.fft.rfft(s * np.hanning(len(s)), n)); f = np.fft.rfftfreq(n, 1 / sr); lo, hi = np.searchsorted(f, [70, 3500]); P = S * np.sqrt(np.maximum(f, 1)); pk = [i for i in range(lo, hi) if S[i] == S[max(0, i - 24):i + 25].max()]; pk = sorted(pk, key=lambda i: -P[i])[:14]; out = []
+    for i in pk:
+        v = 69 + 12 * np.log2(f[i] / 440); k = int(round(v)); c = 100 * (v - k); nm = names[k % 12]; out.append(f"{nm}{k // 12 - 1}" + ('' if nm in key and abs(c) < 25 else f'({c:+.0f}c, {20 * np.log10(P[i] / P[pk[0]]):.0f}dB)*'))
+    print(f'{a:5.1f} {what:8s}', ' '.join(out))
+g, _ = sf.read('build/fx-only.wav'); mu = x - g; print('effect loudness against the music (dB):', ' '.join(f"{n} {20 * np.log10(np.sqrt((g[int((t - .01) * sr):int((t + .07) * sr)] ** 2).mean()) / np.sqrt((mu[int((t - .01) * sr):int((t + .07) * sr)] ** 2).mean())):+.0f};" for n, t in [('lands', 8), ('strip', 8.41), ('ink', 11), ('drop', 14), ('key1', 19.2), ('key5', 19.6), ('tap', 20.37), ('pill', 20.63), ('0.5x', 23.585), ('crowd', 25.3), ('crowd2', 25.8), ('signs', 27.63), ('scan', 31.0), ('Y', 32), ('A', 33.5), ('P', 35), ('bars', 38.1), ('hand', 39.52), ('link', 40.5), ('landing', 41.5), ('badge', 42.1)]))

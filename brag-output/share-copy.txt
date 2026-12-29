@@ -1,0 +1,3 @@
+Say “Where is the hospital?” and a 3D avatar signs it in Indian Sign Language, question word last, the way ISL does it.
+yap & render: 200 signs, English or Hindi, free and open source.
+https://yap-render.vercel.app
