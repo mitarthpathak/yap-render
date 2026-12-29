@@ -44,7 +44,7 @@ import {
   type TranslationResult,
 } from '@/lib/islTranslator'
 import { readSignedInAccount, signOutLocalAccount, type LocalAccount } from '@/lib/local-account'
-import { readSharedText, shareUrl } from '@/lib/share-link'
+import { readSharedAvatar, readSharedText, shareUrl } from '@/lib/share-link'
 import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
 import { useSignMode } from '@/lib/sign/use-sign-mode'
 import { PHONE_QUERY, useMediaQuery } from '@/lib/use-media-query'
@@ -473,6 +473,7 @@ export default function Page() {
 
   useEffect(() => {
     setAccount(readSignedInAccount())
+    setAvatarModel(readSharedAvatar(window.location.search))
   }, [])
 
   // A shared link (?text=…) opens with its message and signs it once the avatar loads.
@@ -563,7 +564,7 @@ export default function Page() {
 
   const shareMessage = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl(translation, window.location.href))
+      await navigator.clipboard.writeText(shareUrl(translation, window.location.href, avatarModel))
       setShared(true)
       window.setTimeout(() => setShared(false), 2000)
     } catch {
@@ -627,6 +628,7 @@ export default function Page() {
       </a>
       <main
         className={`site-shell has-sign-story ${sign.active ? 'sign-mode-active' : ''}`}
+        data-avatar={avatarModel}
         data-stage={stageColour}
         data-signing={signing || undefined}
         data-listening={speech.listening || speech.live || undefined}
