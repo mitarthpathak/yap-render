@@ -6,8 +6,10 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 
 ## Unreleased
 
+- Choose **Human** on the translation canvas for a clothed 3D signer with articulated hands. Shared links remember which signer you chose.
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
 - More everyday verbs such as "reply", "modify", "attempt", "recall", "reside" and "utilise" (and "utilize") now play the matching sign.
+- "Shan't" is now signed as a negation, like "won't" and "can't".
 
 ## 1.0.0
 

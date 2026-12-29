@@ -155,6 +155,7 @@ function expandWord(lower) {
   if (Object.hasOwn(UNPUNCTUATED_CONTRACTIONS, lower)) return UNPUNCTUATED_CONTRACTIONS[lower].split(' ')
   if (!lower.includes("'")) return [lower]
   if (lower === "won't") return ['will', 'not']
+  if (lower === "shan't") return ['shall', 'not']
   if (lower === "let's") return ['let', 'us']
   if (lower === "o'clock") return []
   if (lower.endsWith("n't")) return [lower === "can't" ? 'can' : lower.slice(0, -3), 'not']

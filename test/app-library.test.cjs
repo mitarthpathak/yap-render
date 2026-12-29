@@ -28,6 +28,16 @@ test('a shared link round-trips its message', () => {
   assert.equal(share.readSharedText('?mode=sign'), '')
 })
 
+test('a shared link keeps the Human signer and defaults safely on other avatar values', () => {
+  const page = 'https://example.com/'
+  const link = new URL(share.shareUrl('hello', page, 'human'))
+  assert.equal(share.readSharedAvatar(link.search), 'human')
+  assert.equal(share.readSharedText(link.search), 'hello')
+  assert.equal(share.shareUrl('hello', link.href, 'default'), page + '?text=hello')
+  assert.equal(share.readSharedAvatar('?avatar=unknown'), 'default')
+  assert.equal(share.readSharedAvatar(''), 'default')
+})
+
 test('an over-long shared message is cut at a word within the online limit', () => {
   const text = share.readSharedText(`?text=${'hello+'.repeat(200)}`)
   assert.ok(text.length <= vocabulary.MAX_ONLINE_TEXT_LENGTH)

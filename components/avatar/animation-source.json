@@ -51,7 +51,6 @@
     "components/avatar/animations/Words/Verbs.js": "1156b77f5d64f3f22d43ddbfd5cd54687fbd8b896c9906da34a20e83f4bc87ba",
     "components/avatar/animations/Words/YOU.js": "b4c19db976562b34ec66a2a85774488fef49049a73d10744345fa2bb4fe8f914",
     "components/avatar/animations/words.js": "09334cdbd983653322f5f601e81aa58696fd146415d9f7ae0c5a37aaeb3f99f9",
-    "public/models/ybot.glb": "f4157d7ba230a006546cde2c4f5a7f028242629a28a2a77b4225edf23193ef02",
-    "components/avatar/humanLayer.ts": "d0b99a39060fd268652da75a0dc51d97da2a2d99c33bc4a731e7f3209758af31"
+    "public/models/ybot.glb": "f4157d7ba230a006546cde2c4f5a7f028242629a28a2a77b4225edf23193ef02"
   }
 }

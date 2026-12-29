@@ -52,6 +52,7 @@ const readPlayer = () => {
       segments: runtime.segments.map((segment) => segment.token),
       frames: runtime.animations.length,
       hasAvatar: Boolean(runtime.avatar),
+      human: Boolean(runtime.avatar?.getObjectByName('RightHandIndex3')?.isBone),
       pending: (pending || []).map((entry) => ({ tokens: [...entry.tokens], append: entry.append })),
     }
   }
@@ -80,7 +81,9 @@ const check = (name, ok, detail = '') => {
   // The GLB can be held, failed or served normally per test.
   let glbMode = 'pass'
   let releaseHeld = []
-  await page.route('**/models/ybot.glb', async (route) => {
+  const requestedModels = []
+  await page.route(/\/models\/(ybot|human)\.glb$/, async (route) => {
+    requestedModels.push(new URL(route.request().url()).pathname)
     if (glbMode === 'fail') return route.abort('failed')
     if (glbMode === 'hold') await new Promise((resolve) => releaseHeld.push(resolve))
     return route.continue()
@@ -107,6 +110,7 @@ const check = (name, ok, detail = '') => {
         () => false,
       )
   check('avatar loads to ready', await waitBadge(/ready/))
+  check('the initial page loads only the Default rig', requestedModels.join() === '/models/ybot.glb', requestedModels)
   await page.click('.engine-selector button:has-text("Offline")')
   const input = page.locator('.translator-controls input')
   const status = () => page.textContent('.terminal-footer-live > span[aria-live]')
@@ -153,6 +157,11 @@ const check = (name, ok, detail = '') => {
   check('queued fragments play after load', await waitBadge(/signing/, 15000))
   const afterLoad = await page.evaluate(readPlayer)
   check(
+    'Human loads the separate rig with articulated fingers',
+    requestedModels.at(-1) === '/models/human.glb' && afterLoad?.human,
+    requestedModels,
+  )
+  check(
     'all fragments reach the sign queue in order',
     afterLoad &&
       afterLoad.pending.length === 0 &&
@@ -174,6 +183,10 @@ const check = (name, ok, detail = '') => {
   check(
     'switch mid-sign resumes signing on new avatar',
     (await waitBadge(/signing/, 15000)) && (await waitBadge(/ready/, 45000)),
+  )
+  check(
+    'Default restores YBot',
+    requestedModels.at(-1) === '/models/ybot.glb' && !(await page.evaluate(readPlayer)).human,
   )
 
   // E033: Reset while loading cancels the waiting phrase.
@@ -215,6 +228,13 @@ const check = (name, ok, detail = '') => {
     (await waitBadge(/signing/, 15000)) && (await waitBadge(/ready/, 30000)),
   )
   check('retry removes notice', !(await alert.isVisible()))
+
+  glbMode = 'fail'
+  await chooseModel('Human')
+  check('failed Human load offers recovery', (await waitBadge(/error/, 15000)) && (await alert.isVisible()))
+  glbMode = 'pass'
+  await chooseModel('Default')
+  check('switching back to Default clears the error', (await waitBadge(/ready/, 30000)) && !(await alert.isVisible()))
 
   // E037: repeated switches keep a single canvas.
   for (const name of ['Human', 'Default', 'Human', 'Default']) {

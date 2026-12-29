@@ -12,7 +12,9 @@ Yap converts spoken or typed English/Hindi into Indian Sign Language, signed liv
 
 [![Yap & Render demo: typed English is translated to ISL gloss and signed by the 3D avatar](docs/demo/yap-render-demo.gif)](docs/demo/yap-render-demo.mp4)
 
-▶ **[Watch the full demo video (MP4, 2 min)](docs/demo/yap-render-demo.mp4)** — typing sentences, quick signs, A–Z fingerspelling for unknown words, switching to the Human avatar, and the full-canvas view. Recorded with the built-in offline translator (no Gemini key).
+▶ **[Watch the full demo video (MP4, 2 min)](docs/demo/yap-render-demo.mp4)** — typing sentences, quick signs, A–Z fingerspelling for unknown words, the earlier Human avatar, and the full-canvas view. Recorded with the built-in offline translator (no Gemini key).
+
+Choose **Human** in the bottom-right corner of the canvas to use the [new 3D signer](docs/demo/human-signer.png). On phones, open **Stage settings** and choose **Human** under **Signer**. [Try HELLO with Human](https://yap-render.vercel.app/?avatar=human&text=HELLO).
 
 ## How it works
 
@@ -21,7 +23,7 @@ Yap converts spoken or typed English/Hindi into Indian Sign Language, signed liv
 - **Signing**: the gloss sequence drives a 3D avatar (`components/avatar/AvatarPlayer.tsx`) built with `three.js`, playing per-word/per-letter sign animations (including first-person signs and fingerspelling for unknown words).
 - **Captions**: a strip over the avatar shows the gloss, highlighting the sign being played and, for a fingerspelled word, the current letter.
 - **On phones**: the avatar fills the opening screen. Each sign appears in giant type behind it and changes the stage colour; swipe the avatar sideways to see a sign from another angle. The layout lives in `app/mobile.css`.
-- **Replay and share**: replay the last sentence, or copy a link that opens the app and signs it (`/?text=Where%20is%20the%20hospital`). The text is part of the link, so anyone with the link can read it.
+- **Replay and share**: replay the last sentence, or copy a link that signs it with the selected avatar (`/?text=HELLO&avatar=human`). The text is part of the link, so anyone with the link can read it.
 - **Sign library**: [`/signs`](app/signs/page.tsx) lists every sign the avatar knows. Search in English or Hindi and play any of them.
 
 The offline translator is a set of hand-written rules, and its glosses have not been reviewed by a fluent ISL signer. Treat them as an approximation.

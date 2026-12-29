@@ -85,6 +85,7 @@ test('pronouns are kept as participants', () => {
 test('negation uses the NO sign', () => {
   assert.deepEqual(gloss('I do not know'), ['I', 'KNOW', 'NO'])
   assert.ok(gloss("I can't go").includes('NO'))
+  assert.deepEqual(gloss("I shan't come"), ['I', 'COME', 'NO'])
   assert.ok(!gloss('I cannot go').some((token) => token.includes('-')))
 })
 
