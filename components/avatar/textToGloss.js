@@ -16,6 +16,7 @@ import {
   IS_CONTRACTION_HOSTS,
   KNOWN_VERBS,
   NEGATION_WORDS,
+  NOUN_FORMS,
   NUMBER_SCALES,
   NUMBER_TENS,
   NUMBER_UNITS,
@@ -111,7 +112,7 @@ export function lemmatizeWord(word) {
   if (IRREGULAR_VERBS[lower]) return IRREGULAR_VERBS[lower]
   if (PLURAL_NOUNS[lower]) return PLURAL_NOUNS[lower]
   // Already a known word (CLOTHES, BUS, NEWS): keep it whole.
-  if (KNOWN_WORDS.has(lower)) return lower
+  if (KNOWN_WORDS.has(lower) || NOUN_FORMS.has(lower)) return lower
   // Unknown words, including names, are fingerspelled exactly as written.
   return suffixStems(lower).find((stem) => KNOWN_WORDS.has(stem)) ?? lower
 }

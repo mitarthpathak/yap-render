@@ -204,6 +204,7 @@ export const IRREGULAR_VERBS = table({
   stood: 'stand',
   standing: 'stand',
   stands: 'stand',
+  dwelt: 'dwell',
 })
 
 // Plural nouns, including irregular ones.
@@ -494,7 +495,24 @@ export const KNOWN_VERBS = new Set([
   'worry',
   'hope',
   'cost',
+  'reply',
+  'respond',
+  'modify',
+  'alter',
+  'attempt',
+  'dispatch',
+  'comprehend',
+  'recall',
+  'commence',
+  'reside',
+  'dwell',
+  'utilise',
+  'utilize',
 ])
+
+// Nouns that look like a verb form but mean something else: a "dwelling" is a
+// house, so it is spelled instead of being reduced to "dwell".
+export const NOUN_FORMS = new Set(['dwelling'])
 
 export const COPULAS = new Set(['is', 'am', 'are', 'was', 'were', 'be', 'been', 'being'])
 
@@ -551,7 +569,17 @@ export const DETERMINERS = new Set([
 ])
 
 // "I think that…": the linking word adds nothing after these verbs.
-export const REPORTING_VERBS = new Set(['think', 'know', 'say', 'tell', 'believe', 'feel', 'hope', 'understand'])
+export const REPORTING_VERBS = new Set([
+  'think',
+  'know',
+  'say',
+  'tell',
+  'believe',
+  'feel',
+  'hope',
+  'understand',
+  'comprehend',
+])
 
 export const NUMBER_UNITS = table({
   zero: 0,
@@ -649,4 +677,13 @@ export const SYNONYMS = {
   ANGRY: 'furious',
   SCARED: 'afraid frightened',
   TIRED: 'exhausted',
+  ANSWER: 'reply respond response',
+  CHANGE: 'modify alter',
+  TRY: 'attempt',
+  SEND: 'dispatch',
+  UNDERSTAND: 'comprehend',
+  REMEMBER: 'recall',
+  BEGIN: 'commence',
+  LIVE: 'reside dwell',
+  USE: 'utilise utilize',
 }
