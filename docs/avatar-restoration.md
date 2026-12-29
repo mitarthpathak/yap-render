@@ -1,5 +1,8 @@
 # Avatar animation restoration
 
+This note describes the original restoration. The [Human signer](../public/models/ATTRIBUTION.md#human)
+now has a separate rig. The original animation tables and YBot remain pinned.
+
 Source: https://github.com/mitarthpathak/yap-render/tree/bee74ac93b18afc1996d35d62d379dcfe5531335
 
 All 49 source animation files were restored under `components/avatar/animations/`:
@@ -8,8 +11,8 @@ letters, and the original default pose. The locally added 0–9 animations remai
 `components/avatar/animation-source.json` records source hashes; text hashes
 normalize line endings and an optional UTF-8 BOM.
 
-The existing `public/models/ybot.glb` matches the source binary exactly. The human
-face layer also matches the source. Both avatar choices use YBot; Human adds the
+The existing `public/models/ybot.glb` matches the source binary exactly. At the
+time of restoration, both avatar choices used YBot. Human added a
 procedural face and warm armor colors. The source's camera (31-degree field of
 view, position 0/0.62/3), avatar position (y = -0.85), lights, bone-name resolution,
 and rest-quaternion rotation setup already match the local player and were kept.

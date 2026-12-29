@@ -12,7 +12,7 @@ const securityHeaders = [
   },
 ]
 
-// The avatar rig and MediaPipe task files stand alone, so browsers may reuse them
+// The avatar rigs and MediaPipe task files stand alone, so browsers may reuse them
 // for a day without asking. Not the .wasm runtime (it must match the installed
 // package) or the word model (its weights must match its JSON).
 const modelCache = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }]
@@ -26,6 +26,7 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       { source: '/models/ybot.glb', headers: modelCache },
+      { source: '/models/human.glb', headers: modelCache },
       { source: '/mediapipe/:model.task', headers: modelCache },
     ]
   },

@@ -6,6 +6,7 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 
 ## Unreleased
 
+- Choose **Human** on the translation canvas for a clothed 3D signer with articulated hands. Shared links remember which signer you chose.
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
 - "Shan't" is now signed as a negation, like "won't" and "can't".
 

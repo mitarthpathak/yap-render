@@ -112,7 +112,7 @@ test('letter A uses the restored repository gesture', () => {
 
 test('all imported animation tables and model assets match the pinned repository source', () => {
   const source = require('../components/avatar/animation-source.json')
-  assert.equal(Object.keys(source.files).length, 51)
+  assert.equal(Object.keys(source.files).length, 50) // 49 animation files and the original YBot
   for (const [file, expected] of Object.entries(source.files)) {
     const absolute = path.join(__dirname, '..', file)
     const content = file.endsWith('.glb')
@@ -125,22 +125,71 @@ test('all imported animation tables and model assets match the pinned repository
   }
 })
 
-test('every word, letter and number targets existing bones in the restored YBot rig', () => {
-  const glb = fs.readFileSync(path.join(__dirname, '../public/models/ybot.glb'))
+function readRig(file) {
+  const glb = fs.readFileSync(path.join(__dirname, '../public/models', file))
+  assert.equal(glb.toString('ascii', 0, 4), 'glTF')
+  assert.equal(glb.readUInt32LE(8), glb.length)
   const jsonLength = glb.readUInt32LE(12)
-  const model = JSON.parse(glb.subarray(20, 20 + jsonLength).toString('utf8'))
-  const names = new Set(model.nodes.map((node) => canonicalBone(node.name || '')))
-  assert.equal(Object.keys(alphabets).filter((name) => /^[A-Z]$/.test(name)).length, 26)
-  assert.equal(Object.keys(NUMBER_ANIMATIONS).length, 10)
-  for (const [name, play] of signs) {
-    const runtime = newRuntime()
-    appendSignFrames(runtime, play)
-    for (const frame of runtime.animations)
-      for (const [bone, , axis, target] of frame) {
-        assert.ok(names.has(canonicalBone(bone)), `${name}: ${bone} exists`)
-        assert.ok(['x', 'y', 'z'].includes(axis) && Number.isFinite(target), `${name}: valid rotation`)
+  return JSON.parse(glb.subarray(20, 20 + jsonLength).toString('utf8'))
+}
+
+for (const file of ['ybot.glb', 'human.glb']) {
+  test(`every word, letter and number targets joints in the skin of ${file}`, () => {
+    const model = readRig(file)
+    const names = new Set(model.skins.flatMap((skin) => skin.joints.map((i) => canonicalBone(model.nodes[i].name))))
+    assert.equal(Object.keys(alphabets).filter((name) => /^[A-Z]$/.test(name)).length, 26)
+    assert.equal(Object.keys(NUMBER_ANIMATIONS).length, 10)
+    for (const [name, play] of signs) {
+      const runtime = newRuntime()
+      appendSignFrames(runtime, play)
+      for (const frame of runtime.animations)
+        for (const [bone, , axis, target] of frame) {
+          assert.ok(names.has(canonicalBone(bone)), `${name}: ${bone} exists`)
+          assert.ok(['x', 'y', 'z'].includes(axis) && Number.isFinite(target), `${name}: valid rotation`)
+        }
+    }
+  })
+}
+
+test('Human has embedded textures and an articulated hand on each side', () => {
+  const model = readRig('human.glb')
+  assert.ok(model.images.length > 0 && model.images.every((image) => Number.isInteger(image.bufferView)))
+  assert.ok(model.buffers.every((buffer) => !buffer.uri))
+  const joints = new Set(model.skins[0].joints)
+  for (const side of ['Left', 'Right']) {
+    for (const digit of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) {
+      let parent = model.nodes.find((node) => node.name === side + 'Hand')
+      for (const joint of [1, 2, 3]) {
+        const name = side + 'Hand' + digit + joint
+        const child = parent.children.find((i) => model.nodes[i].name === name)
+        assert.ok(joints.has(child), `${name} is a skinned child of ${parent.name}`)
+        parent = model.nodes[child]
       }
+    }
   }
+})
+
+test('Human framing keeps wide, high and low hands visible without zooming in at rest', () => {
+  const { Bone, PerspectiveCamera, Vector3 } = require('three')
+  const { CAMERA_FOV, handDistance } = load('components/avatar/framing.ts')
+  const camera = new PerspectiveCamera(CAMERA_FOV, 580 / 475, 0.1, 1000)
+  camera.position.set(0, 0.56, 2)
+  const hand = new Bone()
+  for (const [x, y, z] of [
+    [0.84, 0.6, 0.12], // ROOM
+    [-0.28, 1.02, 0.35],
+    [-0.12, 0.07, 0.37], // low hand reaching toward the viewer
+  ]) {
+    hand.position.set(x, y, z)
+    hand.updateMatrixWorld()
+    camera.position.z = handDistance([hand], camera, 2)
+    camera.updateMatrixWorld()
+    const tip = new Vector3(x + Math.sign(x) * 0.04, y + Math.sign(y - camera.position.y) * 0.04, z).project(camera)
+    assert.ok(Math.abs(tip.x) <= 1 && Math.abs(tip.y) <= 1)
+  }
+  hand.position.set(0.25, 0.5, 0.3)
+  hand.updateMatrixWorld()
+  assert.equal(handDistance([hand], camera, 2), 2)
 })
 
 test('signing speed follows elapsed time, not the display refresh rate', () => {
