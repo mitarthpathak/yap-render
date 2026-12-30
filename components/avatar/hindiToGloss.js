@@ -209,6 +209,33 @@ const NUMBERS = new Map(
   }).map(([word, digits]) => [normalizeHindi(word), digits]),
 )
 
+/** Reads a run of number words, composing scales like "दो सौ" into 200. */
+function readHindiNumber(words, start) {
+  const first = Number(NUMBERS.get(normalizeHindi(words[start])))
+  let total = 0
+  let group = 0
+  let hasScale = false
+  let length = 0
+  for (let cursor = start; cursor < words.length; cursor += 1) {
+    const value = Number(NUMBERS.get(normalizeHindi(words[cursor])))
+    if (!Number.isFinite(value)) break
+    if (value === 100) {
+      group = (group || 1) * 100
+      hasScale = true
+    } else if (value === 1000) {
+      total += (group || 1) * 1000
+      group = 0
+      hasScale = true
+    } else {
+      group += value
+    }
+    length += 1
+  }
+  // Without a scale these are separate numbers ("दो तीन"), not 5.
+  if (!hasScale) return { value: first, length: 1 }
+  return { value: total + group, length }
+}
+
 const THIRD_PERSON = new Set(['वह', 'वो', 'वे'])
 const PEOPLE_AND_PRONOUNS = new Set([
   'I',
@@ -416,9 +443,12 @@ export function hindiSentenceToGloss(sentence, englishWord) {
     }
     const word = normalizeHindi(raw)
     const next = signOf(index + 1)
+    const nextNumber = index + 1 < words.length && NUMBERS.has(normalizeHindi(words[index + 1]))
     // "दो किताब" is two books; "किताब दो" is give the book.
-    if (NUMBERS.has(word) && (word !== 'दो' || (next && !VERB_TOKENS.has(next)))) {
-      body.push(NUMBERS.get(word))
+    if (NUMBERS.has(word) && (word !== 'दो' || nextNumber || (next && !VERB_TOKENS.has(next)))) {
+      const number = readHindiNumber(words, index)
+      body.push(String(number.value))
+      index += number.length - 1
       continue
     }
     // An opening "क्या" before a person or thing only marks a yes/no question:
