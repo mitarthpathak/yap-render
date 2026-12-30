@@ -141,13 +141,17 @@ const isVerb = (word) => KNOWN_VERBS.has(lemmatizeWord(word))
 
 /** Rewrites symbols that carry meaning so splitting on punctuation keeps them. */
 function normalizeText(text) {
-  return text
-    .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
-    .replace(/(\d),(?=\d{2,3}(?!\d))/g, '$1') // 1,000 and 1,00,000
-    .replace(/(?:₹|\brs\.?)\s*(\d+(?:\.\d+)?)/gi, '$1 rupees')
-    .replace(/(\d)\s*%/g, '$1 percent')
-    .replace(/(\d)\.(?=\d)/g, '$1 point ')
-    .replace(/\b(dr|mr|mrs|ms)\./gi, '$1')
+  return (
+    text
+      .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
+      .replace(/(\d),(?=\d{2,3}(?!\d))/g, '$1') // 1,000 and 1,00,000
+      .replace(/(?:₹|\brs\.?)\s*(\d+(?:\.\d+)?)/gi, '$1 rupees')
+      // People also write the currency after the amount: "500 rs", "500rs", "500 Rs."
+      .replace(/(\d+(?:\.\d+)?)\s*(?:₹|rs\.?(?![a-z]))/gi, '$1 rupees')
+      .replace(/(\d)\s*%/g, '$1 percent')
+      .replace(/(\d)\.(?=\d)/g, '$1 point ')
+      .replace(/\b(dr|mr|mrs|ms)\./gi, '$1')
+  )
 }
 
 /** "don't" -> do not, "she's" -> she is, "Rahul's" -> rahul. */
