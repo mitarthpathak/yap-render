@@ -6,6 +6,7 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 
 ## Unreleased
 
+- The signing speed you pick is remembered in this browser, in both the translator and the sign library.
 - "US" in ordinary typed text now spells U-S as the country; lowercase "us" and all-capitals text such as "HELP US" keep the pronoun sign.
 - Choose **Human** on the translation canvas for a clothed 3D signer with articulated hands. Shared links remember which signer you chose.
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
