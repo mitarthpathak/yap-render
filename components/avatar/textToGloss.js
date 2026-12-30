@@ -293,7 +293,7 @@ function matchPhrase(words, index) {
 }
 
 /** One clause as signs in ISL order. */
-function glossClause(words, fragment) {
+function glossClause(words, fragment, allCaps) {
   const items = []
   const add = (role, ...tokens) => items.push({ role, tokens })
   const firstVerb = words.findIndex(({ text }) => isVerb(text) && !['do', 'does', 'did'].includes(text))
@@ -407,6 +407,12 @@ function glossClause(words, fragment) {
     }
     // "The boy who is crying" describes the boy; it does not ask who.
     if ((text === 'who' || text === 'which') && next && DETERMINERS.has(words[index - 2]?.text)) continue
+    // The country abbreviation in ordinary typed text: "I live in the US".
+    // Lowercase "help us" and all-caps text such as "HELP US" keep the pronoun.
+    if (text === 'us' && raw === 'US' && !allCaps) {
+      add('OBJECT', 'U-S')
+      continue
+    }
     const { role, token } = classifyWord(text)
     const isPlace = DESTINATION_VERBS.has(text) && previous === 'to' && words[index - 2]?.text === 'going'
     if (role === 'VERB' && previous && (isPlace || DETERMINERS.has(previous))) add('OBJECT', token)
@@ -456,7 +462,8 @@ function convertSentenceToGloss(sentence, fragment = false) {
   if (words.every(({ raw, clock }) => /^[a-z0-9]$/i.test(raw) && !clock))
     return [words.map(({ raw }) => raw.toUpperCase()).join('-')]
 
-  return splitClauses(words).flatMap((clause) => glossClause(clause, fragment))
+  const allCaps = words.every(({ raw }) => raw === raw.toUpperCase())
+  return splitClauses(words).flatMap((clause) => glossClause(clause, fragment, allCaps))
 }
 
 // Every proper prefix of a multi-word sign or idiom ("thank", "thank you very",
