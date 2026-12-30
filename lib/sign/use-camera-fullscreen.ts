@@ -62,6 +62,7 @@ export function useCameraFullscreen(active: boolean, surface: RefObject<HTMLElem
     document.addEventListener('fullscreenchange', change)
     window.addEventListener('keydown', escape, true)
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- Bumping the shared counter here is intentional: it makes an in-flight fullscreen request from this effect stale. The cleanup needs the newest value, not a copy from setup.
       generation.current++
       expandedRef.current = false
       setExpanded(false)
