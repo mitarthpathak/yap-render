@@ -1,5 +1,7 @@
 # Yap & Render: Speech and Text to Indian Sign Language (ISL)
 
+**हिंदी में पढ़ें: [README.hi.md](README.hi.md)**
+
 Say or type something in English or Hindi, and a 3D avatar signs it in your browser. Sign back to the camera, and it writes what it recognises. Built for SIH 2026.
 
 [![CI](https://github.com/mitarthpathak/yap-render/actions/workflows/node.js.yml/badge.svg?branch=main)](https://github.com/mitarthpathak/yap-render/actions/workflows/node.js.yml)
