@@ -111,6 +111,20 @@ test('unsupported scripts are reported instead of silently vanishing', () => {
   assert.deepEqual([...result.skipped], ['வணக்கம்'])
 })
 
+test('a rupee amount that plays is not reported as skipped', () => {
+  const plain = translateOffline('₹500')
+  assert.deepEqual([...plain.tokens], ['5-0-0', 'MONEY'])
+  assert.deepEqual([...plain.skipped], [])
+
+  const sentence = translateOffline('I need ₹1,500')
+  assert.deepEqual([...sentence.tokens], ['I', '1-5-0-0', 'MONEY', 'NEED'])
+  assert.deepEqual([...sentence.skipped], [])
+
+  const mixed = translateOffline('₹500 👋')
+  assert.deepEqual([...mixed.tokens], ['5-0-0', 'MONEY'])
+  assert.deepEqual([...mixed.skipped], ['👋'])
+})
+
 // [input, gloss]. Each group names the behaviour that regressed or was missing.
 const sentences = {
   'polite phrases are recognized inside longer sentences': [
