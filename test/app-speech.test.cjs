@@ -54,6 +54,21 @@ test('the start of a multi-word sign is held until the phrase completes', () => 
   assert.equal(plan.chunk, 'thank you')
 })
 
+test('a Hindi danda added by the final result does not resign the greeting', () => {
+  let plan = speech.planLiveCommit(
+    [],
+    speech.readSpeechResults(results(['नमस्ते आप', false])),
+    trailingPhrasePrefixLength,
+  )
+  assert.equal(plan.chunk, 'नमस्ते')
+  plan = speech.planLiveCommit(
+    plan.committed,
+    speech.readSpeechResults(results(['नमस्ते। आप कैसे हैं', true])),
+    trailingPhrasePrefixLength,
+  )
+  assert.equal(plan.chunk, 'आप कैसे हैं')
+})
+
 test('speech history keeps the newest words across restarts', () => {
   assert.equal(speech.appendSpeechHistory('good morning', 'how are you'), 'good morning how are you')
   assert.equal(speech.appendSpeechHistory('a b c', 'd e', 3), 'c d e')

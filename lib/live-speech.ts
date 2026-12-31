@@ -29,8 +29,9 @@ export function readSpeechResults(results: ArrayLike<SpeechResultLike>): HeardSp
   return { transcript, words: transcript ? transcript.split(' ') : [], finalWordCount, allFinal }
 }
 
+// Ignores punctuation, including the Devanagari danda (।) that Hindi recognizers add.
 const sameWord = (left: string, right: string) =>
-  left.toLowerCase().replace(/[.,!?;:"]/g, '') === right.toLowerCase().replace(/[.,!?;:"]/g, '')
+  left.toLowerCase().replace(/[.,!?;:"।]/g, '') === right.toLowerCase().replace(/[.,!?;:"।]/g, '')
 
 /**
  * Decides which newly heard words to sign. Final words are committed at once;
