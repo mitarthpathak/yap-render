@@ -172,6 +172,7 @@ function ReportView({ report, title }: { report: ValidationReport; title: string
 
 export function ValidationStudio() {
   const camera = useSignMode({ surface: 'training' })
+  const { attachVideo } = camera
   const [sessions, setSessions] = useState<ValidationSession[]>([])
   const [activeId, setActiveId] = useState('')
   const [form, setForm] = useState(emptyForm)
@@ -221,9 +222,9 @@ export function ValidationStudio() {
   const attach = useCallback(
     (video: HTMLVideoElement | null) => {
       videoRef.current = video
-      camera.attachVideo(video)
+      attachVideo(video)
     },
-    [camera.attachVideo],
+    [attachVideo],
   )
 
   useEffect(() => {
