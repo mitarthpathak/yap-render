@@ -444,6 +444,13 @@ export function hindiSentenceToGloss(sentence, englishWord) {
     const word = normalizeHindi(raw)
     const next = signOf(index + 1)
     const nextNumber = index + 1 < words.length && NUMBERS.has(normalizeHindi(words[index + 1]))
+    // "कितने बजे हैं" asks the time, not how many: TIME WHAT, like the English engine.
+    if (word === 'कितने' && normalizeHindi(words[index + 1] ?? '') === 'बजे') {
+      body.push('TIME')
+      questions.push('WHAT')
+      index += 1
+      continue
+    }
     // "दो किताब" is two books; "किताब दो" is give the book.
     if (NUMBERS.has(word) && (word !== 'दो' || nextNumber || (next && !VERB_TOKENS.has(next)))) {
       const number = readHindiNumber(words, index)
@@ -563,6 +570,7 @@ const ROMANIZED_SOURCE = {
   मदद: 'madad',
   दर्द: 'dard',
   समय: 'samay',
+  बजे: 'baje',
   काम: 'kaam',
   किताब: 'kitab kitaab',
   पैसा: 'paisa',
