@@ -170,6 +170,13 @@ const sentences = {
     ['main road', 'M-A-I-N ROAD'],
     ['do you like chai', 'YOU C-H-A-I LIKE'],
     ['kitne baje hain', 'TIME WHAT'],
+    ['mujhe kursi chahiye', 'I CHAIR NEED'],
+    ['kamra', 'ROOM'],
+    ['darwaza', 'DOOR'],
+    ['khidki', 'WINDOW'],
+    ['chabi', 'KEY'],
+    ['kapde', 'CLOTHES'],
+    ['sadak', 'ROAD'],
   ],
   'Hindi yes/no questions, numbers and third person': [
     ['क्या आप ठीक हैं?', 'YOU GOOD'],
