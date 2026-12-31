@@ -67,6 +67,8 @@ const EMPTY_OVERLAY = { label: null, confidence: 0, progress: 0, commit: null, p
 export function TrainingStudio() {
   const camera = useSignMode({ surface: 'training' })
   const library = useSampleLibrary()
+  const { attachVideo, close: closeCamera } = camera
+  const { refresh: refreshLibrary } = library
   const reduced = usePrefersReducedMotion()
   const [label, setLabel] = useState('A')
   const [hands, setHands] = useState<1 | 2>(2)
@@ -74,6 +76,7 @@ export function TrainingStudio() {
   const [model, setModel] = useState<'loading' | 'ready' | 'error'>('loading')
   const [modelRetry, setModelRetry] = useState(0)
   const [recording, setRecording] = useState<RecordingSnapshot | null>(null)
+  const recordingActive = recording !== null
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('Choose a label, then open your camera. Nothing is recorded automatically.')
   const [pending, setPending] = useState<SignSample[]>([])
@@ -102,9 +105,9 @@ export function TrainingStudio() {
   const attach = useCallback(
     (video: HTMLVideoElement | null) => {
       videoRef.current = video
-      camera.attachVideo(video)
+      attachVideo(video)
     },
-    [camera.attachVideo],
+    [attachVideo],
   )
 
   useEffect(() => {
@@ -126,7 +129,7 @@ export function TrainingStudio() {
   }, [])
   const stopCamera = () => {
     cancelRecording()
-    camera.close()
+    closeCamera()
   }
   const leave = (event: { preventDefault(): void }) => {
     if (confirmLeave(event)) stopCamera()
@@ -140,7 +143,7 @@ export function TrainingStudio() {
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (recorderRef.current) cancelRecording()
-        else camera.close()
+        else closeCamera()
       }
     }
     document.addEventListener('visibilitychange', visibility)
@@ -151,7 +154,7 @@ export function TrainingStudio() {
       document.removeEventListener('keydown', escape)
       window.removeEventListener('pagehide', suspend)
     }
-  }, [cancelRecording, camera.close])
+  }, [cancelRecording, closeCamera])
 
   useEffect(() => {
     if (!camera.active) return
@@ -228,7 +231,7 @@ export function TrainingStudio() {
       setPending(samples)
       try {
         await addStoredSamples(samples)
-        await library.refresh()
+        await refreshLibrary()
         if (mounted.current) {
           setPending([])
           setNotice(
@@ -244,11 +247,11 @@ export function TrainingStudio() {
         if (mounted.current) setSaving(false)
       }
     },
-    [library.refresh],
+    [refreshLibrary],
   )
 
   useEffect(() => {
-    if (!recording) return
+    if (!recordingActive) return
     const timer = window.setInterval(() => {
       const recorder = recorderRef.current
       if (!recorder) return
@@ -261,7 +264,7 @@ export function TrainingStudio() {
       } else setRecording(snapshot)
     }, 100)
     return () => clearInterval(timer)
-  }, [!!recording, saveBatch])
+  }, [recordingActive, saveBatch])
 
   const startRecording = () => {
     if (busy || !live || model !== 'ready' || library.loading) return
