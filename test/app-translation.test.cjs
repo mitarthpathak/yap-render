@@ -172,6 +172,7 @@ const sentences = {
     ['main ghar ja raha hoon', 'I HOME GO'],
     ['main road', 'M-A-I-N ROAD'],
     ['do you like chai', 'YOU C-H-A-I LIKE'],
+    ['kitne baje hain', 'TIME WHAT'],
   ],
   'Hindi yes/no questions, numbers and third person': [
     ['क्या आप ठीक हैं?', 'YOU GOOD'],
@@ -183,6 +184,8 @@ const sentences = {
     ['तीन सौ पचास', '3-5-0'],
     ['पानी दो', 'WATER GIVE'],
     ['वह मेरी बहन है', 'PERSON MY SISTER'],
+    ['कितने बजे हैं?', 'TIME WHAT'],
+    ['कितने बच्चे हैं', 'CHILD HOW_MANY'],
   ],
 }
 for (const [name, cases] of Object.entries(sentences)) {

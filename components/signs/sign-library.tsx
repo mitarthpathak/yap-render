@@ -9,6 +9,7 @@ import { STAGE_COLOURS, StageWord } from '@/components/translator/stage-word'
 import { PHONE_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
 import { SIGN_LIBRARY, WORD_SIGN_COUNT, searchSigns, type LibrarySign } from '@/lib/sign-library'
+import { useSignSpeed } from '@/lib/use-sign-speed'
 
 const AvatarPlayer = lazy(() =>
   import('@/components/avatar/AvatarPlayer').then((module) => ({ default: module.AvatarPlayer })),
@@ -26,7 +27,7 @@ export function SignLibrary() {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<LibrarySign | null>(null)
   const [requests, setRequests] = useState<AvatarRequest[]>([])
-  const [speed, setSpeed] = useState(1)
+  const [speed, setSpeed] = useSignSpeed()
   const [state, setState] = useState<AvatarState>('loading')
   const [progress, setProgress] = useState<SignProgress | null>(null)
   const requestIdRef = useRef(0)

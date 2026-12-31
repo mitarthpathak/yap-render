@@ -49,6 +49,7 @@ import { usePrefersReducedMotion } from '@/lib/sign/use-reduced-motion'
 import { useSignMode } from '@/lib/sign/use-sign-mode'
 import { PHONE_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { useModalDialog } from '@/lib/use-modal-dialog'
+import { useSignSpeed } from '@/lib/use-sign-speed'
 import { SPEECH_LANGUAGES, useSpeechInput } from '@/lib/use-speech-input'
 
 // What actually produced the avatar's current phrase, shown in the engine badge.
@@ -181,7 +182,7 @@ export default function Page() {
   const avatarRequestIdRef = useRef(0)
   const [stopId, setStopId] = useState(0)
   const [resetId, setResetId] = useState(0)
-  const [speed, setSpeed] = useState(1)
+  const [speed, setSpeed] = useSignSpeed()
   const [avatarState, setAvatarState] = useState<AvatarState>('loading')
   const [isTranslating, setIsTranslating] = useState(false)
   const [engineUsed, setEngineUsed] = useState<EngineUsed>('online')

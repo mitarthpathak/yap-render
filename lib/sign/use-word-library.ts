@@ -31,6 +31,7 @@ export function useWordLibrary() {
       void refresh()
     })
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- Bumping the shared counter here is intentional: it drops a word-list read that was still in flight when the effect ended. The cleanup needs the newest value, not a copy from setup.
       generation.current++
       unsubscribe()
     }
