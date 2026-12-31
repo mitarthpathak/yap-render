@@ -15,6 +15,18 @@ test('result segments are joined with a separator', () => {
   assert.equal(heard.allFinal, true)
 })
 
+test('a final Hindi full stop keeps the greeting committed and the transcript intact', () => {
+  const plan = (committed, text, final) =>
+    speech.planLiveCommit(committed, speech.readSpeechResults(results([text, final])), trailingPhrasePrefixLength)
+  const first = plan([], 'नमस्ते आप', false)
+  assert.equal(first.chunk, 'नमस्ते')
+  const heard = speech.readSpeechResults(results(['नमस्ते। आप कैसे हैं', true]))
+  const last = speech.planLiveCommit(first.committed, heard, trailingPhrasePrefixLength)
+  assert.equal(last.chunk, 'आप कैसे हैं')
+  assert.equal(heard.transcript, 'नमस्ते। आप कैसे हैं')
+  assert.equal(plan(['पानी'], 'दूध', true).chunk, 'दूध')
+})
+
 test('a revised interim word is signed after the correction', () => {
   const sent = []
   let committed = []

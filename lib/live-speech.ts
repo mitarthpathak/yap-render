@@ -29,8 +29,8 @@ export function readSpeechResults(results: ArrayLike<SpeechResultLike>): HeardSp
   return { transcript, words: transcript ? transcript.split(' ') : [], finalWordCount, allFinal }
 }
 
-const sameWord = (left: string, right: string) =>
-  left.toLowerCase().replace(/[.,!?;:"]/g, '') === right.toLowerCase().replace(/[.,!?;:"]/g, '')
+const comparableWord = (word: string) => word.toLowerCase().replace(/[.,!?;:"\u0964]/g, '')
+const sameWord = (left: string, right: string) => comparableWord(left) === comparableWord(right)
 
 /**
  * Decides which newly heard words to sign. Final words are committed at once;
