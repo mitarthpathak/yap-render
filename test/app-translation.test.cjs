@@ -184,6 +184,11 @@ const sentences = {
     ['कितने बजे हैं?', 'TIME WHAT'],
     ['कितने बच्चे हैं', 'CHILD HOW_MANY'],
   ],
+  'Hindi greetings are signed': [
+    ['शुभ प्रभात', 'GOOD MORNING'],
+    ['सुप्रभात', 'GOOD MORNING'],
+    ['सुबह', 'MORNING'],
+  ],
 }
 for (const [name, cases] of Object.entries(sentences)) {
   test(name, () => {

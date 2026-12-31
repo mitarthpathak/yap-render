@@ -32,7 +32,7 @@ export const LEXICON_SOURCE = {
   PLEASE: 'कृपया प्लीज़',
   SORRY: 'माफ़ माफ़ी क्षमा सॉरी',
   WELCOME: 'स्वागत',
-  GOOD: 'अच्छा अच्छी अच्छे बढ़िया ठीक',
+  GOOD: 'अच्छा अच्छी अच्छे बढ़िया ठीक शुभ',
   BAD: 'बुरा बुरी बुरे ख़राब',
   STOP: 'रुको रोको',
   WAIT: 'इंतज़ार ठहरो रुकिए',
@@ -168,7 +168,7 @@ export const LEXICON_SOURCE = {
   IMPORTANT: 'ज़रूरी महत्वपूर्ण',
   LOVE: 'प्यार प्रेम',
   MEET: 'मिलो मिलना मिल मिले',
-  MORNING: 'सुबह',
+  MORNING: 'सुबह प्रभात',
   TIME: 'समय वक़्त टाइम',
   HELP: 'मदद सहायता',
   TELL: 'बताओ बताना बता बताइए',
@@ -449,6 +449,11 @@ export function hindiSentenceToGloss(sentence, englishWord) {
       body.push('TIME')
       questions.push('WHAT')
       index += 1
+      continue
+    }
+    // "सुप्रभात" is one word for two signs: GOOD MORNING.
+    if (word === 'सुप्रभात') {
+      body.push('GOOD', 'MORNING')
       continue
     }
     // "दो किताब" is two books; "किताब दो" is give the book.
