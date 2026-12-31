@@ -88,12 +88,15 @@ export function WordTrainingStudio() {
   const camera = useSignMode({ surface: 'training' }),
     library = useWordLibrary(),
     reduced = usePrefersReducedMotion()
+  const { attachVideo, close: closeCamera } = camera
+  const { refresh: refreshLibrary } = library
   const [label, setLabel] = useState<string>('HELLO'),
     [hands, setHands] = useState<1 | 2>(2)
   const [model, setModel] = useState<'loading' | 'ready' | 'error'>('loading'),
     [retry, setRetry] = useState(0)
   const [handCount, setHandCount] = useState(0),
     [recording, setRecording] = useState<WordRecordingSnapshot | null>(null)
+  const recordingActive = recording !== null
   const [saving, setSaving] = useState(false),
     [pending, setPending] = useState<WordSample[]>([]),
     [undo, setUndo] = useState<WordSample[]>([])
@@ -116,9 +119,9 @@ export function WordTrainingStudio() {
   const attach = useCallback(
     (video: HTMLVideoElement | null) => {
       videoRef.current = video
-      camera.attachVideo(video)
+      attachVideo(video)
     },
-    [camera.attachVideo],
+    [attachVideo],
   )
   const cancel = useCallback((message = 'Motion cancelled. No partial recording was saved.') => {
     if (!recorderRef.current) return
@@ -128,7 +131,7 @@ export function WordTrainingStudio() {
   }, [])
   const stopCamera = () => {
     cancel()
-    camera.close()
+    closeCamera()
   }
   const leave = (event: { preventDefault(): void }) => {
     if (confirmLeave(event)) stopCamera()
@@ -148,7 +151,7 @@ export function WordTrainingStudio() {
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (recorderRef.current) cancel()
-        else camera.close()
+        else closeCamera()
       }
     }
     document.addEventListener('visibilitychange', visibility)
@@ -159,7 +162,7 @@ export function WordTrainingStudio() {
       document.removeEventListener('keydown', escape)
       window.removeEventListener('pagehide', suspend)
     }
-  }, [cancel, camera.close])
+  }, [cancel, closeCamera])
   useEffect(() => {
     if (!live) {
       cancel()
@@ -232,7 +235,7 @@ export function WordTrainingStudio() {
       setPending(samples)
       try {
         await addStoredWords(samples)
-        await library.refresh()
+        await refreshLibrary()
         if (mounted.current) {
           setPending([])
           setNotice(
@@ -248,10 +251,10 @@ export function WordTrainingStudio() {
         if (mounted.current) setSaving(false)
       }
     },
-    [library.refresh],
+    [refreshLibrary],
   )
   useEffect(() => {
-    if (!recording) return
+    if (!recordingActive) return
     const timer = window.setInterval(() => {
       const recorder = recorderRef.current
       if (!recorder) return
@@ -264,7 +267,7 @@ export function WordTrainingStudio() {
       } else setRecording(snapshot)
     }, 100)
     return () => clearInterval(timer)
-  }, [!!recording, save])
+  }, [recordingActive, save])
   const record = () => {
     if (busy || !live || model !== 'ready' || library.loading) return
     if (selected.length >= MAX_WORD_SAMPLES) {
