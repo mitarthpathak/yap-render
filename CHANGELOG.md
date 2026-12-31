@@ -6,6 +6,8 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 
 ## Unreleased
 
+- Amounts written as "500 rs", "500rs" or "500 Rs." now show MONEY, like "Rs 500" and "₹500".
+- "कितने बजे हैं" and "kitne baje hain" in Hindi now play TIME WHAT instead of spelling B-A-J-E and HOW_MANY; other कितने sentences still mean HOW_MANY.
 - The signing speed you pick is remembered in this browser, in both the translator and the sign library.
 - Hindi number phrases such as "दो हजार", "दो सौ रुपये" and "तीन सौ पचास" now play the combined number instead of separate number signs; "पानी दो" still means WATER GIVE.
 - "US" in ordinary typed text now spells U-S as the country; lowercase "us" and all-capitals text such as "HELP US" keep the pronoun sign.
