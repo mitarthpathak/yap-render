@@ -31,6 +31,13 @@ test('offline Hindi maps known words and spells unknown ones', () => {
   assert.equal(transliterateHindi('१२'), '12')
 })
 
+test('respectful Hindi words written as one word play their sign', () => {
+  assert.deepEqual(gloss('माताजी'), ['MOTHER'])
+  assert.deepEqual(gloss('पिताजी'), ['FATHER'])
+  assert.deepEqual(gloss('गुरुजी'), ['TEACHER'])
+  assert.deepEqual(gloss('शिवाजी'), ['S-H-I-V-A-J-I'])
+})
+
 test('names and supported words are not cut down by suffix stripping', () => {
   assert.deepEqual(gloss('James'), ['J-A-M-E-S'])
   assert.ok(gloss('my clothes').includes('CLOTHES'))
@@ -111,6 +118,20 @@ test('unsupported scripts are reported instead of silently vanishing', () => {
   assert.deepEqual([...result.skipped], ['வணக்கம்'])
 })
 
+test('a rupee amount that plays is not reported as skipped', () => {
+  const plain = translateOffline('₹500')
+  assert.deepEqual([...plain.tokens], ['5-0-0', 'MONEY'])
+  assert.deepEqual([...plain.skipped], [])
+
+  const sentence = translateOffline('I need ₹1,500')
+  assert.deepEqual([...sentence.tokens], ['I', '1-5-0-0', 'MONEY', 'NEED'])
+  assert.deepEqual([...sentence.skipped], [])
+
+  const mixed = translateOffline('₹500 👋')
+  assert.deepEqual([...mixed.tokens], ['5-0-0', 'MONEY'])
+  assert.deepEqual([...mixed.skipped], ['👋'])
+})
+
 // [input, gloss]. Each group names the behaviour that regressed or was missing.
 const sentences = {
   'polite phrases are recognized inside longer sentences': [
@@ -159,6 +180,9 @@ const sentences = {
     ['two thousand five hundred', '2-5-0-0'],
     ['nine eight seven six five', '9-8-7-6-5'],
     ['₹1,00,000', '1-0-0-0-0-0 MONEY'],
+    ['500 rs', '5-0-0 MONEY'],
+    ['500rs', '5-0-0 MONEY'],
+    ['500 Rs.', '5-0-0 MONEY'],
     ['3.5', '3 P-O-I-N-T 5'],
     ['I am 21 years old', 'I AGE 2-1'],
     ['Call me at 9:30', '9 3-0 I PHONE'],
