@@ -15,6 +15,7 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.
 - More everyday verbs such as "reply", "modify", "attempt", "recall", "reside" and "utilise" (and "utilize") now play the matching sign.
 - "Shan't" is now signed as a negation, like "won't" and "can't".
+- A rupee amount such as "₹500" no longer shows the "Could not sign" warning while it plays correctly.
 
 ## 1.0.0
 
