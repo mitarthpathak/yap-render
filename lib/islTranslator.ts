@@ -14,9 +14,9 @@ export type TranslationResult = {
   skipped?: string[]
 }
 
-// Latin, Devanagari, general punctuation and whitespace are signable or safely
+// Latin, Devanagari, general punctuation, the rupee sign and whitespace are signable or safely
 // ignorable; any other script is reported back instead of disappearing.
-const UNSUPPORTED_CHARACTER = /[^\u0000-ɏऀ-ॿ -⁯\s]/
+const UNSUPPORTED_CHARACTER = /[^\u0000-ɏऀ-ॿ -⁯₹\s]/
 
 export function unsupportedWords(text: string): string[] {
   return text.split(/\s+/).filter((word) => UNSUPPORTED_CHARACTER.test(word))
