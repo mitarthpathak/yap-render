@@ -608,7 +608,7 @@ const ROMANIZED_SOURCE = {
   फिर: 'phir',
   जल्दी: 'jaldi',
   बहुत: 'bahut',
-  कमरा: 'kamra kamara',
+  कमरा: 'kamra',
   कुर्सी: 'kursi',
   दरवाज़ा: 'darwaza darwaaza',
   खिड़की: 'khidki khirki',
@@ -645,6 +645,7 @@ const AMBIGUOUS_ROMANIZED = new Set([
   'nai',
   'mai',
   'tum',
+  'kamara',
 ])
 
 /**

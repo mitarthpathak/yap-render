@@ -172,6 +172,7 @@ const sentences = {
     ['kitne baje hain', 'TIME WHAT'],
     ['mujhe kursi chahiye', 'I CHAIR NEED'],
     ['kamra', 'ROOM'],
+    ['Alvin Kamara', 'A-L-V-I-N K-A-M-A-R-A'],
     ['darwaza', 'DOOR'],
     ['khidki', 'WINDOW'],
     ['chabi', 'KEY'],
