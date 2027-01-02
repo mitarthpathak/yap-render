@@ -5,7 +5,7 @@ const { loadModule } = require('./load-module.cjs')
 const vocabulary = loadModule('lib/islVocabulary.ts')
 const { translateOffline } = loadModule('lib/islTranslator.ts', { navigator: { onLine: true } })
 const { NUMBER_ANIMATIONS } = loadModule('components/avatar/animations/numbers.js')
-const { transliterateHindi } = loadModule('components/avatar/hindiToGloss.js')
+const { transliterateHindi, normalizeHindi, NUMBER_WORDS } = loadModule('components/avatar/hindiToGloss.js')
 
 // Arrays from the module context are compared as plain copies.
 const gloss = (text) => [...translateOffline(text).tokens]
@@ -110,6 +110,22 @@ test('the sanitizer only returns playable tokens', () => {
   for (const token of vocabulary.sanitizeTokens(['hello', 'x_y', '42', 'नमस्ते', 'A-B'])) {
     assert.ok(vocabulary.isPlayableToken(token), token)
   }
+})
+
+test('every Hindi number word from 11 to 99 plays its digits', () => {
+  const values = new Set(Object.values(NUMBER_WORDS))
+  for (let number = 11; number <= 99; number += 1) assert.ok(values.has(String(number)), `${number} has no word`)
+  for (const word of ['बाइस', 'तेइस', 'सत्ताइस', 'अट्ठाइस', 'तिरपन', 'पैतालीस', 'इक्यानबे']) {
+    assert.ok(NUMBER_WORDS[word], `${word} is missing`)
+  }
+  const seen = new Set()
+  for (const [word, digits] of Object.entries(NUMBER_WORDS)) {
+    const key = normalizeHindi(word)
+    assert.ok(!seen.has(key), `${word} is listed twice`)
+    seen.add(key)
+    if (Number(digits) >= 11) assert.deepEqual(gloss(word), [[...digits].join('-')], word)
+  }
+  assert.deepEqual(gloss('मुझे पच्चीस रुपये चाहिए'), ['I', '2-5', 'MONEY', 'NEED'])
 })
 
 test('unsupported scripts are reported instead of silently vanishing', () => {
