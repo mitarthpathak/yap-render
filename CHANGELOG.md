@@ -6,6 +6,8 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 
 ## Unreleased
 
+- Avoid signing a word twice when the final Hindi transcript adds a full stop.
+
 - Amounts written as "500 rs", "500rs" or "500 Rs." now show MONEY, like "Rs 500" and "₹500".
 - "कितने बजे हैं" and "kitne baje hain" in Hindi now play TIME WHAT instead of spelling B-A-J-E and HOW_MANY; other कितने sentences still mean HOW_MANY.
 - The signing speed you pick is remembered in this browser, in both the translator and the sign library.
