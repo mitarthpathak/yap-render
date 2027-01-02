@@ -613,6 +613,13 @@ const ROMANIZED_SOURCE = {
   फिर: 'phir',
   जल्दी: 'jaldi',
   बहुत: 'bahut',
+  कमरा: 'kamra',
+  कुर्सी: 'kursi',
+  दरवाज़ा: 'darwaza darwaaza',
+  खिड़की: 'khidki khirki',
+  चाबी: 'chabi chaabi',
+  कपड़े: 'kapde kapade',
+  सड़क: 'sadak sarak',
 }
 const ROMANIZED = new Map()
 for (const [word, spellings] of Object.entries(ROMANIZED_SOURCE))
@@ -643,6 +650,7 @@ const AMBIGUOUS_ROMANIZED = new Set([
   'nai',
   'mai',
   'tum',
+  'kamara',
 ])
 
 /**
