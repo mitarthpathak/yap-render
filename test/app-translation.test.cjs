@@ -108,6 +108,9 @@ test('the sanitizer only returns playable tokens', () => {
 test('every Hindi number word from 11 to 99 plays its digits', () => {
   const values = new Set(Object.values(NUMBER_WORDS))
   for (let number = 11; number <= 99; number += 1) assert.ok(values.has(String(number)), `${number} has no word`)
+  for (const word of ['बाइस', 'तेइस', 'सत्ताइस', 'अट्ठाइस', 'तिरपन', 'पैतालीस', 'इक्यानबे']) {
+    assert.ok(NUMBER_WORDS[word], `${word} is missing`)
+  }
   const seen = new Set()
   for (const [word, digits] of Object.entries(NUMBER_WORDS)) {
     const key = normalizeHindi(word)
