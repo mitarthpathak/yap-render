@@ -10,6 +10,7 @@ an `## Unreleased` heading; [releasing.md](docs/releasing.md) explains the rest.
 - "कितने बजे हैं" and "kitne baje hain" in Hindi now play TIME WHAT instead of spelling B-A-J-E and HOW_MANY; other कितने sentences still mean HOW_MANY.
 - The signing speed you pick is remembered in this browser, in both the translator and the sign library.
 - Hindi number phrases such as "दो हजार", "दो सौ रुपये" and "तीन सौ पचास" now play the combined number instead of separate number signs; "पानी दो" still means WATER GIVE.
+- Respectful words written as one word — "माताजी", "पिताजी" and "गुरुजी" — now play MOTHER, FATHER and TEACHER.
 - "US" in ordinary typed text now spells U-S as the country; lowercase "us" and all-capitals text such as "HELP US" keep the pronoun sign.
 - Choose **Human** on the translation canvas for a clothed 3D signer with articulated hands. Shared links remember which signer you chose.
 - Everyday words such as "cop", "classroom", "quiz", "shut", "supper", "infant", "buddy", "pal" and "currency" now play the sign they mean instead of being fingerspelled.

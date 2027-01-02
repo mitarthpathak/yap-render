@@ -31,6 +31,13 @@ test('offline Hindi maps known words and spells unknown ones', () => {
   assert.equal(transliterateHindi('१२'), '12')
 })
 
+test('respectful Hindi words written as one word play their sign', () => {
+  assert.deepEqual(gloss('माताजी'), ['MOTHER'])
+  assert.deepEqual(gloss('पिताजी'), ['FATHER'])
+  assert.deepEqual(gloss('गुरुजी'), ['TEACHER'])
+  assert.deepEqual(gloss('शिवाजी'), ['S-H-I-V-A-J-I'])
+})
+
 test('names and supported words are not cut down by suffix stripping', () => {
   assert.deepEqual(gloss('James'), ['J-A-M-E-S'])
   assert.ok(gloss('my clothes').includes('CLOTHES'))
